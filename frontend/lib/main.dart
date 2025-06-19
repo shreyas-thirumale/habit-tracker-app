@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'goal_screen.dart'; // ✅ import the real screen
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -21,19 +22,7 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         useMaterial3: true,
       ),
-      home: const HomeScreen(),
-    );
-  }
-}
-
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Habit Tracker')),
-      body: const Center(child: Text('Firebase connected ✅')),
+      home: const GoalScreen(), // ✅ show your real first screen
     );
   }
 }
