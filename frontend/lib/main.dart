@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
-import 'goal_screen.dart'; // ✅ import the real screen
+import 'goal_screen.dart';
+import 'coach_selection_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,7 +23,8 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         useMaterial3: true,
       ),
-      home: const GoalScreen(), // ✅ show your real first screen
+      // to check your screens chnage the name here and after all of them are done we will make a clean flow
+      home: const GoalScreen(), // show your real first screen
     );
   }
 }
