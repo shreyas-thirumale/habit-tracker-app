@@ -7,19 +7,20 @@ class HabitPlanPreviewScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BaseScreen(
+      showAppBar: false,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           const SizedBox(height: 24),
           const Text(
             "Here's your habit plan.",
-            style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+            style: AppStyles.largeTitle,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
           const Text(
             'Feel free to edit before we begin.',
-            style: TextStyle(fontSize: 16),
+            style: AppStyles.subtitle,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
@@ -29,7 +30,7 @@ class HabitPlanPreviewScreen extends StatelessWidget {
           const SizedBox(height: 24),
           const Text(
             'Looks great!\nReady to go?',
-            style: TextStyle(fontSize: 18, color: Colors.deepPurple, fontWeight: FontWeight.bold),
+            style: AppStyles.motivational,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
@@ -39,17 +40,13 @@ class HabitPlanPreviewScreen extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.deepPurpleAccent,
-                shape: StadiumBorder(),
-                padding: const EdgeInsets.symmetric(vertical: 18),
-              ),
+              style: AppStyles.primaryButton,
               onPressed: () {
                 // TODO: Confirm plan action
               },
               child: const Text(
                 'Confirm Plan',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                style: AppStyles.buttonText,
               ),
             ),
           ),
@@ -87,12 +84,12 @@ class HabitPlanPreviewScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Row(
-              children: [
-                _buildDayBox('M'),
-                _buildDayBox('W'),
-                _buildDayBox('F'),
-                const SizedBox(width: 12),
-                const Text('Start with 30 min'),
+              children: const [
+                DayBox('M'),
+                DayBox('W'),
+                DayBox('F'),
+                SizedBox(width: 12),
+                Text('Start with 30 min'),
               ],
             ),
           ],
@@ -101,27 +98,12 @@ class HabitPlanPreviewScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDayBox(String label) {
-    return Container(
-      margin: const EdgeInsets.only(right: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.grey[200],
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        label,
-        style: const TextStyle(fontWeight: FontWeight.bold),
-      ),
-    );
-  }
-
   Widget _buildAddHabitRow() {
     return Row(
-      children: [
-        const Icon(Icons.add, color: Colors.deepPurpleAccent),
-        const SizedBox(width: 8),
-        const Text(
+      children: const [
+        Icon(Icons.add, color: Colors.deepPurpleAccent),
+        SizedBox(width: 8),
+        Text(
           'Add another habit',
           style: TextStyle(
             color: Colors.deepPurpleAccent,
