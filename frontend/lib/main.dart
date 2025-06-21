@@ -3,6 +3,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'goal_screen.dart';
 import 'coach_selection_screen.dart';
+import 'agent_chat_screen.dart';
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,3 +30,4 @@ class MyApp extends StatelessWidget {
     );
   }
 }
+
