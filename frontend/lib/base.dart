@@ -38,7 +38,7 @@ class BaseScreen extends StatelessWidget {
               ),
               backgroundColor: backgroundColor,
               elevation: 0,
-              centerTitle: false,
+              centerTitle: true,
               iconTheme: const IconThemeData(color: textColor),
             )
           : null,
