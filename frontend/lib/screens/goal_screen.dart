@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'base.dart';
+import '../base.dart';
+import '../data/mock_data.dart';
 
 class GoalScreen extends StatefulWidget {
   const GoalScreen({super.key});
@@ -16,15 +17,9 @@ class _GoalScreenState extends State<GoalScreen> {
   static const Color textColor = Color(0xFF222222); // from BaseScreen
   static const Color tagColor = Color(0xFFF0ECFF); // soft purple background for tags
 
-  final List<String> _tags = [
-    "Get in shape",
-    "Learn something new",
-    "Manage stress",
-    "Feel more confident",
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final List<String> _tags = MockData.goals.map((g) => g['label'] as String).toList();
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 430),
@@ -61,17 +56,17 @@ class _GoalScreenState extends State<GoalScreen> {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: _buildTag("Get in shape")),
+                      Expanded(child: _buildTag(_tags[0])),
                       SizedBox(width: 12),
-                      Expanded(child: _buildTag("Learn something new")),
+                      Expanded(child: _buildTag(_tags[1])),
                     ],
                   ),
                   SizedBox(height: 12),
                   Row(
                     children: [
-                      Expanded(child: _buildTag("Manage stress")),
+                      Expanded(child: _buildTag(_tags[2])),
                       SizedBox(width: 12),
-                      Expanded(child: _buildTag("Feel more confident")),
+                      Expanded(child: _buildTag(_tags[3])),
                     ],
                   ),
                 ],
@@ -95,7 +90,12 @@ class _GoalScreenState extends State<GoalScreen> {
                 ),
                 onPressed: (_selectedTag != null || _controller.text.trim().isNotEmpty)
                     ? () {
-                        // TODO: Navigate to next screen
+                        final selectedGoal = _selectedTag ?? _controller.text.trim();
+                        Navigator.pushNamed(
+                          context,
+                          '/agent_prompt',
+                          arguments: selectedGoal,
+                        );
                       }
                     : null,
                 child: const Text(
@@ -140,5 +140,11 @@ class _GoalScreenState extends State<GoalScreen> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../base.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -9,18 +10,22 @@ class DailyTrackerScreen extends StatefulWidget {
 }
 
 class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
-  final List<Map<String, String>> _habits = [
-    {'title': 'Go for a walk', 'subtitle': '10:00 AM'},
-    {'title': 'Drink water', 'subtitle': 'x 2 times a day'},
-    {'title': 'Read', 'subtitle': 'After dinner'},
-    {'title': 'Sleep by midnight', 'subtitle': ''},
-  ];
-
+  late List<Map<String, dynamic>> _habits;
   late List<bool> _completed;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final args = ModalRoute.of(context)?.settings.arguments as Map?;
+    final List? passedHabits = args?['habits'] as List?;
+    _habits = passedHabits != null
+        ? List<Map<String, dynamic>>.from(passedHabits)
+        : [
+            {'title': 'Go for a walk', 'subtitle': '10:00 AM'},
+            {'title': 'Drink water', 'subtitle': 'x 2 times a day'},
+            {'title': 'Read', 'subtitle': 'After dinner'},
+            {'title': 'Sleep by midnight', 'subtitle': ''},
+          ];
     _completed = List<bool>.filled(_habits.length, false);
   }
 
@@ -87,7 +92,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   }
 
   Widget _buildHabitCard(int index) {
-    bool isSleepHabit = index == 3;
+    bool isSleepHabit = _habits[index]['title'].toString().toLowerCase().contains('sleep');
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
@@ -115,15 +120,15 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    _habits[index]['title']!,
+                    _habits[index]['title'] ?? '',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                     ),
                   ),
-                  if (_habits[index]['subtitle']!.isNotEmpty)
+                  if ((_habits[index]['subtitle'] ?? '').isNotEmpty)
                     Text(
-                      _habits[index]['subtitle']!,
+                      _habits[index]['subtitle'] ?? '',
                       style: const TextStyle(
                         color: Colors.grey,
                         fontSize: 14,

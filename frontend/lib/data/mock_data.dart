@@ -1,6 +1,162 @@
 import 'package:flutter/material.dart';
 
 class MockData {
+  // Connected Goals, Approaches, and Habits
+  static final List<Map<String, dynamic>> goals = [
+    {
+      'label': 'Get in shape',
+      'approaches': [
+        {
+          'label': 'Gym',
+          'habits': [
+            {'title': 'Go to gym', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
+            {'title': 'Drink water', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
+            {'title': 'Sleep by midnight', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'frequency': 'Daily'},
+            {'title': 'Stretch', 'days': ['T', 'T', 'S'], 'frequency': '2x/week'},
+          ]
+        },
+        {
+          'label': 'Yoga',
+          'habits': [
+            {'title': 'Morning yoga', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
+            {'title': 'Drink water', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
+            {'title': 'Meditate', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
+            {'title': 'Sleep by midnight', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'frequency': 'Daily'},
+          ]
+        },
+        {
+          'label': 'Cardio',
+          'habits': [
+            {'title': 'Go for a run', 'days': ['T', 'T', 'S'], 'frequency': '3x/week'},
+            {'title': 'Drink water', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
+            {'title': 'Stretch', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
+            {'title': 'Sleep by midnight', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'frequency': 'Daily'},
+          ]
+        },
+        {
+          'label': 'Home Workouts',
+          'habits': [
+            {'title': 'Home workout', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
+            {'title': 'Drink water', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
+            {'title': 'Stretch', 'days': ['T', 'T', 'S'], 'frequency': '2x/week'},
+            {'title': 'Sleep by midnight', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'frequency': 'Daily'},
+          ]
+        },
+        {
+          'label': 'Walking',
+          'habits': [
+            {'title': 'Go for a walk', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
+            {'title': 'Drink water', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
+            {'title': 'Sleep by midnight', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'frequency': 'Daily'},
+          ]
+        },
+        {
+          'label': 'Other',
+          'habits': [
+            {'title': 'Custom habit', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
+          ]
+        },
+      ]
+    },
+    {
+      'label': 'Learn something new',
+      'approaches': [
+        {
+          'label': 'Online Course',
+          'habits': [
+            {'title': 'Watch course video', 'days': ['M', 'T', 'W'], 'frequency': '3x/week'},
+            {'title': 'Take notes', 'days': ['M', 'W'], 'frequency': '2x/week'},
+            {'title': 'Read', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
+          ]
+        },
+        {
+          'label': 'Reading',
+          'habits': [
+            {'title': 'Read book', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
+            {'title': 'Take notes', 'days': ['M', 'W'], 'frequency': '2x/week'},
+          ]
+        },
+        {
+          'label': 'Practice',
+          'habits': [
+            {'title': 'Practice skill', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
+            {'title': 'Reflect', 'days': ['S'], 'frequency': '1x/week'},
+          ]
+        },
+        {
+          'label': 'Other',
+          'habits': [
+            {'title': 'Custom habit', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
+          ]
+        },
+      ]
+    },
+    {
+      'label': 'Manage stress',
+      'approaches': [
+        {
+          'label': 'Meditation',
+          'habits': [
+            {'title': 'Meditate', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
+            {'title': 'Journal', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
+          ]
+        },
+        {
+          'label': 'Yoga',
+          'habits': [
+            {'title': 'Yoga', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
+            {'title': 'Deep breathing', 'days': ['T', 'T', 'S'], 'frequency': '2x/week'},
+          ]
+        },
+        {
+          'label': 'Walking',
+          'habits': [
+            {'title': 'Go for a walk', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
+            {'title': 'Practice gratitude', 'days': ['S'], 'frequency': '1x/week'},
+          ]
+        },
+        {
+          'label': 'Other',
+          'habits': [
+            {'title': 'Custom habit', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
+          ]
+        },
+      ]
+    },
+    {
+      'label': 'Feel more confident',
+      'approaches': [
+        {
+          'label': 'Affirmations',
+          'habits': [
+            {'title': 'Say affirmations', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
+            {'title': 'Journal', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
+          ]
+        },
+        {
+          'label': 'Public Speaking',
+          'habits': [
+            {'title': 'Practice speech', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
+            {'title': 'Record yourself', 'days': ['T', 'T', 'S'], 'frequency': '2x/week'},
+          ]
+        },
+        {
+          'label': 'Other',
+          'habits': [
+            {'title': 'Custom habit', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
+          ]
+        },
+      ]
+    },
+  ];
+
+  static final List<String> timelines = [
+    '2 Weeks',
+    '1 Month',
+    '3 Months',
+    'Custom',
+  ];
+
   // Coach Personas
   static final List<Map<String, dynamic>> coaches = [
     {

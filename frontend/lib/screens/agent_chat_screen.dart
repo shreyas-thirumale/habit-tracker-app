@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import '../base.dart';
 
 class AgentChatScreen extends StatelessWidget {
-  final String coachName;
-
-  const AgentChatScreen({super.key, required this.coachName});
+  const AgentChatScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final args = ModalRoute.of(context)?.settings.arguments as Map?;
+    final coach = args?['coach'] ?? {'name': 'Coach'};
+    final coachName = coach['name'] ?? 'Coach';
     return BaseScreen(
       showAppBar: true,
       title: "Chat with $coachName",
@@ -27,7 +28,7 @@ class AgentChatScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(30),
                 ),
                 child: const Text(
-                  "You’ve got this! Let’s make a plan you’ll stick with.",
+                  "You've got this! Let's make a plan you'll stick with.",
                   style: TextStyle(
                     fontSize: 26,
                     fontStyle: FontStyle.italic,
@@ -69,7 +70,6 @@ class AgentChatScreen extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 32),
         backgroundColor: const Color(0xFF9B8AFB),
         foregroundColor: Colors.white,
-        
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
         ),
@@ -81,7 +81,6 @@ class AgentChatScreen extends StatelessWidget {
         text,
         style: const TextStyle(
           fontSize: 20,
-        
         ),
       ),
     );

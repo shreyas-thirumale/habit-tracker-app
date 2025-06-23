@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../base.dart';
+import 'agent_chat_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../data/mock_data.dart';
 import 'daily_tracker_screen.dart';
@@ -12,6 +14,18 @@ class CoachSelectionScreen extends StatefulWidget {
 
 class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
   int? _selectedCoachId;
+  late Map journeyData;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Map) {
+      journeyData = Map.from(args);
+    } else {
+      journeyData = {};
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,9 +113,14 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                       child: ElevatedButton(
                         onPressed: _selectedCoachId != null
                             ? () {
-                                Navigator.push(
+                                final selectedCoach = MockData.coaches.firstWhere((c) => c['id'] == _selectedCoachId);
+                                Navigator.pushNamed(
                                   context,
-                                  MaterialPageRoute(builder: (context) => const DailyTrackerScreen()),
+                                  '/tracker',
+                                  arguments: {
+                                    ...journeyData,
+                                    'coach': selectedCoach,
+                                  },
                                 );
                               }
                             : null,

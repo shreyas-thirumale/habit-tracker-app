@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
+import 'screens/goal_screen.dart';
+import 'screens/agent_prompt_screen.dart';
+import 'screens/timeline_selection_screen.dart';
+import 'screens/timeline_habit_plan_screen.dart';
+import 'screens/habit_plan_preview_screen.dart';
 import 'screens/coach_selection_screen.dart';
 import 'screens/daily_tracker_screen.dart';
-import 'timeline_selection_screen.dart';
+import 'screens/agent_chat_screen.dart';
+
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,7 +30,93 @@ class MyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
         useMaterial3: true,
       ),
-      home: const TimelineSelectionScreen(),
+      initialRoute: '/goal',
+      onGenerateRoute: (settings) {
+        // Helper to provide mock arguments for preview/debug
+        Map<String, Object> _mockArgs(String route) {
+          switch (route) {
+            case '/agent_prompt':
+              return {'goal': 'Get in shape'};
+            case '/timeline':
+              return {'goal': 'Get in shape', 'approach': 'Gym'};
+            case '/habit_plan_preview':
+              return {'goal': 'Get in shape', 'approach': 'Gym', 'timeline': '2 Weeks'};
+            case '/coach':
+              return {'goal': 'Get in shape', 'approach': 'Gym', 'timeline': '2 Weeks', 'habits': []};
+            case '/tracker':
+              return {'habits': []};
+            case '/chat':
+              return {'coach': {'name': 'Coach'}};
+            default:
+              return {};
+          }
+        }
+        switch (settings.name) {
+          case '/goal':
+            return MaterialPageRoute(
+              builder: (context) => const GoalScreen(),
+              settings: settings,
+            );
+          case '/agent_prompt':
+            final args = settings.arguments;
+            final argVal = (args is String && args.isNotEmpty) ? args : _mockArgs('/agent_prompt')['goal'];
+            return MaterialPageRoute(
+              builder: (context) => AgentPromptScreen(key: UniqueKey()),
+              settings: RouteSettings(arguments: argVal),
+            );
+          case '/timeline':
+            final args = settings.arguments;
+            final argVal = (args is Map && args['goal'] != null && args['approach'] != null)
+                ? args
+                : _mockArgs('/timeline');
+            return MaterialPageRoute(
+              builder: (context) => TimelineSelectionScreen(key: UniqueKey()),
+              settings: RouteSettings(arguments: argVal),
+            );
+          case '/timeline_habit_plan':
+            return MaterialPageRoute(
+              builder: (context) => const TimelineHabitPlanScreen(),
+              settings: settings,
+            );
+          case '/habit_plan_preview':
+            final args = settings.arguments;
+            final argVal = (args is Map && args['goal'] != null && args['approach'] != null && args['timeline'] != null)
+                ? args
+                : _mockArgs('/habit_plan_preview');
+            return MaterialPageRoute(
+              builder: (context) => HabitPlanPreviewScreen(key: UniqueKey()),
+              settings: RouteSettings(arguments: argVal),
+            );
+          case '/coach':
+            final args = settings.arguments;
+            final argVal = (args is Map && args['goal'] != null && args['approach'] != null && args['timeline'] != null && args['habits'] != null)
+                ? args
+                : _mockArgs('/coach');
+            return MaterialPageRoute(
+              builder: (context) => CoachSelectionScreen(key: UniqueKey()),
+              settings: RouteSettings(arguments: argVal),
+            );
+          case '/tracker':
+            final args = settings.arguments;
+            final argVal = (args is Map && args['habits'] != null) ? args : _mockArgs('/tracker');
+            return MaterialPageRoute(
+              builder: (context) => DailyTrackerScreen(key: UniqueKey()),
+              settings: RouteSettings(arguments: argVal),
+            );
+          case '/chat':
+            final args = settings.arguments;
+            final argVal = (args is Map && args['coach'] != null) ? args : _mockArgs('/chat');
+            return MaterialPageRoute(
+              builder: (context) => AgentChatScreen(key: UniqueKey()),
+              settings: RouteSettings(arguments: argVal),
+            );
+          default:
+            return MaterialPageRoute(
+              builder: (context) => const GoalScreen(),
+              settings: settings,
+            );
+        }
+      },
     );
   }
 }
