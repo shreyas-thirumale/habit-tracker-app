@@ -19,34 +19,15 @@ class BaseScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Define custom colors
-    const Color backgroundColor = Color(0xFFFCF8F3); // light cream
-    const Color buttonColor = Color(0xFF9B8AFB); // soft purple
-    const Color textColor = Color(0xFF222222); // dark text
-
     return Scaffold(
-      backgroundColor: backgroundColor,
       appBar: showAppBar && title != null
-          ? AppBar(
-              title: Text(
-                title!,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 28,
-                  color: textColor,
-                ),
-              ),
-              backgroundColor: backgroundColor,
-              elevation: 0,
-              centerTitle: true,
-              iconTheme: const IconThemeData(color: textColor),
-            )
+          ? AppBar(title: Text(title!))
           : null,
       body: SafeArea(
         child: Stack(
           children: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+              padding: const EdgeInsets.all(24.0),
               child: child,
             ),
             if (floatingCompanion != null)
@@ -58,25 +39,7 @@ class BaseScreen extends StatelessWidget {
           ],
         ),
       ),
-      bottomNavigationBar: bottomNav != null
-          ? Container(
-              decoration: BoxDecoration(
-                color: backgroundColor,
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(24),
-                  topRight: Radius.circular(24),
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.07),
-                    blurRadius: 16,
-                    offset: const Offset(0, -2),
-                  ),
-                ],
-              ),
-              child: bottomNav,
-            )
-          : null,
+      bottomNavigationBar: bottomNav,
     );
   }
 }
