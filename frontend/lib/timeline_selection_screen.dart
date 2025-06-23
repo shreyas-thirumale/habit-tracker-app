@@ -29,17 +29,16 @@ class TimelineSelectionScreen extends StatelessWidget {
             spacing: 16,
             runSpacing: 16,
             alignment: WrapAlignment.center,
-            children: const [
-              TimelineButton('2 Weeks'),
-              TimelineButton('1 Month'),
-              TimelineButton('3 Months'),
-              TimelineButton('Custom'),
+            children: [
+              TimelineButton('2 Weeks', onPressed: () {}),
+              TimelineButton('1 Month', onPressed: () {}),
+              TimelineButton('3 Months', onPressed: () {}),
+              TimelineButton('Custom', onPressed: () {}),
             ],
           ),
           const SizedBox(height: 32),
-          // Placeholder for the bird image
-          const Icon(Icons.emoji_nature, size: 100, color: Colors.blueAccent),
-          const SizedBox(height: 16),
+          Image.asset('assets/timelineavatar.png', height: 400),
+          const SizedBox(height: 8),
           const Text(
             "You're doing great!",
             style: AppStyles.motivational,
@@ -49,7 +48,9 @@ class TimelineSelectionScreen extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              style: AppStyles.primaryButton,
+              style: AppStyles.primaryButton.copyWith(
+                foregroundColor: MaterialStateProperty.all(Colors.black),
+              ),
               onPressed: () {
                 Navigator.push(
                   context,
@@ -60,7 +61,7 @@ class TimelineSelectionScreen extends StatelessWidget {
               },
               child: const Text(
                 'See My Plan',
-                style: AppStyles.buttonText,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
               ),
             ),
           ),

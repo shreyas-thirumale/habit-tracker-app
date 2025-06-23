@@ -120,6 +120,7 @@ class AppStyles {
   static const TextStyle outlinedButtonText = TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w600,
+    color: Colors.black,
   );
 
   static const TextStyle dayBox = TextStyle(

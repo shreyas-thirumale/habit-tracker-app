@@ -27,16 +27,33 @@ class HabitPlanPreviewScreen extends StatelessWidget {
           _buildHabitCard(),
           const SizedBox(height: 12),
           _buildAddHabitRow(),
-          const SizedBox(height: 24),
-          const Text(
-            'Looks great!\nReady to go?',
-            style: AppStyles.motivational,
-            textAlign: TextAlign.center,
+          const SizedBox(height: 32),
+          Center(
+            child: SizedBox(
+              width: 420,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: EdgeInsets.only(right: 0.0, bottom: 24.0),
+                        child: Text(
+                          'Looks great!\nReady to go?',
+                          style: AppStyles.motivational,
+                          textAlign: TextAlign.left,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Image.asset('assets/habitplanavatar.png', height: 300),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 16),
-          // Placeholder for the bird image
-          const Icon(Icons.emoji_nature, size: 100, color: Colors.blueAccent),
-          const Spacer(),
+          const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
