@@ -61,7 +61,7 @@ class TimelineSelectionScreen extends StatelessWidget {
               },
               child: const Text(
                 'See My Plan',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.black),
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
               ),
             ),
           ),
