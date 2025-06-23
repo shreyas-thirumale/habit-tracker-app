@@ -26,7 +26,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
       ),
       // to check your screens chnage the name here and after all of them are done we will make a clean flow
-      home: const GoalScreen(), // show your real first screen
+      home: const AgentChatScreen(coachName: 'David Goggins') // show your real first screen
     );
   }
 }

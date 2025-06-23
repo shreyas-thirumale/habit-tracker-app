@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'base.dart';
+import 'agent_chat_screen.dart';
 
 class CoachSelectionScreen extends StatefulWidget {
   const CoachSelectionScreen({super.key});
@@ -109,10 +110,19 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
               elevation: 0,
             ),
             onPressed: _selectedIndex != null || _customController.text.isNotEmpty
-                ? () {
-                    // TODO: Navigate to next screen
-                  }
-                : null,
+             ? () {
+        final coachName = _selectedIndex != null
+            ? _coaches[_selectedIndex!].name
+            : _customController.text;
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => AgentChatScreen(coachName: coachName),
+          ),
+        );
+      }
+    : null,
             child: const Text(
               "Continue with this coach",
               style: TextStyle(
