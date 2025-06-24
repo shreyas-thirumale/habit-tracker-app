@@ -13,12 +13,13 @@ class _GoalScreenState extends State<GoalScreen> {
   final TextEditingController _controller = TextEditingController();
   String? _selectedTag;
 
-  static const Color buttonColor = Color(0xFF9B8AFB); // from BaseScreen
-  static const Color textColor = Color(0xFF222222); // from BaseScreen
-  static const Color tagColor = Color(0xFFF0ECFF); // soft purple background for tags
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final buttonColor = theme.colorScheme.primary;
+    final textColor = theme.textTheme.displayLarge?.color ?? const Color(0xFF3C3C3C);
+    final tagColor = const Color(0xFFF0ECFF); // soft purple background for tags
+    
     final List<String> _tags = MockData.goals.map((g) => g['label'] as String).toList();
     return Center(
       child: ConstrainedBox(
@@ -28,48 +29,80 @@ class _GoalScreenState extends State<GoalScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'What goal are you working toward?',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.bold,
-                  color: textColor,
-                ),
+                style: theme.textTheme.displayLarge?.copyWith(fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 24),
               TextField(
                 controller: _controller,
                 decoration: InputDecoration(
                   hintText: 'I want to get in shape',
-                  prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                  suffixIcon: const Icon(Icons.mic, color: Colors.grey),
+                  prefixIcon: Icon(Icons.search, color: Colors.grey[600]),
+                  suffixIcon: Icon(Icons.mic, color: Colors.grey[600]),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
                   filled: true,
-                  fillColor: Colors.grey[200],
+                  fillColor: Colors.grey[100],
                 ),
-                style: const TextStyle(color: textColor),
+                style: TextStyle(color: textColor, fontSize: 18),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               Column(
                 children: [
                   Row(
                     children: [
-                      Expanded(child: _buildTag(_tags[0])),
-                      SizedBox(width: 12),
-                      Expanded(child: _buildTag(_tags[1])),
+                      Expanded(child: _buildTag(_tags[0], buttonColor, textColor, tagColor)),
+                      const SizedBox(width: 12),
+                      Expanded(child: _buildTag(_tags[1], buttonColor, textColor, tagColor)),
                     ],
                   ),
-                  SizedBox(height: 12),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
-                      Expanded(child: _buildTag(_tags[2])),
-                      SizedBox(width: 12),
-                      Expanded(child: _buildTag(_tags[3])),
+                      Expanded(child: _buildTag(_tags[2], buttonColor, textColor, tagColor)),
+                      const SizedBox(width: 12),
+                      Expanded(child: _buildTag(_tags[3], buttonColor, textColor, tagColor)),
                     ],
                   ),
                 ],
+              ),
+              const SizedBox(height: 36),
+              // Cat image centered below tags
+              Center(
+                child: Image.asset(
+                  'assets/sleepcat.png',
+                  height: 150,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      height: 150,
+                      width: 150,
+                      decoration: BoxDecoration(
+                        color: Colors.grey[200],
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.pets,
+                        size: 60,
+                        color: Colors.grey,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 16),
+              // Motivational text
+              Center(
+                child: Text(
+                  'You can do this!',
+                  style: TextStyle(
+                    color: Color(0xFF3F5BF6), // bright blue
+                    fontWeight: FontWeight.w700,
+                    fontSize: 20,
+                  ),
+                ),
               ),
             ],
           ),
@@ -98,13 +131,9 @@ class _GoalScreenState extends State<GoalScreen> {
                         );
                       }
                     : null,
-                child: const Text(
+                child: Text(
                   'Continue',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: theme.textTheme.labelLarge,
                 ),
               ),
             ),
@@ -114,7 +143,7 @@ class _GoalScreenState extends State<GoalScreen> {
     );
   }
 
-  Widget _buildTag(String label) {
+  Widget _buildTag(String label, Color buttonColor, Color textColor, Color tagColor) {
     final bool selected = _selectedTag == label;
     return GestureDetector(
       onTap: () {

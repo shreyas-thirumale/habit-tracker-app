@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import '../base.dart';
 import 'agent_chat_screen.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../data/mock_data.dart';
 import 'daily_tracker_screen.dart';
+import 'coach_chat_screen.dart';
 
 class CoachSelectionScreen extends StatefulWidget {
   const CoachSelectionScreen({super.key});
@@ -14,14 +14,14 @@ class CoachSelectionScreen extends StatefulWidget {
 
 class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
   int? _selectedCoachId;
-  late Map journeyData;
+  late Map<String, dynamic> journeyData;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is Map) {
-      journeyData = Map.from(args);
+      journeyData = Map<String, dynamic>.from(args);
     } else {
       journeyData = {};
     }
@@ -29,8 +29,9 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: const Color(0xFFFEFDF6), // Soft cream background
+      backgroundColor: theme.colorScheme.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -45,21 +46,13 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                     Text(
                       "Choose your coach",
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.bungee(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w400,
-                        color: Colors.black87,
-                      ),
+                      style: theme.textTheme.displayLarge,
                     ),
                     const SizedBox(height: 8),
                     Text(
                       "Select a voice that motivates you best.",
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w400,
-                        color: Colors.black54,
-                      ),
+                      style: theme.textTheme.bodyLarge,
                     ),
                   ],
                 ),
@@ -78,6 +71,7 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                       name: coach['name'],
                       quote: coach['quote'],
                       icon: coach['icon'],
+                      theme: theme,
                     );
                   }).toList(),
                 ),
@@ -93,7 +87,7 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                       textAlign: TextAlign.center,
                       decoration: InputDecoration(
                         hintText: 'Type your own',
-                        hintStyle: GoogleFonts.inter(color: Colors.grey.shade500),
+                        hintStyle: TextStyle(color: Colors.grey.shade500),
                         filled: true,
                         fillColor: Colors.white,
                         border: OutlineInputBorder(
@@ -114,32 +108,18 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                         onPressed: _selectedCoachId != null
                             ? () {
                                 final selectedCoach = MockData.coaches.firstWhere((c) => c['id'] == _selectedCoachId);
-                                Navigator.pushNamed(
+                                Navigator.push(
                                   context,
-                                  '/tracker',
-                                  arguments: {
-                                    ...journeyData,
-                                    'coach': selectedCoach,
-                                  },
+                                  MaterialPageRoute(
+                                    builder: (context) => CoachChatScreen(coachName: selectedCoach['name']),
+                                  ),
                                 );
                               }
                             : null,
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          backgroundColor: const Color(0xFF7A72F9),
-                          disabledBackgroundColor: Colors.grey.shade300,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          elevation: _selectedCoachId != null ? 4 : 0,
-                        ),
+                        style: AppStyles.primaryButton,
                         child: Text(
                           "Continue with this coach",
-                          style: GoogleFonts.inter(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: Colors.white,
-                          ),
+                          style: theme.textTheme.labelLarge,
                         ),
                       ),
                     ),
@@ -159,9 +139,10 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
     required String name,
     required String quote,
     required IconData icon,
+    required ThemeData theme,
   }) {
     final bool isSelected = _selectedCoachId == id;
-    final Color selectedColor = const Color(0xFF7A72F9);
+    final Color selectedColor = theme.colorScheme.primary;
     final Color unselectedColor = Colors.grey.shade300;
 
     return GestureDetector(
@@ -200,21 +181,13 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
             Text(
               name,
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-                color: Colors.black87,
-              ),
+              style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 6),
             Text(
               quote,
               textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                color: Colors.black54,
-                height: 1.2,
-              ),
+              style: theme.textTheme.bodySmall,
             ),
           ],
         ),

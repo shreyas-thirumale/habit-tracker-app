@@ -1,0 +1,224 @@
+import 'package:flutter/material.dart';
+
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool dailyNotifications = true;
+  bool habitReminders = true;
+  bool darkMode = false;
+  TimeOfDay habitReminderTime = const TimeOfDay(hour: 21, minute: 0);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      backgroundColor: theme.colorScheme.background,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const SizedBox(height: 8),
+                Text(
+                  'Settings',
+                  style: theme.textTheme.displayLarge?.copyWith(fontWeight: FontWeight.w900),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                // Cute avatar/illustration
+                Center(
+                  child: Container(
+                    width: 90,
+                    height: 90,
+                    decoration: BoxDecoration(
+                      color: Colors.purple[50],
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.emoji_emotions, size: 60, color: Colors.purple),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                // User card
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.grey.shade200, width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 26,
+                        backgroundColor: Colors.grey[200],
+                        child: const Icon(Icons.person, size: 36, color: Colors.black54),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Sophia', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                            Text('sophia@email.com', style: theme.textTheme.bodyMedium),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, color: Colors.grey, size: 28),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                // Coach Persona
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.grey.shade200, width: 1.5),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Coach Persona', style: theme.textTheme.bodyLarge),
+                      Text('Carl Sagan', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                // Reminders
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Reminders', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.grey.shade200, width: 1.5),
+                  ),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Daily Notifications', style: theme.textTheme.bodyLarge),
+                          Switch(
+                            value: dailyNotifications,
+                            onChanged: (val) => setState(() => dailyNotifications = val),
+                            activeColor: theme.colorScheme.primary,
+                          ),
+                        ],
+                      ),
+                      const Divider(),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Habit Reminders', style: theme.textTheme.bodyLarge),
+                          Row(
+                            children: [
+                              Text(
+                                '${habitReminderTime.format(context)}',
+                                style: theme.textTheme.bodyLarge,
+                              ),
+                              Switch(
+                                value: habitReminders,
+                                onChanged: (val) => setState(() => habitReminders = val),
+                                activeColor: theme.colorScheme.primary,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                // Theme
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Theme', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.grey.shade200, width: 1.5),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Dark Mode', style: theme.textTheme.bodyLarge),
+                      Switch(
+                        value: darkMode,
+                        onChanged: (val) => setState(() => darkMode = val),
+                        activeColor: theme.colorScheme.primary,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                // Data
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Data', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.grey.shade200, width: 1.5),
+                  ),
+                  child: GestureDetector(
+                    onTap: () {},
+                    child: Text(
+                      'Reset Progress and Data',
+                      style: theme.textTheme.bodyLarge?.copyWith(color: Colors.red, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 28),
+                // Sign Out button
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: () {},
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.colorScheme.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 18),
+                      textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                      elevation: 0,
+                    ),
+                    child: const Text('Sign Out'),
+                  ),
+                ),
+                const SizedBox(height: 24),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+} 
