@@ -71,6 +71,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Habit Quest',
       theme: habitTheme,
+      debugShowCheckedModeBanner: false,
       initialRoute: '/goal',
       onGenerateRoute: (settings) {
         // Helper to provide mock arguments for preview/debug
