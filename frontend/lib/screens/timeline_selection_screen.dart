@@ -12,21 +12,22 @@ class TimelineSelectionScreen extends StatefulWidget {
 
 class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
   String? selectedTimeline;
-  late String selectedGoal;
-  late String selectedApproach;
+  String selectedGoal = '';
+  String selectedApproach = '';
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is Map) {
-      selectedGoal = args['goal'] as String;
-      selectedApproach = args['approach'] as String;
+      selectedGoal = args['goal'] as String? ?? '';
+      selectedApproach = args['approach'] as String? ?? '';
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final timelines = MockData.timelines;
     return BaseScreen(
       showAppBar: false,
@@ -35,13 +36,13 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const SizedBox(height: 24),
-            const Text(
+            Text(
               "What's your timeline?",
               style: AppStyles.largeTitle,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Choose how long you want focus on this habit set.',
               style: AppStyles.subtitle,
               textAlign: TextAlign.center,
@@ -51,12 +52,30 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
               spacing: 16,
               runSpacing: 16,
               alignment: WrapAlignment.center,
-              children: timelines.map((timeline) => _buildTimelineButton(timeline)).toList(),
+              children: timelines.map((timeline) => _buildTimelineButton(timeline, theme)).toList(),
             ),
             const SizedBox(height: 32),
-            Image.asset('assets/timelineavatar.png', height: 200),
+            Image.asset(
+              'assets/timelineavatar.png', 
+              height: 200,
+              errorBuilder: (context, error, stackTrace) {
+                return Container(
+                  height: 200,
+                  width: 200,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[200],
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(
+                    Icons.schedule,
+                    size: 80,
+                    color: Colors.grey,
+                  ),
+                );
+              },
+            ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               "You're doing great!",
               style: AppStyles.motivational,
               textAlign: TextAlign.center,
@@ -65,10 +84,8 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                style: AppStyles.primaryButton.copyWith(
-                  foregroundColor: MaterialStateProperty.all(Colors.black),
-                ),
-                onPressed: selectedTimeline != null
+                style: AppStyles.primaryButton,
+                onPressed: selectedTimeline != null && selectedTimeline!.isNotEmpty
                     ? () {
                         Navigator.pushNamed(
                           context,
@@ -81,9 +98,9 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
                         );
                       }
                     : null,
-                child: const Text(
+                child: Text(
                   'See My Plan',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: theme.textTheme.labelLarge,
                 ),
               ),
             ),
@@ -94,12 +111,18 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
     );
   }
 
-  Widget _buildTimelineButton(String timeline) {
+  Widget _buildTimelineButton(String timeline, ThemeData theme) {
     final bool selected = selectedTimeline == timeline;
     return ChoiceChip(
-      label: Text(timeline, style: TextStyle(fontWeight: FontWeight.w600, color: selected ? Colors.white : Colors.black)),
+      label: Text(
+        timeline, 
+        style: TextStyle(
+          fontWeight: FontWeight.w600, 
+          color: selected ? Colors.white : theme.textTheme.bodyLarge?.color ?? Colors.black
+        )
+      ),
       selected: selected,
-      selectedColor: Colors.deepPurpleAccent,
+      selectedColor: theme.colorScheme.primary,
       backgroundColor: Colors.grey.shade200,
       onSelected: (_) {
         setState(() {

@@ -19,10 +19,10 @@ class BaseScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Define custom colors
-    const Color backgroundColor = Color(0xFFFCF8F3); // light cream
-    const Color buttonColor = Color(0xFF9B8AFB); // soft purple
-    const Color textColor = Color(0xFF222222); // dark text
+    // Use theme colors
+    final theme = Theme.of(context);
+    final backgroundColor = theme.colorScheme.background;
+    final textColor = theme.textTheme.displayLarge?.color ?? const Color(0xFF3C3C3C);
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -30,16 +30,14 @@ class BaseScreen extends StatelessWidget {
           ? AppBar(
               title: Text(
                 title!,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 28,
+                style: theme.textTheme.displayMedium?.copyWith(
                   color: textColor,
                 ),
               ),
               backgroundColor: backgroundColor,
               elevation: 0,
               centerTitle: false,
-              iconTheme: const IconThemeData(color: textColor),
+              iconTheme: IconThemeData(color: textColor),
             )
           : null,
       body: SafeArea(
@@ -83,31 +81,37 @@ class BaseScreen extends StatelessWidget {
 
 class AppStyles {
   static final ButtonStyle primaryButton = ElevatedButton.styleFrom(
-    backgroundColor: Colors.deepPurpleAccent,
+    backgroundColor: const Color(0xFF6D5DD3),
     foregroundColor: Colors.white,
-    shape: const StadiumBorder(),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     padding: const EdgeInsets.symmetric(vertical: 18),
+    textStyle: const TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.bold,
+    ),
   );
 
   static final ButtonStyle outlinedButton = OutlinedButton.styleFrom(
     padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    side: const BorderSide(color: Colors.grey),
+    side: const BorderSide(color: Color(0xFF6D5DD3)),
+    foregroundColor: const Color(0xFF6D5DD3),
   );
 
   static const TextStyle largeTitle = TextStyle(
     fontSize: 32,
     fontWeight: FontWeight.bold,
-    fontFamily: 'Georgia',
+    color: Color(0xFF3C3C3C),
   );
 
   static const TextStyle subtitle = TextStyle(
     fontSize: 16,
+    color: Color(0xFF4F4F4F),
   );
 
   static const TextStyle motivational = TextStyle(
     fontSize: 20,
-    color: Colors.deepPurple,
+    color: Color(0xFF6D5DD3),
     fontWeight: FontWeight.bold,
   );
 
@@ -120,11 +124,12 @@ class AppStyles {
   static const TextStyle outlinedButtonText = TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w600,
-    color: Colors.black,
+    color: Color(0xFF6D5DD3),
   );
 
   static const TextStyle dayBox = TextStyle(
     fontWeight: FontWeight.bold,
+    color: Color(0xFF4F4F4F),
   );
 }
 
@@ -153,8 +158,9 @@ class DayBox extends StatelessWidget {
       margin: const EdgeInsets.only(right: 6),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.grey[200],
+        color: const Color(0xFFF0F0F0),
         borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xFF6D5DD3).withOpacity(0.3)),
       ),
       child: Text(label, style: AppStyles.dayBox),
     );

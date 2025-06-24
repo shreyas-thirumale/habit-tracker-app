@@ -10,6 +10,50 @@ import 'screens/coach_selection_screen.dart';
 import 'screens/daily_tracker_screen.dart';
 import 'screens/agent_chat_screen.dart';
 
+// Apply a consistent global theme to the app using Bungee for headings and Inter for body text.
+// Include color scheme based on mockups (main purple, accent orange, light background).
+final ThemeData habitTheme = ThemeData(
+  scaffoldBackgroundColor: const Color(0xFFF9F8F4),
+
+  fontFamily: 'Inter',
+  textTheme: const TextTheme(
+    displayLarge: TextStyle(fontSize: 28, color: Color(0xFF3C3C3C), fontWeight: FontWeight.bold),
+    displayMedium: TextStyle(fontSize: 22, color: Color(0xFF3C3C3C), fontWeight: FontWeight.bold),
+    bodyLarge: TextStyle(fontSize: 16, color: Color(0xFF4F4F4F)),
+    bodyMedium: TextStyle(fontSize: 14, color: Color(0xFF757575)),
+    labelLarge: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold),
+  ),
+
+  colorScheme: ColorScheme.fromSwatch().copyWith(
+    primary: const Color(0xFF6D5DD3),
+    secondary: const Color(0xFFFDAF5B),
+    error: const Color(0xFFDA5552),
+    background: const Color(0xFFF9F8F4),
+  ),
+
+  checkboxTheme: CheckboxThemeData(
+    fillColor: MaterialStateProperty.resolveWith<Color>((states) {
+      if (states.contains(MaterialState.selected)) return const Color(0xFF6D5DD3);
+      return const Color(0xFFDADADA);
+    }),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+  ),
+
+  elevatedButtonTheme: ElevatedButtonThemeData(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: const Color(0xFF6D5DD3),
+      foregroundColor: Colors.white,
+      textStyle: const TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.bold,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+    ),
+  ),
+);
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,15 +69,12 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Habit Tracker',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-        useMaterial3: true,
-      ),
+      title: 'Habit Quest',
+      theme: habitTheme,
       initialRoute: '/goal',
       onGenerateRoute: (settings) {
         // Helper to provide mock arguments for preview/debug
-        Map<String, Object> _mockArgs(String route) {
+        Map<String, dynamic> _mockArgs(String route) {
           switch (route) {
             case '/agent_prompt':
               return {'goal': 'Get in shape'};
@@ -61,7 +102,7 @@ class MyApp extends StatelessWidget {
             final args = settings.arguments;
             final argVal = (args is String && args.isNotEmpty) ? args : _mockArgs('/agent_prompt')['goal'];
             return MaterialPageRoute(
-              builder: (context) => AgentPromptScreen(key: UniqueKey()),
+              builder: (context) => AgentPromptScreen(),
               settings: RouteSettings(arguments: argVal),
             );
           case '/timeline':
@@ -70,7 +111,7 @@ class MyApp extends StatelessWidget {
                 ? args
                 : _mockArgs('/timeline');
             return MaterialPageRoute(
-              builder: (context) => TimelineSelectionScreen(key: UniqueKey()),
+              builder: (context) => TimelineSelectionScreen(),
               settings: RouteSettings(arguments: argVal),
             );
           case '/timeline_habit_plan':
@@ -84,7 +125,7 @@ class MyApp extends StatelessWidget {
                 ? args
                 : _mockArgs('/habit_plan_preview');
             return MaterialPageRoute(
-              builder: (context) => HabitPlanPreviewScreen(key: UniqueKey()),
+              builder: (context) => HabitPlanPreviewScreen(),
               settings: RouteSettings(arguments: argVal),
             );
           case '/coach':
@@ -93,21 +134,21 @@ class MyApp extends StatelessWidget {
                 ? args
                 : _mockArgs('/coach');
             return MaterialPageRoute(
-              builder: (context) => CoachSelectionScreen(key: UniqueKey()),
+              builder: (context) => CoachSelectionScreen(),
               settings: RouteSettings(arguments: argVal),
             );
           case '/tracker':
             final args = settings.arguments;
             final argVal = (args is Map && args['habits'] != null) ? args : _mockArgs('/tracker');
             return MaterialPageRoute(
-              builder: (context) => DailyTrackerScreen(key: UniqueKey()),
+              builder: (context) => DailyTrackerScreen(),
               settings: RouteSettings(arguments: argVal),
             );
           case '/chat':
             final args = settings.arguments;
             final argVal = (args is Map && args['coach'] != null) ? args : _mockArgs('/chat');
             return MaterialPageRoute(
-              builder: (context) => AgentChatScreen(key: UniqueKey()),
+              builder: (context) => AgentChatScreen(),
               settings: RouteSettings(arguments: argVal),
             );
           default:

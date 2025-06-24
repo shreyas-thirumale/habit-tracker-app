@@ -19,21 +19,49 @@ class HabitPlanPreviewScreen extends StatelessWidget {
         ),
       );
     }
-    final String selectedGoal = args['goal'] ?? '';
-    final String selectedApproach = args['approach'] ?? '';
-    final String selectedTimeline = args['timeline'] ?? '';
+    
+    final String selectedGoal = args['goal'] as String? ?? '';
+    final String selectedApproach = args['approach'] as String? ?? '';
+    final String selectedTimeline = args['timeline'] as String? ?? '';
+    
+    if (selectedGoal.isEmpty || selectedApproach.isEmpty || selectedTimeline.isEmpty) {
+      return const Scaffold(
+        body: Center(
+          child: Text(
+            'Missing required data. Please restart the flow.',
+            style: TextStyle(color: Colors.red, fontSize: 18),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    
     print('Plan Preview lookup: goal=$selectedGoal, approach=$selectedApproach');
-    final goalData = MockData.goals.firstWhere((g) => g['label'] == selectedGoal, orElse: () => MockData.goals[0]);
-    final approaches = goalData['approaches'];
-    print('Approaches type: [33m${approaches.runtimeType}[0m');
-    if (approaches is List && approaches.isNotEmpty) {
+    
+    // Find the goal data
+    final foundGoal = MockData.goals.where((g) => g['label'] == selectedGoal);
+    final goalData = foundGoal.isNotEmpty ? foundGoal.first : MockData.goals.isNotEmpty ? MockData.goals[0] : {'label': '', 'approaches': []};
+    
+    final approaches = goalData['approaches'] as List<Map<String, dynamic>>;
+    print('Approaches found: ${approaches.length}');
+    
+    if (approaches.isNotEmpty) {
+      // Find the approach data
       Map<String, dynamic> approachData;
-      if (approaches.any((a) => a['label'] == selectedApproach)) {
-        approachData = approaches.firstWhere((a) => a['label'] == selectedApproach);
-      } else {
+      try {
+        final foundApproach = approaches.where((a) => a['label'] == selectedApproach);
+        if (foundApproach.isNotEmpty) {
+          approachData = foundApproach.first;
+        } else {
+          approachData = approaches[0];
+        }
+      } catch (e) {
+        print('Error finding approach: $e');
         approachData = approaches[0];
       }
+      
       final List habits = approachData['habits'] as List;
+      print('Habits found: ${habits.length}');
 
       return BaseScreen(
         showAppBar: false,
@@ -78,7 +106,25 @@ class HabitPlanPreviewScreen extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Image.asset('assets/habitplanavatar.png', height: 140),
+                      Image.asset(
+                        'assets/habitplanavatar.png', 
+                        height: 140,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            height: 140,
+                            width: 140,
+                            decoration: BoxDecoration(
+                              color: Colors.grey[200],
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.person,
+                              size: 60,
+                              color: Colors.grey,
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),
@@ -89,16 +135,26 @@ class HabitPlanPreviewScreen extends StatelessWidget {
                 child: ElevatedButton(
                   style: AppStyles.primaryButton,
                   onPressed: () {
-                    Navigator.pushNamed(
-                      context,
-                      '/coach',
-                      arguments: {
-                        'goal': selectedGoal,
-                        'approach': selectedApproach,
-                        'timeline': selectedTimeline,
-                        'habits': habits,
-                      },
-                    );
+                    try {
+                      Navigator.pushNamed(
+                        context,
+                        '/coach',
+                        arguments: {
+                          'goal': selectedGoal,
+                          'approach': selectedApproach,
+                          'timeline': selectedTimeline,
+                          'habits': habits,
+                        },
+                      );
+                    } catch (e) {
+                      print('Navigation error: $e');
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Navigation failed. Please try again.'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                    }
                   },
                   child: const Text(
                     'Confirm Plan',
