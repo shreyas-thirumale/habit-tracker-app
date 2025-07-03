@@ -9,6 +9,11 @@ import 'screens/habit_plan_preview_screen.dart';
 import 'screens/coach_selection_screen.dart';
 import 'screens/daily_tracker_screen.dart';
 import 'screens/agent_chat_screen.dart';
+import 'screens/onboarding_screen.dart';
+import 'screens/login_screen.dart';
+import 'screens/signup_screen.dart';
+import 'package:provider/provider.dart';
+import 'providers/auth_provider.dart';
 
 // Apply a consistent global theme to the app using Bungee for headings and Inter for body text.
 // Include color scheme based on mockups (main purple, accent orange, light background).
@@ -60,7 +65,12 @@ void main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp(const MyApp());
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => AuthProvider(),
+      child: const MyApp(),
+    ),
+  );
 }
 
 class MyApp extends StatelessWidget {
@@ -68,13 +78,27 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final auth = Provider.of<AuthProvider>(context);
     return MaterialApp(
       title: 'Habit Quest',
       theme: habitTheme,
       debugShowCheckedModeBanner: false,
-      initialRoute: '/goal',
+      initialRoute: '/',
       onGenerateRoute: (settings) {
-        // Helper to provide mock arguments for preview/debug
+        // Auth-based routing
+        if (!auth.isAuthenticated) {
+          switch (settings.name) {
+            case '/signup':
+              return MaterialPageRoute(builder: (context) => const SignUpScreen(), settings: settings);
+            case '/login':
+              return MaterialPageRoute(builder: (context) => const LoginScreen(), settings: settings);
+            case '/onboarding':
+            case '/':
+            default:
+              return MaterialPageRoute(builder: (context) => const OnboardingScreen(), settings: settings);
+          }
+        }
+        // Authenticated routes
         Map<String, dynamic> _mockArgs(String route) {
           switch (route) {
             case '/agent_prompt':
