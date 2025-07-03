@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -8,17 +10,40 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  String? name;
+  String? email;
+  bool isLoading = true;
   bool dailyNotifications = true;
   bool habitReminders = true;
   bool darkMode = false;
   TimeOfDay habitReminderTime = const TimeOfDay(hour: 21, minute: 0);
 
   @override
+  void initState() {
+    super.initState();
+    _fetchProfile();
+  }
+
+  Future<void> _fetchProfile() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      setState(() {
+        name = doc['name'] ?? '';
+        email = user.email;
+        isLoading = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: theme.colorScheme.background,
-      body: SafeArea(
+      body: isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : SafeArea(
         child: SingleChildScrollView(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8),
@@ -66,8 +91,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Sophia', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
-                            Text('sophia@email.com', style: theme.textTheme.bodyMedium),
+                            Text('Name: ${name ?? ''}', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                            Text('Email: ${email ?? ''}', style: theme.textTheme.bodyMedium),
                           ],
                         ),
                       ),
