@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../base.dart';
 import '../data/mock_data.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class HabitPlanPreviewScreen extends StatelessWidget {
   const HabitPlanPreviewScreen({super.key});
@@ -135,26 +137,7 @@ class HabitPlanPreviewScreen extends StatelessWidget {
                 child: ElevatedButton(
                   style: AppStyles.primaryButton,
                   onPressed: () {
-                    try {
-                      Navigator.pushNamed(
-                        context,
-                        '/coach',
-                        arguments: {
-                          'goal': selectedGoal,
-                          'approach': selectedApproach,
-                          'timeline': selectedTimeline,
-                          'habits': habits,
-                        },
-                      );
-                    } catch (e) {
-                      print('Navigation error: $e');
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Navigation failed. Please try again.'),
-                          backgroundColor: Colors.red,
-                        ),
-                      );
-                    }
+                    _saveHabitsAndNavigate();
                   },
                   child: const Text(
                     'Confirm Plan',
@@ -237,5 +220,40 @@ class HabitPlanPreviewScreen extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _saveHabitsAndNavigate() async {
+    setState(() { _saving = true; });
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final userDoc = FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid);
+        // Overwrite the 'habits' array field on the user document
+        await userDoc.set({
+          'habits': widget.habits,
+        }, SetOptions(merge: true));
+      }
+      setState(() { _saving = false; });
+      Navigator.pushNamed(
+        context,
+        '/coach',
+        arguments: {
+          'goal': widget.selectedGoal,
+          'approach': widget.selectedApproach,
+          'timeline': widget.selectedTimeline,
+          'habits': widget.habits,
+        },
+      );
+    } catch (e) {
+      setState(() { _saving = false; });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to save habits: \\${e.toString()}'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 } 
