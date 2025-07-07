@@ -1,8 +1,33 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-class CoachChatScreen extends StatelessWidget {
+class CoachChatScreen extends StatefulWidget {
   final String coachName;
   const CoachChatScreen({super.key, this.coachName = 'Coach Luna'});
+
+  @override
+  State<CoachChatScreen> createState() => _CoachChatScreenState();
+}
+
+class _CoachChatScreenState extends State<CoachChatScreen> {
+  List<String> _messages = [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMessages();
+  }
+
+  Future<void> _loadMessages() async {
+    final String jsonString = await rootBundle.loadString('assets/agent_messages.json');
+    final Map<String, dynamic> jsonData = json.decode(jsonString);
+    setState(() {
+      _messages = List<String>.from(jsonData['messages'] ?? []);
+      _loading = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,42 +51,30 @@ class CoachChatScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Text(
-                coachName,
+                widget.coachName,
                 style: theme.textTheme.displayLarge?.copyWith(fontWeight: FontWeight.w900),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
               // Chat bubbles
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                  margin: const EdgeInsets.only(bottom: 12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3F2FF),
-                    borderRadius: BorderRadius.circular(18),
+              if (_loading)
+                const Center(child: CircularProgressIndicator()),
+              if (!_loading)
+                ..._messages.map((msg) => Align(
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF3F2FF),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Text(
+                      msg,
+                      style: const TextStyle(fontSize: 18),
+                    ),
                   ),
-                  child: const Text(
-                    "You're doing great!",
-                    style: TextStyle(fontSize: 18),
-                  ),
-                ),
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                  margin: const EdgeInsets.only(bottom: 24),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF3F2FF),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: const Text(
-                    "You've checked in\n3 days in a row 💪",
-                    style: TextStyle(fontSize: 18),
-                  ),
-                ),
-              ),
+                )),
               // Coach image
               Center(
                 child: Image.asset(
