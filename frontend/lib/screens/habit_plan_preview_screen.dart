@@ -4,28 +4,42 @@ import '../data/mock_data.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-class HabitPlanPreviewScreen extends StatelessWidget {
+class HabitPlanPreviewScreen extends StatefulWidget {
   const HabitPlanPreviewScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  State<HabitPlanPreviewScreen> createState() => _HabitPlanPreviewScreenState();
+}
+
+class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
+  bool _saving = false;
+  String selectedGoal = '';
+  String selectedApproach = '';
+  String selectedTimeline = '';
+  List habits = [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadArguments();
+    });
+  }
+
+  void _loadArguments() {
     final args = ModalRoute.of(context)?.settings.arguments;
-    if (args == null || args is! Map) {
-      return const Scaffold(
-        body: Center(
-          child: Text(
-            'No data passed to this screen. Please restart the flow.',
-            style: TextStyle(color: Colors.red, fontSize: 18),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      );
+    if (args != null && args is Map) {
+      setState(() {
+        selectedGoal = args['goal'] as String? ?? '';
+        selectedApproach = args['approach'] as String? ?? '';
+        selectedTimeline = args['timeline'] as String? ?? '';
+        habits = args['habits'] as List? ?? [];
+      });
     }
-    
-    final String selectedGoal = args['goal'] as String? ?? '';
-    final String selectedApproach = args['approach'] as String? ?? '';
-    final String selectedTimeline = args['timeline'] as String? ?? '';
-    
+  }
+
+  @override
+  Widget build(BuildContext context) {
     if (selectedGoal.isEmpty || selectedApproach.isEmpty || selectedTimeline.isEmpty) {
       return const Scaffold(
         body: Center(
@@ -62,8 +76,8 @@ class HabitPlanPreviewScreen extends StatelessWidget {
         approachData = approaches[0];
       }
       
-      final List habits = approachData['habits'] as List;
-      print('Habits found: ${habits.length}');
+      final List currentHabits = approachData['habits'] as List;
+      print('Habits found: ${currentHabits.length}');
 
       return BaseScreen(
         showAppBar: false,
@@ -84,7 +98,7 @@ class HabitPlanPreviewScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              ...habits.map((habit) => _buildHabitCard(habit)).toList(),
+              ...currentHabits.map((habit) => _buildHabitCard(habit)).toList(),
               const SizedBox(height: 12),
               _buildAddHabitRow(),
               const SizedBox(height: 32),
@@ -136,13 +150,13 @@ class HabitPlanPreviewScreen extends StatelessWidget {
                 width: double.infinity,
                 child: ElevatedButton(
                   style: AppStyles.primaryButton,
-                  onPressed: () {
-                    _saveHabitsAndNavigate();
-                  },
-                  child: const Text(
-                    'Confirm Plan',
-                    style: AppStyles.buttonText,
-                  ),
+                  onPressed: _saving ? null : _saveHabitsAndNavigate,
+                  child: _saving
+                      ? const CircularProgressIndicator(color: Colors.white)
+                      : const Text(
+                          'Confirm Plan',
+                          style: AppStyles.buttonText,
+                        ),
                 ),
               ),
               const SizedBox(height: 24),
@@ -232,7 +246,7 @@ class HabitPlanPreviewScreen extends StatelessWidget {
             .doc(user.uid);
         // Overwrite the 'habits' array field on the user document
         await userDoc.set({
-          'habits': widget.habits,
+          'habits': habits,
         }, SetOptions(merge: true));
       }
       setState(() { _saving = false; });
@@ -240,17 +254,17 @@ class HabitPlanPreviewScreen extends StatelessWidget {
         context,
         '/coach',
         arguments: {
-          'goal': widget.selectedGoal,
-          'approach': widget.selectedApproach,
-          'timeline': widget.selectedTimeline,
-          'habits': widget.habits,
+          'goal': selectedGoal,
+          'approach': selectedApproach,
+          'timeline': selectedTimeline,
+          'habits': habits,
         },
       );
     } catch (e) {
       setState(() { _saving = false; });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Failed to save habits: \\${e.toString()}'),
+          content: Text('Failed to save habits: ${e.toString()}'),
           backgroundColor: Colors.red,
         ),
       );
