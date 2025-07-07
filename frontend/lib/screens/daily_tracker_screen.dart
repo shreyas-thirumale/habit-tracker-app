@@ -3,6 +3,8 @@ import '../base.dart';
 import 'companion_screen.dart';
 import 'progress_screen.dart';
 import 'settings_screen.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -115,8 +117,21 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             children: [
               Checkbox(
                 value: _completed[index],
-                onChanged: (val) {
+                onChanged: (val) async {
                   setState(() => _completed[index] = val!);
+                  if (val == true) {
+                    final user = FirebaseAuth.instance.currentUser;
+                    if (user != null) {
+                      await FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(user.uid)
+                        .collection('checkins')
+                        .add({
+                          'habit': _habits[index]['title'],
+                          'timestamp': FieldValue.serverTimestamp(),
+                        });
+                    }
+                  }
                 },
                 shape: const CircleBorder(),
                 checkColor: Colors.white,
