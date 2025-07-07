@@ -6,6 +6,8 @@ import '../base.dart';
 import 'companion_screen.dart';
 import 'progress_screen.dart';
 import 'settings_screen.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -165,19 +167,39 @@ Future<Map<String, dynamic>> _loadUserData() async {
           Row(
             children: [
               Checkbox(
-                value: _completed[index],
-                onChanged: (val) async {
-                  final user = FirebaseAuth.instance.currentUser;
-                  setState(() {
-                     _completed[index] = val!;
-                     _habits[index]['completedToday'] = val;
-                  });
+  value: _completed[index],
+  onChanged: (val) async {
+    setState(() {
+      _completed[index] = val!;
+      _habits[index]['completedToday'] = val;
+    });
 
-                  await FirebaseFirestore.instance.collection('users').doc(user!.uid).update({
-                     'habits': _habits,
-                     'lastCompletedDate': DateTime.now().toIso8601String(),
-           });
-},
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+        'habits': _habits,
+        'lastCompletedDate': DateTime.now().toIso8601String(),
+      });
+
+      // Optional: log check-in if completed
+      if (val == true) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('checkins')
+            .add({
+          'habit': _habits[index]['title'],
+          'timestamp': FieldValue.serverTimestamp(),
+        });
+      }
+    }
+  },
+  shape: const CircleBorder(),
+  checkColor: Colors.white,
+  activeColor: isSleepHabit ? theme.colorScheme.primary : const Color(0xFF63C469),
+  side: BorderSide(color: Colors.grey.shade400, width: 2),
+),
+
               ),
               const SizedBox(width: 8),
               Column(
