@@ -56,6 +56,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
         await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
           'name': name,
           'email': user.email,
+          'createdAt': FieldValue.serverTimestamp(),
         });
       }
       setState(() {
