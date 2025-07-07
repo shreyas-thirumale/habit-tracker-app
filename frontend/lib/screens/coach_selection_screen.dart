@@ -113,22 +113,27 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                                 final selectedCoach = MockData.coaches.firstWhere((c) => c['id'] == _selectedCoachId);
                                 final user = FirebaseAuth.instance.currentUser;
                                 if (user != null) {
-                                   await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-                                     'goal': journeyData['goal'],
-                                     'approach': journeyData['approach'],
-                                     'timeline': journeyData['timeline'],
-                                     'habits': journeyData['habits'],
-                                     'coach': selectedCoach['name'],
-                                     'onboardingComplete': true,
-                                   });
-                                } 
+                                  final selectedCoach = MockData.coaches.firstWhere((c) => c['id'] == _selectedCoachId);
+                                  await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+                                    'goal': journeyData['goal'],
+                                    'approach': journeyData['approach'],
+                                    'timeline': journeyData['timeline'],
+                                    'habits': journeyData['habits'],
+                                    'coach': selectedCoach['name'],
+                                    'onboardingComplete': true,
+                                  });
 
-                                Navigator.push(
-                                  context,
-                                    MaterialPageRoute(
-                                      builder: (context) => CoachChatScreen(coachName: selectedCoach['name']),
-                                    ),
+                                 Navigator.push(
+                                   context,
+                                   MaterialPageRoute(
+                                    builder: (context) => CoachChatScreen(coachName: selectedCoach['name']),
+                                   ),
                                 );
+
+                                }
+
+
+
                               }
                             : null,
                         style: AppStyles.primaryButton,
@@ -148,6 +153,8 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
       ),
     );
   }
+  
+
 
   Widget _buildCoachCard({
     required int id,
@@ -209,4 +216,4 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
       ),
     );
   }
-} 
+}
