@@ -93,6 +93,7 @@ class MyApp extends StatelessWidget {
             case '/login':
               return MaterialPageRoute(builder: (context) => const LoginScreen(), settings: settings);
             case '/onboarding':
+            
             case '/':
             default:
               return MaterialPageRoute(builder: (context) => const OnboardingScreen(), settings: settings);
@@ -111,6 +112,7 @@ class MyApp extends StatelessWidget {
               return {'goal': 'Get in shape', 'approach': 'Gym', 'timeline': '2 Weeks', 'habits': []};
             case '/tracker':
               return {'habits': []};
+            
             case '/chat':
               return {'coach': {'name': 'Coach'}};
             default:
@@ -161,6 +163,11 @@ class MyApp extends StatelessWidget {
             return MaterialPageRoute(
               builder: (context) => CoachSelectionScreen(),
               settings: RouteSettings(arguments: argVal),
+            );
+            case '/home':
+              return MaterialPageRoute(
+               builder: (context) => const DailyTrackerScreen(),
+              settings: settings,
             );
           case '/tracker':
             final args = settings.arguments;

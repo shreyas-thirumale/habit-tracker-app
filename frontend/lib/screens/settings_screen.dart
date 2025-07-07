@@ -222,23 +222,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const SizedBox(height: 28),
                 // Sign Out button
                 SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.colorScheme.primary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      padding: const EdgeInsets.symmetric(vertical: 18),
-                      textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-                      elevation: 0,
-                    ),
-                    child: const Text('Sign Out'),
-                  ),
-                ),
-                const SizedBox(height: 24),
+  width: double.infinity,
+  child: ElevatedButton(
+    onPressed: () async {
+      await FirebaseAuth.instance.signOut();
+      if (!mounted) return;
+      Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+    },
+    style: ElevatedButton.styleFrom(
+      backgroundColor: theme.colorScheme.primary,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(28),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 18),
+      textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+      elevation: 0,
+    ),
+    child: const Text('Sign Out'),
+  ),
+),
               ],
             ),
           ),
