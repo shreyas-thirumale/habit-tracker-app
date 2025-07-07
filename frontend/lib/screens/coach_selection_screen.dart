@@ -4,6 +4,9 @@ import 'agent_chat_screen.dart';
 import '../data/mock_data.dart';
 import 'daily_tracker_screen.dart';
 import 'coach_chat_screen.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 
 class CoachSelectionScreen extends StatefulWidget {
   const CoachSelectionScreen({super.key});
@@ -106,14 +109,31 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: _selectedCoachId != null
-                            ? () {
+                            ? () async {
                                 final selectedCoach = MockData.coaches.firstWhere((c) => c['id'] == _selectedCoachId);
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
+                                final user = FirebaseAuth.instance.currentUser;
+                                if (user != null) {
+                                  final selectedCoach = MockData.coaches.firstWhere((c) => c['id'] == _selectedCoachId);
+                                  await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+                                    'goal': journeyData['goal'],
+                                    'approach': journeyData['approach'],
+                                    'timeline': journeyData['timeline'],
+                                    'habits': journeyData['habits'],
+                                    'coach': selectedCoach['name'],
+                                    'onboardingComplete': true,
+                                  });
+
+                                 Navigator.push(
+                                   context,
+                                   MaterialPageRoute(
                                     builder: (context) => CoachChatScreen(coachName: selectedCoach['name']),
-                                  ),
+                                   ),
                                 );
+
+                                }
+
+
+
                               }
                             : null,
                         style: AppStyles.primaryButton,
@@ -133,6 +153,8 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
       ),
     );
   }
+  
+
 
   Widget _buildCoachCard({
     required int id,
@@ -194,4 +216,4 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
       ),
     );
   }
-} 
+}
