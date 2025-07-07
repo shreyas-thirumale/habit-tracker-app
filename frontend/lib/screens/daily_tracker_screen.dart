@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../base.dart';
 import 'companion_screen.dart';
 import 'progress_screen.dart';
 import 'settings_screen.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -14,78 +19,128 @@ class DailyTrackerScreen extends StatefulWidget {
 class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   late List<Map<String, dynamic>> _habits;
   late List<bool> _completed;
+  bool _dataLoaded = false;
   int _selectedIndex = 0;
+Future<Map<String, dynamic>> _loadUserData() async {
+  final user = FirebaseAuth.instance.currentUser;
+  final docRef = FirebaseFirestore.instance.collection('users').doc(user!.uid);
+  final doc = await docRef.get();
+  final data = doc.data()!;
 
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
-    final List? passedHabits = args?['habits'] as List?;
-    final defaultHabits = [
-      {'title': 'Go for a walk', 'subtitle': '10:00 AM'},
-      {'title': 'Drink water', 'subtitle': 'x 2 times a day'},
-      {'title': 'Read', 'subtitle': 'After dinner'},
-      {'title': 'Sleep by midnight', 'subtitle': ''},
-    ];
-    if (passedHabits == null || passedHabits.isEmpty) {
-      _habits = List<Map<String, dynamic>>.from(defaultHabits);
-    } else {
-      _habits = List<Map<String, dynamic>>.from(passedHabits);
-    }
-    _completed = List<bool>.filled(_habits.length, false);
+  final String? lastCompleted = data['lastCompletedDate'];
+  final today = DateTime.now();
+  final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
+
+  bool needsReset = false;
+
+  if (lastCompleted == null) {
+    needsReset = true;
+  } else {
+    final lastDate = DateTime.parse(lastCompleted);
+    needsReset = today.year != lastDate.year ||
+                 today.month != lastDate.month ||
+                 today.day != lastDate.day;
   }
+
+  if (needsReset) {
+    // Reset all checkboxes
+    for (var habit in habits) {
+      habit['completedToday'] = false;
+    }
+
+    // Save updated data back to Firestore
+    await docRef.update({
+      'habits': habits,
+      'lastCompletedDate': today.toIso8601String(),
+    });
+  }
+
+  // Return the updated data
+  return {
+    ...data,
+    'habits': habits,
+    'lastCompletedDate': today.toIso8601String(),
+  };
+}
+
+
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    int remaining = _completed.where((c) => !c).length;
 
     return Scaffold(
       backgroundColor: theme.colorScheme.background,
       bottomNavigationBar: _buildBottomNavBar(theme),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-          child: Column(
-            children: [
-              _buildGreetingHeader(theme),
-              const SizedBox(height: 24),
-              Text(
-                remaining == 0
-                    ? "You're all done today! 🎉"
-                    : "Only $remaining left today!",
-                style: TextStyle(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
+      body: FutureBuilder<Map<String, dynamic>>(
+        future: _loadUserData(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: Text('No user data found.'));
+          }
+
+          final userData = snapshot.data!;
+          final name = userData['name'] ?? 'Friend';
+          final List habits = userData['habits'] ?? [];
+          if (!_dataLoaded) {
+            _habits = List<Map<String, dynamic>>.from(habits);
+          _completed = _habits.map<bool>((h) => h['completedToday'] == true).toList();
+     
+            _dataLoaded = true;
+          }
+
+          int remaining = _completed.where((c) => !c).length;
+
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+              child: Column(
+                children: [
+                  _buildGreetingHeader(theme, name),
+                  const SizedBox(height: 24),
+                  Text(
+                    remaining == 0
+                        ? "You're all done today! 🎉"
+                        : "Only $remaining left today!",
+                    style: TextStyle(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: ListView(
+                      physics: const BouncingScrollPhysics(),
+                      children: [
+                        ...List.generate(_habits.length, (index) {
+                          return _buildHabitCard(index, theme);
+                        }),
+                        const SizedBox(height: 80),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: ListView(
-                  physics: const BouncingScrollPhysics(),
-                  children: [
-                    ...List.generate(_habits.length, (index) {
-                      return _buildHabitCard(index, theme);
-                    }),
-                    const SizedBox(height: 80), // Extra space for nav bar
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+              
+            ),
+          );
+        },
       ),
     );
   }
+  
 
-  Widget _buildGreetingHeader(ThemeData theme) {
+  Widget _buildGreetingHeader(ThemeData theme, String name) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Text(
-          'HI ANUSHKA 👋',
+          'HI ${name.toUpperCase()} 👋',
           style: theme.textTheme.displayMedium,
         ),
         Image.asset(
@@ -112,17 +167,41 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: [
+                       children: [
               Checkbox(
                 value: _completed[index],
-                onChanged: (val) {
-                  setState(() => _completed[index] = val!);
+                onChanged: (val) async {
+                  setState(() {
+                    _completed[index] = val!;
+                    _habits[index]['completedToday'] = val;
+                  });
+
+                  final user = FirebaseAuth.instance.currentUser;
+                  if (user != null) {
+                    await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+                      'habits': _habits,
+                      'lastCompletedDate': DateTime.now().toIso8601String(),
+                    });
+
+                    if (val == true) {
+                      await FirebaseFirestore.instance
+                          .collection('users')
+                          .doc(user.uid)
+                          .collection('checkins')
+                          .add({
+                        'habit': _habits[index]['title'],
+                        'timestamp': FieldValue.serverTimestamp(),
+                      });
+                    }
+                  }
                 },
                 shape: const CircleBorder(),
                 checkColor: Colors.white,
                 activeColor: isSleepHabit ? theme.colorScheme.primary : const Color(0xFF63C469),
                 side: BorderSide(color: Colors.grey.shade400, width: 2),
               ),
+
+            
               const SizedBox(width: 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,6 +235,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
               ),
             )
         ],
+
       ),
     );
   }
@@ -206,7 +286,9 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           icon: Icon(Icons.person_outline),
           label: 'Profile',
         ),
+        
       ],
-    );
+      );
+    
   }
-} 
+}

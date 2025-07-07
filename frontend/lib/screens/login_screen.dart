@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -36,13 +37,27 @@ class _LoginScreenState extends State<LoginScreen> {
         _error = 'Login failed. Please check your credentials.';
         _isLoading = false;
       });
-    } else {
+       } else {
+      final user = result.user;
+      if (user != null) {
+        final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        final hasOnboarded = doc.data()?['onboardingComplete'] ?? false;
+
+
+        if (hasOnboarded) {
+          Navigator.pushReplacementNamed(context, '/home'); // or whatever your main screen is
+        } else {
+          Navigator.pushReplacementNamed(context, '/goal'); // onboarding flow
+        }
+      } else {
+        setState(() {
+          _error = 'Something went wrong. Please try again.';
+        });
+      }
       setState(() {
         _isLoading = false;
       });
-      Navigator.pushReplacementNamed(context, '/goal');
-    }
-  }
+       }}
 
   @override
   Widget build(BuildContext context) {
