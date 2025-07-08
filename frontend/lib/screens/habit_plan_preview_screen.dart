@@ -79,6 +79,11 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
       final List currentHabits = approachData['habits'] as List;
       print('Habits found: ${currentHabits.length}');
 
+      // Ensure habits to be saved are not empty if previewing habits
+      if (habits.isEmpty && currentHabits.isNotEmpty) {
+        habits = List<Map<String, dynamic>>.from(currentHabits);
+      }
+
       return BaseScreen(
         showAppBar: false,
         child: SingleChildScrollView(
