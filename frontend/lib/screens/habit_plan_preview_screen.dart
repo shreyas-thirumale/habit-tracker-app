@@ -249,9 +249,17 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
         final userDoc = FirebaseFirestore.instance
             .collection('users')
             .doc(user.uid);
+        // Ensure each habit is initialized with completedToday: false
+        final List<Map<String, dynamic>> habitsWithCompleted = habits.map((h) {
+          final habit = Map<String, dynamic>.from(h);
+          if (!habit.containsKey('completedToday')) {
+            habit['completedToday'] = false;
+          }
+          return habit;
+        }).toList();
         // Overwrite the 'habits' array field on the user document
         await userDoc.set({
-          'habits': habits,
+          'habits': habitsWithCompleted,
         }, SetOptions(merge: true));
       }
       setState(() { _saving = false; });

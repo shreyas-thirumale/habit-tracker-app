@@ -87,7 +87,13 @@ Future<Map<String, dynamic>> _loadUserData() async {
           final List habits = userData['habits'] ?? [];
           if (!_dataLoaded) {
             _habits = List<Map<String, dynamic>>.from(habits);
-          _completed = _habits.map<bool>((h) => h['completedToday'] == true).toList();
+            // Initialize completedCount if missing
+            for (var habit in _habits) {
+              if (!habit.containsKey('completedCount')) {
+                habit['completedCount'] = 0;
+              }
+            }
+            _completed = _habits.map<bool>((h) => h['completedToday'] == true).toList();
      
             _dataLoaded = true;
           }
@@ -173,6 +179,13 @@ Future<Map<String, dynamic>> _loadUserData() async {
                 onChanged: (val) async {
                   setState(() {
                     _completed[index] = val!;
+                    if (val == true && _habits[index]['completedToday'] != true) {
+                      _habits[index]['completedCount'] = (_habits[index]['completedCount'] ?? 0) + 1;
+                    } else if (val == false && _habits[index]['completedToday'] == true) {
+                      if ((_habits[index]['completedCount'] ?? 0) > 0) {
+                        _habits[index]['completedCount'] = (_habits[index]['completedCount'] ?? 1) - 1;
+                      }
+                    }
                     _habits[index]['completedToday'] = val;
                   });
 
@@ -183,15 +196,29 @@ Future<Map<String, dynamic>> _loadUserData() async {
                       'lastCompletedDate': DateTime.now().toIso8601String(),
                     });
 
+                    final checkinsRef = FirebaseFirestore.instance
+                        .collection('users')
+                        .doc(user.uid)
+                        .collection('checkins');
+                    final now = DateTime.now();
+                    final startOfDay = DateTime(now.year, now.month, now.day);
+                    final endOfDay = startOfDay.add(const Duration(days: 1));
+                    final existing = await checkinsRef
+                        .where('habitTitle', isEqualTo: _habits[index]['title'])
+                        .where('timestamp', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+                        .where('timestamp', isLessThan: Timestamp.fromDate(endOfDay))
+                        .get();
                     if (val == true) {
-                      await FirebaseFirestore.instance
-                          .collection('users')
-                          .doc(user.uid)
-                          .collection('checkins')
-                          .add({
-                        'habit': _habits[index]['title'],
-                        'timestamp': FieldValue.serverTimestamp(),
-                      });
+                      if (existing.docs.isEmpty) {
+                        await checkinsRef.add({
+                          'habitTitle': _habits[index]['title'],
+                          'timestamp': FieldValue.serverTimestamp(),
+                        });
+                      }
+                    } else if (val == false) {
+                      for (var doc in existing.docs) {
+                        await checkinsRef.doc(doc.id).delete();
+                      }
                     }
                   }
                 },

@@ -14,6 +14,7 @@ import 'screens/login_screen.dart';
 import 'screens/signup_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
+import 'package:flutter/widgets.dart';
 
 // Apply a consistent global theme to the app using Bungee for headings and Inter for body text.
 // Include color scheme based on mockups (main purple, accent orange, light background).
@@ -60,6 +61,9 @@ final ThemeData habitTheme = ThemeData(
   ),
 );
 
+// Add a global RouteObserver
+final RouteObserver<ModalRoute<void>> routeObserver = RouteObserver<ModalRoute<void>>();
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
@@ -83,6 +87,7 @@ class MyApp extends StatelessWidget {
       title: 'Habit Quest',
       theme: habitTheme,
       debugShowCheckedModeBanner: false,
+      navigatorObservers: [routeObserver],
       initialRoute: '/',
       onGenerateRoute: (settings) {
         // Auth-based routing

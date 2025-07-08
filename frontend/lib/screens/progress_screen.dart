@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../main.dart';
+import 'package:flutter/widgets.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
@@ -16,10 +18,21 @@ class _ProgressScreenState extends State<ProgressScreen> {
   bool _loading = true;
   String? _errorMessage;
 
+  List<Map<String, dynamic>> _habits = [];
+  Map<String, int> _habitCompletions = {}; // habitTitle -> completions this week
+  Map<String, int> _habitTarget = {}; // habitTitle -> target completions this week
+
   @override
   void initState() {
     super.initState();
     _fetchStreak();
+    _fetchProgressData();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _fetchProgressData();
   }
 
   Future<void> _fetchStreak() async {
@@ -110,13 +123,58 @@ class _ProgressScreenState extends State<ProgressScreen> {
     }
   }
 
+  Future<void> _fetchProgressData() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      setState(() {
+        _loading = false;
+        _errorMessage = 'You must be signed in to view your progress.';
+      });
+      return;
+    }
+    try {
+      // Fetch user profile to get habits
+      final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final data = userDoc.data()!;
+      final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
+      _habits = habits;
+      // Use completedCount for progress
+      Map<String, int> completions = {};
+      Map<String, int> targets = {};
+      for (final habit in _habits) {
+        final title = habit['title'] as String? ?? '';
+        final completedCount = habit['completedCount'] ?? 0;
+        completions[title] = completedCount;
+        // Determine target completions for reference
+        String freq = (habit['frequency'] as String? ?? '').toLowerCase();
+        int target = 0;
+        if (freq.contains('x/week')) {
+          final n = int.tryParse(freq.split('x')[0].trim()) ?? 0;
+          target = n;
+        } else if (freq == 'daily') {
+          target = 7;
+        } else {
+          target = 1;
+        }
+        targets[title] = target;
+      }
+      setState(() {
+        _habitCompletions = completions;
+        _habitTarget = targets;
+        _loading = false;
+        _errorMessage = null;
+      });
+    } catch (e) {
+      setState(() {
+        _loading = false;
+        _errorMessage = 'Failed to load progress: \\${e.toString()}';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Example data
-    final List<int> completions = [4, 5, 6, 4, 5, 7, 6];
-    final List<String> days = ['Mon', 'Wed', 'Fri', 'Sun', 'May', ' ', ' '];
-    final List<bool> meditationWeek = [true, true, false, true, true, true, false, true, true, true, false, true, true, true];
     return Scaffold(
       backgroundColor: theme.colorScheme.background,
       body: SafeArea(
@@ -162,40 +220,34 @@ class _ProgressScreenState extends State<ProgressScreen> {
                             ],
                           ),
                           const SizedBox(height: 32),
-                          // Habit progress rows
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Drink water', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
-                              Text('80% complete', style: theme.textTheme.bodyLarge),
-                            ],
-                          ),
-                          const Divider(height: 28),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Meditation', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
-                              Text('6 / 10 this week', style: theme.textTheme.bodyLarge),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          // Week grid
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: List.generate(14, (i) {
-                                return Container(
-                                  width: 18,
-                                  height: 18,
-                                  margin: const EdgeInsets.only(right: 6, bottom: 6),
-                                  decoration: BoxDecoration(
-                                    color: meditationWeek[i] ? Colors.green[300] : Colors.green[100],
-                                    borderRadius: BorderRadius.circular(4),
-                                  ),
-                                );
-                              }),
-                            ),
-                          ),
+                          // Dynamic habit progress rows
+                          ..._habits.map((habit) {
+                            final title = habit['title'] as String? ?? '';
+                            final freq = habit['frequency'] as String? ?? '';
+                            final completed = _habitCompletions[title] ?? 0;
+                            final target = _habitTarget[title] ?? 1;
+                            final percent = target > 0 ? (completed / target).clamp(0.0, 1.0) : 0.0;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(title, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                                    Text('$completed / $target total', style: theme.textTheme.bodyLarge),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                LinearProgressIndicator(
+                                  value: percent,
+                                  minHeight: 8,
+                                  backgroundColor: Colors.grey[200],
+                                  valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
+                                ),
+                                const Divider(height: 28),
+                              ],
+                            );
+                          }).toList(),
                           const SizedBox(height: 24),
                           // Motivational card
                           Container(
@@ -219,7 +271,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                 const SizedBox(width: 16),
                                 Expanded(
                                   child: Text(
-                                    'You\'re 3 days more consistent than last week!',
+                                    _currentStreak > 0
+                                        ? 'Good job! You\'ve been consistent for $_currentStreak days!'
+                                        : 'Don\'t give up! Start again and build your streak!',
                                     style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
                                   ),
                                 ),
