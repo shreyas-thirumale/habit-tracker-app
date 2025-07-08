@@ -77,16 +77,20 @@ class _ProgressScreenState extends State<ProgressScreen> {
       int missedDays = 0;
       DateTime day = DateTime(now.year, now.month, now.day);
       int tempStreak = 0;
+      bool broken = false;
       // Go from today back to account creation date or first check-in
       while (!day.isBefore(DateTime(startDate.year, startDate.month, startDate.day))) {
         String dayKey = "${day.year}-${day.month}-${day.day}";
         if (days.contains(dayKey)) {
           tempStreak++;
-          if (streak == 0) streak = tempStreak; // current streak is the streak up to today
+          if (!broken) streak = tempStreak; // current streak is only the first run of consecutive days from today
         } else {
           if (tempStreak > longestStreak) longestStreak = tempStreak;
           tempStreak = 0;
           missedDays++;
+          if (!broken) {
+            broken = true; // break current streak at first missed day
+          }
         }
         day = day.subtract(const Duration(days: 1));
       }
