@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../main.dart';
+import 'package:flutter/widgets.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
@@ -23,10 +25,17 @@ class _ProgressScreenState extends State<ProgressScreen> {
   @override
   void initState() {
     super.initState();
+    _fetchStreak();
     _fetchProgressData();
   }
 
-  Future<void> _fetchProgressData() async {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _fetchProgressData();
+  }
+
+  Future<void> _fetchStreak() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
       setState(() {
@@ -36,27 +45,19 @@ class _ProgressScreenState extends State<ProgressScreen> {
       return;
     }
     try {
-      // Fetch user profile to get account creation date and habits
+      // Fetch user profile to get account creation date
       final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-      print('User doc data: ' + userDoc.data().toString());
       final createdAt = userDoc.data()?['createdAt'];
-      final data = userDoc.data()!;
-      final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
-      print('Fetched habits: ' + habits.toString());
-      _habits = habits;
-
-      // Fetch all check-ins
       final checkinsSnap = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('checkins')
-          .orderBy('timestamp', descending: false)
-          .get();
+        .collection('users')
+        .doc(user.uid)
+        .collection('checkins')
+        .orderBy('timestamp', descending: false)
+        .get();
       final now = DateTime.now();
       Set<String> days = {};
       DateTime? firstCheckinDate;
-      List<QueryDocumentSnapshot> checkinDocs = checkinsSnap.docs;
-      for (var doc in checkinDocs) {
+      for (var doc in checkinsSnap.docs) {
         final ts = doc['timestamp'];
         if (ts == null) continue;
         final dt = ts.toDate();
@@ -73,7 +74,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
         startDate = firstCheckinDate;
       }
       // If no createdAt and no check-ins, missed days = 0
-      if (startDate == null || checkinDocs.isEmpty) {
+      if (startDate == null) {
         setState(() {
           _currentStreak = 0;
           _longestStreak = 0;
@@ -90,41 +91,61 @@ class _ProgressScreenState extends State<ProgressScreen> {
       DateTime day = DateTime(now.year, now.month, now.day);
       int tempStreak = 0;
       bool broken = false;
+      // Go from today back to account creation date or first check-in
       while (!day.isBefore(DateTime(startDate.year, startDate.month, startDate.day))) {
         String dayKey = "${day.year}-${day.month}-${day.day}";
         if (days.contains(dayKey)) {
           tempStreak++;
-          if (!broken) streak = tempStreak;
+          if (!broken) streak = tempStreak; // current streak is only the first run of consecutive days from today
         } else {
           if (tempStreak > longestStreak) longestStreak = tempStreak;
           tempStreak = 0;
           missedDays++;
           if (!broken) {
-            broken = true;
+            broken = true; // break current streak at first missed day
           }
         }
         day = day.subtract(const Duration(days: 1));
       }
       if (tempStreak > longestStreak) longestStreak = tempStreak;
+      setState(() {
+        _currentStreak = streak;
+        _longestStreak = longestStreak;
+        _missedDays = missedDays;
+        _loading = false;
+        _errorMessage = null;
+      });
+    } catch (e) {
+      setState(() {
+        _loading = false;
+        _errorMessage = 'Failed to load progress: \\${e.toString()}';
+      });
+    }
+  }
 
-      // Calculate habit completions for this week
-      final startOfWeek = now.subtract(Duration(days: now.weekday - 1)); // Monday
-      final endOfWeek = startOfWeek.add(const Duration(days: 6)); // Sunday
+  Future<void> _fetchProgressData() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      setState(() {
+        _loading = false;
+        _errorMessage = 'You must be signed in to view your progress.';
+      });
+      return;
+    }
+    try {
+      // Fetch user profile to get habits
+      final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final data = userDoc.data()!;
+      final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
+      _habits = habits;
+      // Use completedCount for progress
       Map<String, int> completions = {};
       Map<String, int> targets = {};
       for (final habit in _habits) {
         final title = habit['title'] as String? ?? '';
-        // Count check-ins for this habit in this week
-        final habitCheckins = checkinDocs.where((doc) {
-          final ts = doc['timestamp'];
-          final data = doc.data() as Map<String, dynamic>;
-          final habitTitle = data.containsKey('habitTitle') ? data['habitTitle'] : null;
-          if (ts == null || habitTitle == null) return false;
-          final dt = ts.toDate();
-          return habitTitle == title && dt.isAfter(startOfWeek.subtract(const Duration(days: 1))) && dt.isBefore(endOfWeek.add(const Duration(days: 1)));
-        }).toList();
-        completions[title] = habitCheckins.length;
-        // Determine target completions for this week
+        final completedCount = habit['completedCount'] ?? 0;
+        completions[title] = completedCount;
+        // Determine target completions for reference
         String freq = (habit['frequency'] as String? ?? '').toLowerCase();
         int target = 0;
         if (freq.contains('x/week')) {
@@ -136,15 +157,8 @@ class _ProgressScreenState extends State<ProgressScreen> {
           target = 1;
         }
         targets[title] = target;
-        print('Habit "$title": completed $completions[title] / $targets[title] this week');
       }
-      print('Final completions map: ' + completions.toString());
-      print('Final targets map: ' + targets.toString());
-
       setState(() {
-        _currentStreak = streak;
-        _longestStreak = longestStreak;
-        _missedDays = missedDays;
         _habitCompletions = completions;
         _habitTarget = targets;
         _loading = false;
@@ -208,7 +222,6 @@ class _ProgressScreenState extends State<ProgressScreen> {
                           const SizedBox(height: 32),
                           // Dynamic habit progress rows
                           ..._habits.map((habit) {
-                            print('Building row for habit: ' + habit.toString());
                             final title = habit['title'] as String? ?? '';
                             final freq = habit['frequency'] as String? ?? '';
                             final completed = _habitCompletions[title] ?? 0;
@@ -221,7 +234,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: [
                                     Text(title, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
-                                    Text('$completed / $target this week', style: theme.textTheme.bodyLarge),
+                                    Text('$completed / $target total', style: theme.textTheme.bodyLarge),
                                   ],
                                 ),
                                 const SizedBox(height: 6),
