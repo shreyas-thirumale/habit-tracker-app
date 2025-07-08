@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -104,9 +105,30 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 12),
             TextButton(
-              onPressed: () {},
-              child: const Text('Forgot password?'),
-            ),
+              onPressed: () async {
+                final email = _emailController.text.trim();
+
+                 if (email.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Please enter your email address')),
+                    );
+                return;
+            }         
+
+                try {
+                  await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Password reset email sent')),
+                  );
+                } catch (e) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                     SnackBar(content: Text('Error: ${e.toString()}')),
+                    );
+                 }
+                },
+     child: const Text('Forgot password?'),
+),
+
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
