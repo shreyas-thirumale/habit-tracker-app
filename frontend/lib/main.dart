@@ -83,12 +83,16 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context);
+    String initialRoute = '/';
+    if (auth.isAuthenticated) {
+      initialRoute = auth.onboardingComplete ? '/home' : '/goal';
+    }
     return MaterialApp(
       title: 'Habit Quest',
       theme: habitTheme,
       debugShowCheckedModeBanner: false,
       navigatorObservers: [routeObserver],
-      initialRoute: '/',
+      initialRoute: initialRoute,
       onGenerateRoute: (settings) {
         // Auth-based routing
         if (!auth.isAuthenticated) {
@@ -98,13 +102,32 @@ class MyApp extends StatelessWidget {
             case '/login':
               return MaterialPageRoute(builder: (context) => const LoginScreen(), settings: settings);
             case '/onboarding':
-            
+              return MaterialPageRoute(builder: (context) => const OnboardingScreen(), settings: settings);
             case '/':
             default:
               return MaterialPageRoute(builder: (context) => const OnboardingScreen(), settings: settings);
           }
         }
         // Authenticated routes
+        // Allow onboarding flow screens if onboarding is not complete
+        final onboardingRoutes = [
+          '/goal',
+          '/agent_prompt',
+          '/timeline',
+          '/habit_plan_preview',
+          '/coach',
+        ];
+        if (!auth.onboardingComplete && !onboardingRoutes.contains(settings.name)) {
+          // Force onboarding flow for non-onboarding routes
+          return MaterialPageRoute(builder: (context) => const GoalScreen());
+        }
+        // If onboarding is complete, always send '/' or unknown routes to /home
+        if (auth.onboardingComplete && (settings.name == '/' || settings.name == null)) {
+          return MaterialPageRoute(
+            builder: (context) => const DailyTrackerScreen(),
+            settings: RouteSettings(name: '/home'),
+          );
+        }
         Map<String, dynamic> _mockArgs(String route) {
           switch (route) {
             case '/agent_prompt':
@@ -117,7 +140,6 @@ class MyApp extends StatelessWidget {
               return {'goal': 'Get in shape', 'approach': 'Gym', 'timeline': '2 Weeks', 'habits': []};
             case '/tracker':
               return {'habits': []};
-            
             case '/chat':
               return {'coach': {'name': 'Coach'}};
             default:
@@ -189,6 +211,13 @@ class MyApp extends StatelessWidget {
               settings: RouteSettings(arguments: argVal),
             );
           default:
+            // At the end, if onboarding is complete and route is unknown, go to /home
+            if (auth.onboardingComplete) {
+              return MaterialPageRoute(
+                builder: (context) => const DailyTrackerScreen(),
+                settings: RouteSettings(name: '/home'),
+              );
+            }
             return MaterialPageRoute(
               builder: (context) => const GoalScreen(),
               settings: settings,

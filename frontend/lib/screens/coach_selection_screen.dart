@@ -6,6 +6,8 @@ import 'daily_tracker_screen.dart';
 import 'coach_chat_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart' as my_auth;
 
 
 class CoachSelectionScreen extends StatefulWidget {
@@ -122,6 +124,9 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                                     'coach': selectedCoach['name'],
                                     'onboardingComplete': true,
                                   });
+                                  // Refresh onboarding state in provider
+                                  final authProvider = Provider.of<my_auth.AuthProvider>(context, listen: false);
+                                  await authProvider.refreshOnboardingState();
 
                                  Navigator.push(
                                    context,
