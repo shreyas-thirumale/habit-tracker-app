@@ -17,7 +17,27 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _confirmController = TextEditingController();
   final _aiNameController = TextEditingController();
   bool _isLoading = false;
+  bool _passwordTooShort = false;
   String? _error;
+@override
+void initState() {
+  super.initState();
+  _passwordController.addListener(() {
+    setState(() {
+      _passwordTooShort = _passwordController.text.trim().length < 6;
+    });
+  });
+}
+
+@override
+void dispose() {
+  _passwordController.dispose();
+  _emailController.dispose();
+  _confirmController.dispose();
+  _nameController.dispose();
+  _aiNameController.dispose();
+  super.dispose();
+}
 
   void _signUp() async {
     setState(() {
@@ -35,6 +55,25 @@ class _SignUpScreenState extends State<SignUpScreen> {
       });
       return;
     }
+    if (email.isEmpty ||!email.contains('@') || !email.contains('.')) {
+      setState(() {
+        _error = 'Please enter a valid email address.';
+        _isLoading = false;
+      });
+      return;
+    }
+    if (password.length < 6) {
+       setState(() {
+        _passwordTooShort = true;
+        _isLoading = false;
+      });
+      return;
+    } else {
+      setState(() {
+      _passwordTooShort = false;
+    });
+  }
+
     if (password != confirm) {
       setState(() {
         _error = 'Passwords do not match.';
@@ -110,6 +149,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ),
               keyboardType: TextInputType.emailAddress,
             ),
+            if (_error == 'Please enter a valid email address.')
+             Padding(
+              padding: const EdgeInsets.only(top: 6, left: 6),
+              child: Text(
+                'Please enter a valid email address.',
+                style: TextStyle(fontSize: 12, color: Colors.red),
+              ),
+            ),
             const SizedBox(height: 16),
             TextField(
               controller: _passwordController,
@@ -119,6 +166,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
+            if (_passwordTooShort)
+              Padding(
+                padding: const EdgeInsets.only(top: 6, left: 6),
+                child: Text(
+                  'Password must be at least 6 characters.',
+                  style: TextStyle(fontSize: 12, color: Colors.red),
+                ),
+              ),
+
             const SizedBox(height: 16),
             TextField(
               controller: _confirmController,
@@ -128,6 +184,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
+       
             const SizedBox(height: 16),
             TextField(
               controller: _aiNameController,
@@ -144,7 +201,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            if (_error != null)
+            if (_error != null && _error != 'Please enter a valid email address.') 
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Text(_error!, style: const TextStyle(color: Colors.red)),

@@ -25,14 +25,23 @@ class _GoalScreenState extends State<GoalScreen> {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 430),
         child: BaseScreen(
-          child: Column(
+          child: SingleChildScrollView(
+  padding: const EdgeInsets.only(bottom: 24),
+  child: Column(
+
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const SizedBox(height: 24),
               Text(
                 'What goal are you working toward?',
                 style: theme.textTheme.displayLarge?.copyWith(fontWeight: FontWeight.w900),
+              ),           
+               const SizedBox(height: 12),
+              const Text(
+                'Pick a goal that matters most to you — you can always change it later!',
+                style: TextStyle(fontSize: 13, color: Colors.grey),
               ),
+
               const SizedBox(height: 24),
               TextField(
                 controller: _controller,
@@ -105,6 +114,7 @@ class _GoalScreenState extends State<GoalScreen> {
                 ),
               ),
             ],
+          ),
           ),
           bottomNav: Padding(
             padding: const EdgeInsets.all(16.0),

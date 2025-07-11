@@ -250,6 +250,7 @@ Future<Map<String, dynamic>> _loadUserData() async {
               )
             ],
           ),
+          
           if (isSleepHabit)
             Padding(
               padding: const EdgeInsets.only(left: 52, right: 16, bottom: 8),
