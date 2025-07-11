@@ -95,11 +95,8 @@ void dispose() {
         await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
           'name': name,
           'email': user.email,
-
-          'hasOnboarded': false,
-
+          'onboardingComplete': false,
           'createdAt': FieldValue.serverTimestamp(),
-
         });
       }
       setState(() {
