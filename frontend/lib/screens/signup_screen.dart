@@ -19,35 +19,56 @@ class _SignUpScreenState extends State<SignUpScreen> {
   bool _isLoading = false;
   bool _passwordTooShort = false;
   String? _error;
-@override
-void initState() {
-  super.initState();
-  _passwordController.addListener(() {
-    setState(() {
-      _passwordTooShort = _passwordController.text.trim().length < 6;
-    });
-  });
-}
+  String? _passwordError; // Add password-specific error state
 
-@override
-void dispose() {
-  _passwordController.dispose();
-  _emailController.dispose();
-  _confirmController.dispose();
-  _nameController.dispose();
-  _aiNameController.dispose();
-  super.dispose();
-}
+  // Add password validation function
+  String? _validatePassword(String? password) {
+    if (password == null || password.isEmpty) {
+      return 'Password is required';
+    }
+    
+    if (password.length < 8) {
+      return 'Password must be at least 8 characters long';
+    }
+    
+    if (!password.contains(RegExp(r'[A-Z]'))) {
+      return 'Password must contain at least one uppercase letter';
+    }
+     
+    if (!password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>_\-+=;:\[\]\\|`~]'))) {
+      return 'Password must contain at least one special character';
+    }
+    
+    return null;
+  }
 
   void _signUp() async {
+    // Clear previous errors
+    setState(() {
+      _error = null;
+      _passwordError = null;
+    });
+
+    // Validate password first
+    final passwordValidation = _validatePassword(_passwordController.text.trim());
+    // if password is not valid, show error
+    if (passwordValidation != null) {
+      setState(() {
+        _passwordError = passwordValidation;
+      });
+      return; // Stop signup if password is not valid
+    }
+
     setState(() {
       _isLoading = true;
       _error = null;
     });
+    
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
     final confirm = _confirmController.text.trim();
     final name = _nameController.text.trim();
+    
     if (email.isEmpty || password.isEmpty || confirm.isEmpty) {
       setState(() {
         _error = 'Please fill all required fields.';
@@ -55,25 +76,7 @@ void dispose() {
       });
       return;
     }
-    if (email.isEmpty ||!email.contains('@') || !email.contains('.')) {
-      setState(() {
-        _error = 'Please enter a valid email address.';
-        _isLoading = false;
-      });
-      return;
-    }
-    if (password.length < 6) {
-       setState(() {
-        _passwordTooShort = true;
-        _isLoading = false;
-      });
-      return;
-    } else {
-      setState(() {
-      _passwordTooShort = false;
-    });
-  }
-
+    
     if (password != confirm) {
       setState(() {
         _error = 'Passwords do not match.';
@@ -81,6 +84,7 @@ void dispose() {
       });
       return;
     }
+    
     final auth = AuthService();
     final result = await auth.createUserWithEmailAndPassword(email, password);
     if (result == null) {
@@ -95,7 +99,7 @@ void dispose() {
         await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
           'name': name,
           'email': user.email,
-          'onboardingComplete': false,
+          'hasOnboarded': false,
           'createdAt': FieldValue.serverTimestamp(),
         });
       }
@@ -158,20 +162,29 @@ void dispose() {
             TextField(
               controller: _passwordController,
               obscureText: true,
+              onChanged: (value) {
+                // Clear password error when user starts typing
+                if (_passwordError != null) {
+                  setState(() {
+                    _passwordError = null;
+                  });
+                }
+              },
               decoration: InputDecoration(
                 labelText: 'Password',
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                errorText: _passwordError, // Add error text for password validation
               ),
             ),
-            if (_passwordTooShort)
-              Padding(
-                padding: const EdgeInsets.only(top: 6, left: 6),
+            // Add password requirements hint
+            if (_passwordError == null)
+              const Padding(
+                padding: EdgeInsets.only(top: 6, left: 6),
                 child: Text(
-                  'Password must be at least 6 characters.',
-                  style: TextStyle(fontSize: 12, color: Colors.red),
+                  'Password must be at least 8 characters with 1 uppercase letter and 1 special character',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
                 ),
               ),
-
             const SizedBox(height: 16),
             TextField(
               controller: _confirmController,
