@@ -86,113 +86,119 @@ class _PersonalityTestScreenState extends State<PersonalityTestScreen> {
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 430),
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 8),
-                Text(
-                  'Coach Match Personality Test',
-                  style: theme.textTheme.displayLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 28,
+      body: Scrollbar(
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
+          child: Center(
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 600),
+              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 8),
+                  Text(
+                    'Coach Match Personality Test',
+                    style: theme.textTheme.displayLarge?.copyWith(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 32,
+                      color: Colors.black,
+                      height: 1.2,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  "Everyone builds habits differently. Some need a push. Others need a hug. Let’s figure out what kind of coach works best for you.\n\nTake a minute to answer these questions — your responses will help us pair you with the coach who will keep you motivated and aligned with your deeper goals.",
-                  style: TextStyle(fontSize: 15, color: Colors.grey),
-                ),
-                const SizedBox(height: 24),
-                ...List.generate(_questions.length, (qIdx) {
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 28),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Q${qIdx + 1}. ${_questions[qIdx]}',
-                          style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 12),
-                        ...List.generate(_options[qIdx].length, (optIdx) {
-                          final selected = _selectedOptions[qIdx] == optIdx;
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: GestureDetector(
-                              onTap: () {
-                                setState(() {
-                                  _selectedOptions[qIdx] = optIdx;
-                                });
-                              },
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: selected ? theme.colorScheme.primary.withOpacity(0.15) : Colors.white,
-                                  border: Border.all(
-                                    color: selected ? theme.colorScheme.primary : Colors.grey.shade300,
-                                    width: selected ? 2 : 1,
-                                  ),
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-                                child: Row(
-                                  children: [
-                                    Icon(
-                                      selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                                      color: selected ? theme.colorScheme.primary : Colors.grey,
+                  const SizedBox(height: 12),
+                  Text(
+                    "Everyone builds habits differently. Some need a push. Others need a hug. Let’s figure out what kind of coach works best for you.\n\nTake a minute to answer these questions — your responses will help us pair you with the coach who will keep you motivated and aligned with your deeper goals.",
+                    style: theme.textTheme.bodyLarge?.copyWith(fontSize: 16, color: Colors.grey[800]),
+                  ),
+                  const SizedBox(height: 24),
+                  ...List.generate(_questions.length, (qIdx) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 28),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Q${qIdx + 1}. ${_questions[qIdx]}',
+                            style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold, color: Colors.black),
+                          ),
+                          const SizedBox(height: 12),
+                          ...List.generate(_options[qIdx].length, (optIdx) {
+                            final selected = _selectedOptions[qIdx] == optIdx;
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: GestureDetector(
+                                onTap: () {
+                                  setState(() {
+                                    _selectedOptions[qIdx] = optIdx;
+                                  });
+                                },
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: selected ? theme.colorScheme.primary.withOpacity(0.15) : Colors.white,
+                                    border: Border.all(
+                                      color: selected ? theme.colorScheme.primary : Colors.grey.shade300,
+                                      width: selected ? 2 : 1,
                                     ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        _options[qIdx][optIdx],
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          color: selected ? theme.colorScheme.primary : Colors.black,
-                                          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                                        color: selected ? theme.colorScheme.primary : Colors.grey,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Text(
+                                          _options[qIdx][optIdx],
+                                          style: TextStyle(
+                                            fontSize: 16,
+                                            color: selected ? theme.colorScheme.primary : Colors.black,
+                                            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                          );
-                        }),
-                      ],
-                    ),
-                  );
-                }),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  height: 56,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _selectedOptions.every((e) => e != null)
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.primary.withOpacity(0.5),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+                            );
+                          }),
+                        ],
                       ),
-                      elevation: 0,
-                    ),
-                    onPressed: _selectedOptions.every((e) => e != null)
-                        ? () {
-                            final coachType = _calculateCoachType();
-                            Navigator.pop(context, coachType);
-                          }
-                        : null,
-                    child: const Text(
-                      'Continue',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    );
+                  }),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _selectedOptions.every((e) => e != null)
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.primary.withOpacity(0.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
+                      ),
+                      onPressed: _selectedOptions.every((e) => e != null)
+                          ? () {
+                              final coachType = _calculateCoachType();
+                              Navigator.pop(context, coachType);
+                            }
+                          : null,
+                      child: const Text(
+                        'Continue',
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
