@@ -263,16 +263,24 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
         }, SetOptions(merge: true));
       }
       setState(() { _saving = false; });
-      Navigator.pushNamed(
+      // Go to personality test before coach selection
+      final coachType = await Navigator.pushNamed(
         context,
-        '/coach',
-        arguments: {
-          'goal': selectedGoal,
-          'approach': selectedApproach,
-          'timeline': selectedTimeline,
-          'habits': habits,
-        },
+        '/personality_test',
       );
+      if (coachType != null && coachType is String) {
+        Navigator.pushNamed(
+          context,
+          '/coach',
+          arguments: {
+            'goal': selectedGoal,
+            'approach': selectedApproach,
+            'timeline': selectedTimeline,
+            'habits': habits,
+            'coachType': coachType,
+          },
+        );
+      }
     } catch (e) {
       setState(() { _saving = false; });
       ScaffoldMessenger.of(context).showSnackBar(

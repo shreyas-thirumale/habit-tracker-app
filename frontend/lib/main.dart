@@ -15,6 +15,7 @@ import 'screens/signup_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'package:flutter/widgets.dart';
+import 'screens/personality_test_screen.dart';
 
 // Apply a consistent global theme to the app using Bungee for headings and Inter for body text.
 // Include color scheme based on mockups (main purple, accent orange, light background).
@@ -115,6 +116,7 @@ class MyApp extends StatelessWidget {
           '/agent_prompt',
           '/timeline',
           '/habit_plan_preview',
+          '/personality_test',
           '/coach',
         ];
         if (!auth.onboardingComplete && !onboardingRoutes.contains(settings.name)) {
@@ -182,9 +184,14 @@ class MyApp extends StatelessWidget {
               builder: (context) => HabitPlanPreviewScreen(),
               settings: RouteSettings(arguments: argVal),
             );
+          case '/personality_test':
+            return MaterialPageRoute(
+              builder: (context) => const PersonalityTestScreen(),
+              settings: settings,
+            );
           case '/coach':
             final args = settings.arguments;
-            final argVal = (args is Map && args['goal'] != null && args['approach'] != null && args['timeline'] != null && args['habits'] != null)
+            final argVal = (args is Map && args['goal'] != null && args['approach'] != null && args['timeline'] != null && args['habits'] != null && args['coachType'] != null)
                 ? args
                 : _mockArgs('/coach');
             return MaterialPageRoute(
