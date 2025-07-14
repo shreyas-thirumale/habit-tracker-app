@@ -14,6 +14,36 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
   List<String> _messages = [];
   bool _loading = true;
 
+  String _avatarForCoach(String coachName) {
+    switch (coachName) {
+      case 'David Goggins':
+        return 'assets/coach.png';
+      case 'Soft Coach':
+        return 'assets/sleepcat.png';
+      case 'Carl Sagan':
+        return 'assets/timelineavatar.png';
+      case 'Faith Coach':
+        return 'assets/habitplanavatar.png';
+      default:
+        return 'assets/ai_avatar.png';
+    }
+  }
+
+  String _introForCoach(String coachName) {
+    switch (coachName) {
+      case 'David Goggins':
+        return "No excuses. Let's get after it!";
+      case 'Soft Coach':
+        return "Take a breath. You've got this.";
+      case 'Carl Sagan':
+        return "Somewhere, something incredible is waiting to be known.";
+      case 'Faith Coach':
+        return "Let yourself be guided by grace.";
+      default:
+        return "You've got this! Let's make a plan you'll stick with.";
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -31,31 +61,48 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final coachName = widget.coachName;
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: const Color(0xFFFCF9F4),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: null,
-        centerTitle: false,
+        iconTheme: const IconThemeData(color: Colors.black),
+        title: Text('Chat with $coachName', style: const TextStyle(color: Colors.black)),
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0),
+      body: Center(
+        child: SingleChildScrollView(
           child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text(
-                widget.coachName,
-                style: theme.textTheme.displayLarge?.copyWith(fontWeight: FontWeight.w900),
-                textAlign: TextAlign.center,
+              // Speech bubble message above avatar
+              Container(
+                margin: const EdgeInsets.only(bottom: 20),
+                padding: const EdgeInsets.all(16),
+                constraints: const BoxConstraints(maxWidth: 300),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF5F5F5),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: Text(
+                  _introForCoach(coachName),
+                  style: const TextStyle(
+                    fontSize: 26,
+                    fontStyle: FontStyle.italic,
+                    color: Colors.black87,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
               ),
-              const SizedBox(height: 24),
+
+              // Centered avatar
+              CircleAvatar(
+                radius: 120,
+                backgroundImage: AssetImage(_avatarForCoach(coachName)),
+              ),
+
+              const SizedBox(height: 30),
               // Chat bubbles
               if (_loading)
                 const Center(child: CircularProgressIndicator()),
@@ -105,12 +152,13 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
                 runSpacing: 12,
                 alignment: WrapAlignment.center,
                 children: [
-                  _buildActionButton(theme, 'Thanks!'),
-                  _buildActionButton(theme, 'Show my progress'),
-                  _buildActionButton(theme, 'Remind me later'),
+                  _buildActionButton(Theme.of(context), 'Thanks!'),
+                  _buildActionButton(Theme.of(context), 'Show my progress'),
+                  _buildActionButton(Theme.of(context), 'Remind me later'),
                 ],
               ),
-              const Spacer(),
+              // const Spacer(),
+              const SizedBox(height: 24),
               // Input field
               Container(
                 margin: const EdgeInsets.only(bottom: 16),
