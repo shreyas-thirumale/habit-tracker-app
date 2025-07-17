@@ -16,6 +16,9 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'package:flutter/widgets.dart';
 import 'screens/personality_test_screen.dart';
+import 'screens/companion_screen.dart';
+import 'screens/settings_screen.dart';
+import 'screens/progress_screen.dart';
 
 // Apply a consistent global theme to the app using Bungee for headings and Inter for body text.
 // Include color scheme based on mockups (main purple, accent orange, light background).
@@ -198,16 +201,16 @@ class MyApp extends StatelessWidget {
               builder: (context) => CoachSelectionScreen(),
               settings: RouteSettings(arguments: argVal),
             );
-            case '/home':
-              return MaterialPageRoute(
-               builder: (context) => const DailyTrackerScreen(),
+          case '/home':
+            return MaterialPageRoute(
+              builder: (context) => const DailyTrackerScreen(),
               settings: settings,
             );
           case '/tracker':
             final args = settings.arguments;
             final argVal = (args is Map && args['habits'] != null) ? args : _mockArgs('/tracker');
             return MaterialPageRoute(
-              builder: (context) => DailyTrackerScreen(),
+              builder: (context) => const ProgressScreen(),
               settings: RouteSettings(arguments: argVal),
             );
           case '/chat':
@@ -216,6 +219,16 @@ class MyApp extends StatelessWidget {
             return MaterialPageRoute(
               builder: (context) => AgentChatScreen(),
               settings: RouteSettings(arguments: argVal),
+            );
+          case '/companion':
+            return MaterialPageRoute(
+              builder: (context) => const CompanionScreen(),
+              settings: settings,
+            );
+          case '/settings':
+            return MaterialPageRoute(
+              builder: (context) => const SettingsScreen(),
+              settings: settings,
             );
           default:
             // At the end, if onboarding is complete and route is unknown, go to /home

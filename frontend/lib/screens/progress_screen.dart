@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../../main.dart';
-import 'package:flutter/widgets.dart';
+import '../base.dart';
+import '../shared_components/bottom_nav_bar.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
@@ -172,120 +172,146 @@ class _ProgressScreenState extends State<ProgressScreen> {
     }
   }
 
+  void _onBackToHome(BuildContext context) {
+    Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+  }
+
+  void _onNavTap(int index) {
+    if (index == 2) return; // Already on Tracker
+    switch (index) {
+      case 0:
+        Navigator.pushReplacementNamed(context, '/home');
+        break;
+      case 1:
+        Navigator.pushReplacementNamed(context, '/companion');
+        break;
+      case 3:
+        Navigator.pushReplacementNamed(context, '/settings');
+        break;
+      case 4:
+        Navigator.pushReplacementNamed(context, '/chat');
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      backgroundColor: theme.colorScheme.background,
-      body: SafeArea(
-        child: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _errorMessage != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: Text(
-                        _errorMessage!,
-                        style: theme.textTheme.bodyLarge?.copyWith(color: Colors.red, fontWeight: FontWeight.bold),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                : SingleChildScrollView(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 8),
-                          Center(
-                            child: Text(
-                              'Your Progress',
-                              style: theme.textTheme.displayLarge?.copyWith(fontWeight: FontWeight.w900),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-                          // Stat cards
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              _StatCard(
-                                icon: Icons.local_fire_department,
-                                label: 'Current\nstreak',
-                                value: _currentStreak > 0 ? '$_currentStreak' : '0',
-                                highlight: true,
-                              ),
-                              _StatCard(label: 'Longest\nstreak', value: '$_longestStreak'),
-                              _StatCard(label: 'Missed\ndays', value: '$_missedDays'),
-                            ],
-                          ),
-                          const SizedBox(height: 32),
-                          // Dynamic habit progress rows
-                          ..._habits.map((habit) {
-                            final title = habit['title'] as String? ?? '';
-                            final freq = habit['frequency'] as String? ?? '';
-                            final completed = _habitCompletions[title] ?? 0;
-                            final target = _habitTarget[title] ?? 1;
-                            final percent = target > 0 ? (completed / target).clamp(0.0, 1.0) : 0.0;
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(title, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
-                                    Text('$completed / $target total', style: theme.textTheme.bodyLarge),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                LinearProgressIndicator(
-                                  value: percent,
-                                  minHeight: 8,
-                                  backgroundColor: Colors.grey[200],
-                                  valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
-                                ),
-                                const Divider(height: 28),
-                              ],
-                            );
-                          }).toList(),
-                          const SizedBox(height: 24),
-                          // Motivational card
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(18),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primary.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    color: Colors.purple[100],
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: const Icon(Icons.pets, size: 32, color: Colors.purple),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Text(
-                                    _currentStreak > 0
-                                        ? 'Good job! You\'ve been consistent for $_currentStreak days!'
-                                        : 'Don\'t give up! Start again and build your streak!',
-                                    style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 32),
-                        ],
-                      ),
+    return BaseScreen(
+      showAppBar: true,
+      title: 'Progress',
+      onBack: () => _onBackToHome(context),
+      bottomNav: BottomNavBar(
+        currentIndex: 2,
+        onTap: _onNavTap,
+      ),
+      child: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _errorMessage != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24.0),
+                    child: Text(
+                      _errorMessage!,
+                      style: theme.textTheme.bodyLarge?.copyWith(color: Colors.red, fontWeight: FontWeight.bold),
+                      textAlign: TextAlign.center,
                     ),
                   ),
-      ),
+                )
+              : SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 8),
+                        Center(
+                          child: Text(
+                            'Your Progress',
+                            style: theme.textTheme.displayLarge?.copyWith(fontWeight: FontWeight.w900),
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        // Stat cards
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _StatCard(
+                              icon: Icons.local_fire_department,
+                              label: 'Current\nstreak',
+                              value: _currentStreak > 0 ? '$_currentStreak' : '0',
+                              highlight: true,
+                            ),
+                            _StatCard(label: 'Longest\nstreak', value: '$_longestStreak'),
+                            _StatCard(label: 'Missed\ndays', value: '$_missedDays'),
+                          ],
+                        ),
+                        const SizedBox(height: 32),
+                        // Dynamic habit progress rows
+                        ..._habits.map((habit) {
+                          final title = habit['title'] as String? ?? '';
+                          final freq = habit['frequency'] as String? ?? '';
+                          final completed = _habitCompletions[title] ?? 0;
+                          final target = _habitTarget[title] ?? 1;
+                          final percent = target > 0 ? (completed / target).clamp(0.0, 1.0) : 0.0;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(title, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                                  Text('$completed / $target total', style: theme.textTheme.bodyLarge),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              LinearProgressIndicator(
+                                value: percent,
+                                minHeight: 8,
+                                backgroundColor: Colors.grey[200],
+                                valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
+                              ),
+                              const Divider(height: 28),
+                            ],
+                          );
+                        }).toList(),
+                        const SizedBox(height: 24),
+                        // Motivational card
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(18),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 48,
+                                height: 48,
+                                decoration: BoxDecoration(
+                                  color: Colors.purple[100],
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(Icons.pets, size: 32, color: Colors.purple),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Text(
+                                  _currentStreak > 0
+                                      ? 'Good job! You\'ve been consistent for $_currentStreak days!'
+                                      : 'Don\'t give up! Start again and build your streak!',
+                                  style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                      ],
+                    ),
+                  ),
+                ),
     );
   }
 }

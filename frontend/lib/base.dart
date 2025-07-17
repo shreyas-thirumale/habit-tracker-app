@@ -7,6 +7,7 @@ class BaseScreen extends StatelessWidget {
   final bool showAppBar;
   final Widget? bottomNav;
   final Widget? floatingCompanion;
+  final VoidCallback? onBack;
 
   const BaseScreen({
     super.key,
@@ -15,6 +16,7 @@ class BaseScreen extends StatelessWidget {
     this.showAppBar = false,
     this.bottomNav,
     this.floatingCompanion,
+    this.onBack,
   });
 
   @override
@@ -28,6 +30,12 @@ class BaseScreen extends StatelessWidget {
       backgroundColor: backgroundColor,
       appBar: showAppBar && title != null
           ? AppBar(
+              leading: onBack != null
+                  ? IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: onBack,
+                    )
+                  : null,
               title: Text(
                 title!,
                 style: theme.textTheme.displayMedium?.copyWith(
