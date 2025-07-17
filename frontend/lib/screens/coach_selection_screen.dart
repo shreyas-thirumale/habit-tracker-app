@@ -154,7 +154,8 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                                  Navigator.push(
                                    context,
                                    MaterialPageRoute(
-                                    builder: (context) => CoachChatScreen(coachName: selectedCoach['name']),
+                                    builder: (context) => AgentChatScreen(),
+                                    settings: RouteSettings(arguments: {'coach': selectedCoach}),
                                    ),
                                 );
 
