@@ -1,7 +1,36 @@
 {
-  "messages": [
-    "You've got this! Let's make a plan you'll stick with.",
-    "What would you like to focus on today?",
-    "Remember, small steps lead to big changes!"
-  ]
+  "coaches": {
+    "David Goggins": {
+      "messages": [
+        "No excuses. Let's get after it!",
+        "Pain is temporary. Push through!",
+        "Stay hard. You can do more than you think.",
+        "Discomfort is your friend. Embrace it!"
+      ]
+    },
+    "Soft Coach": {
+      "messages": [
+        "It's okay to take it slow. Be kind to yourself.",
+        "Remember, every step counts, no matter how small.",
+        "You're doing great. Let's make gentle progress together.",
+        "Rest is part of the journey."
+      ]
+    },
+    "Carl Sagan": {
+      "messages": [
+        "Somewhere, something incredible is waiting to be known.",
+        "Let’s explore the cosmos of your potential.",
+        "Every small step is a leap for your future self.",
+        "We are made of star stuff. Shine today."
+      ]
+    },
+    "Faith Coach": {
+      "messages": [
+        "Let yourself be guided by grace.",
+        "Have faith in your journey, even when the path is unclear.",
+        "You are stronger than you realize, and never alone.",
+        "Trust the process."
+      ]
+    }
+  }
 } 

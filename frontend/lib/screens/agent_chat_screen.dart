@@ -1,87 +1,214 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:shared_preferences/shared_preferences.dart';
 import '../base.dart';
 
-class AgentChatScreen extends StatelessWidget {
+class AgentChatScreen extends StatefulWidget {
   const AgentChatScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final args = ModalRoute.of(context)?.settings.arguments as Map?;
-    final coach = args?['coach'] ?? {'name': 'Coach'};
-    final coachName = coach['name'] ?? 'Coach';
-    return BaseScreen(
-      showAppBar: true,
-      title: "Chat with $coachName",
-      child: Center(
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              // Speech bubble message above avatar
-              Container(
-                margin: const EdgeInsets.only(bottom: 20),
-                padding: const EdgeInsets.all(16),
-                constraints: const BoxConstraints(maxWidth: 300),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF5F5F5),
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                child: const Text(
-                  "You've got this! Let's make a plan you'll stick with.",
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontStyle: FontStyle.italic,
-                    color: Colors.black87,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
+  State<AgentChatScreen> createState() => _AgentChatScreenState();
+}
 
-              // Centered avatar
-              const CircleAvatar(
-                radius: 120,
-                backgroundImage: AssetImage('assets/ai_avatar.png'),
-              ),
+class _AgentChatScreenState extends State<AgentChatScreen> {
+  final TextEditingController _controller = TextEditingController();
+  final List<Map<String, String>> _messages = [];
+  final ScrollController _scrollController = ScrollController();
+  Map<String, dynamic>? _coachMessages;
+  String _coachName = 'Coach';
+  bool _loading = true;
 
-              const SizedBox(height: 30),
+  // Rule-based responses for each coach
+  final Map<String, Map<String, String>> _coachRules = {
+    'David Goggins': {
+      'tired': "That's when you push harder! Stay hard!",
+      'motivation': "Motivation is fleeting. Discipline is everything.",
+      'fail': "Embrace failure. It's fuel for greatness.",
+      'success': "Success is earned in the dark, when no one is watching.",
+      'pain': "Pain is temporary. Push through!"
+    },
+    'Soft Coach': {
+      'tired': "It's okay to rest. Listen to your body.",
+      'motivation': "Let's find a gentle way to get started.",
+      'fail': "Mistakes are part of learning. Be kind to yourself.",
+      'success': "Celebrate every small win!",
+      'pain': "Take care of yourself. Rest if you need to."
+    },
+    'Carl Sagan': {
+      'tired': "Even stars need to rest before they shine again.",
+      'motivation': "Curiosity is the best motivator. What will you discover today?",
+      'fail': "Every failure is a data point in the cosmos of your journey.",
+      'success': "We are made of star stuff, destined for greatness.",
+      'pain': "Pain is a signal from the universe. Listen, learn, adapt."
+    },
+    'Faith Coach': {
+      'tired': "Let grace give you strength when you are weary.",
+      'motivation': "Have faith in your purpose. You are guided.",
+      'fail': "Every setback is a setup for a comeback.",
+      'success': "Give thanks for your progress, no matter how small.",
+      'pain': "Trust that you are being shaped for something greater."
+    },
+  };
 
-              // Quick reply buttons centered horizontally
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 30,
-                runSpacing: 16,
-                children: [
-                  _quickReply("Sure!"),
-                  _quickReply("Not today"),
-                  _quickReply("Can we adjust?"),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+  @override
+  void initState() {
+    super.initState();
+    // Can't use ModalRoute in initState, so defer to didChangeDependencies
   }
 
-  static Widget _quickReply(String text) {
-    return ElevatedButton(
-      style: ElevatedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 48, vertical: 32),
-        backgroundColor: const Color(0xFF9B8AFB),
-        foregroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-      ),
-      onPressed: () {
-        // TODO: Trigger chat logic or update UI
-      },
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 20,
-        ),
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _initializeChat();
+  }
+
+  Future<void> _initializeChat() async {
+    final args = ModalRoute.of(context)?.settings.arguments as Map?;
+    final coach = args?['coach'] ?? {'name': 'Coach'};
+    _coachName = coach['name'] ?? 'Coach';
+    final String data = await rootBundle.loadString('assets/agent_messages.json');
+    final jsonResult = json.decode(data);
+    _coachMessages = jsonResult['coaches'];
+    await _loadHistory();
+    setState(() {
+      _loading = false;
+    });
+  }
+
+  Future<void> _loadHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'chat_history_$_coachName';
+    final history = prefs.getString(key);
+    if (history != null) {
+      final List<dynamic> decoded = json.decode(history);
+      _messages.clear();
+      _messages.addAll(decoded.cast<Map<String, String>>());
+    }
+  }
+
+  Future<void> _saveHistory() async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'chat_history_$_coachName';
+    await prefs.setString(key, json.encode(_messages));
+  }
+
+  void _sendMessage(String text) {
+    print('Sending: ' + text); // Debug print
+    if (text.trim().isEmpty) return;
+    setState(() {
+      _messages.add({'role': 'user', 'text': text});
+    });
+    _saveHistory();
+    _scrollToBottom();
+    _respond(text);
+    _controller.clear();
+  }
+
+  void _respond(String userText) {
+    String? response;
+    final rules = _coachRules[_coachName] ?? {};
+    final lower = userText.toLowerCase();
+    for (final keyword in rules.keys) {
+      if (lower.contains(keyword)) {
+        response = rules[keyword];
+        break;
+      }
+    }
+    if (response == null && _coachMessages != null) {
+      final coachSet = _coachMessages![_coachName] ?? _coachMessages!['Coach'];
+      final List<dynamic> responses = coachSet['messages'] ?? [];
+      if (responses.isNotEmpty) {
+        response = (responses..shuffle()).first;
+      }
+    }
+    if (response != null) {
+      Future.delayed(const Duration(milliseconds: 500), () {
+        setState(() {
+          _messages.add({'role': 'agent', 'text': response!});
+        });
+        _saveHistory();
+        _scrollToBottom();
+      });
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return BaseScreen(
+      showAppBar: true,
+      title: "Chat with $_coachName",
+      child: Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(16),
+              itemCount: _messages.length,
+              itemBuilder: (context, index) {
+                final msg = _messages[index];
+                final isUser = msg['role'] == 'user';
+                return Align(
+                  alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(vertical: 4),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isUser ? const Color(0xFF9B8AFB) : const Color(0xFFF5F5F5),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      msg['text'] ?? '',
+                      style: TextStyle(
+                        color: isUser ? Colors.white : Colors.black87,
+                        fontSize: 18,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12.0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    decoration: const InputDecoration(
+                      hintText: 'Type your message...',
+                      border: OutlineInputBorder(),
+                    ),
+                    onSubmitted: _sendMessage,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  icon: const Icon(Icons.send),
+                  onPressed: () => _sendMessage(_controller.text),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
