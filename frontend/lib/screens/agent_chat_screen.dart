@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../base.dart';
+import '../shared_components/bottom_nav_bar.dart';
 
 class AgentChatScreen extends StatefulWidget {
   const AgentChatScreen({super.key});
@@ -145,6 +146,28 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     });
   }
 
+  void _onBackToHome(BuildContext context) {
+    Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+  }
+
+  void _onNavTap(int index) {
+    if (index == 4) return; // Already on Agent
+    switch (index) {
+      case 0:
+        Navigator.pushReplacementNamed(context, '/home');
+        break;
+      case 1:
+        Navigator.pushReplacementNamed(context, '/companion');
+        break;
+      case 2:
+        Navigator.pushReplacementNamed(context, '/tracker');
+        break;
+      case 3:
+        Navigator.pushReplacementNamed(context, '/settings');
+        break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -155,6 +178,11 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     return BaseScreen(
       showAppBar: true,
       title: "Chat with $_coachName",
+      onBack: () => _onBackToHome(context),
+      bottomNav: BottomNavBar(
+        currentIndex: 4,
+        onTap: _onNavTap,
+      ),
       child: Column(
         children: [
           Expanded(

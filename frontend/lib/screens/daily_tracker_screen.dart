@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-
 import '../base.dart';
+import '../shared_components/bottom_nav_bar.dart';
 import 'companion_screen.dart';
 import 'progress_screen.dart';
 import 'settings_screen.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'agent_chat_screen.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -21,58 +20,84 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   late List<bool> _completed;
   bool _dataLoaded = false;
   int _selectedIndex = 0;
-Future<Map<String, dynamic>> _loadUserData() async {
-  final user = FirebaseAuth.instance.currentUser;
-  final docRef = FirebaseFirestore.instance.collection('users').doc(user!.uid);
-  final doc = await docRef.get();
-  final data = doc.data()!;
 
-  final String? lastCompleted = data['lastCompletedDate'];
-  final today = DateTime.now();
-  final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
+  Future<Map<String, dynamic>> _loadUserData() async {
+    final user = FirebaseAuth.instance.currentUser;
+    final docRef = FirebaseFirestore.instance.collection('users').doc(user!.uid);
+    final doc = await docRef.get();
+    final data = doc.data()!;
 
-  bool needsReset = false;
+    final String? lastCompleted = data['lastCompletedDate'];
+    final today = DateTime.now();
+    final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
 
-  if (lastCompleted == null) {
-    needsReset = true;
-  } else {
-    final lastDate = DateTime.parse(lastCompleted);
-    needsReset = today.year != lastDate.year ||
-                 today.month != lastDate.month ||
-                 today.day != lastDate.day;
-  }
+    bool needsReset = false;
 
-  if (needsReset) {
-    // Reset all checkboxes
-    for (var habit in habits) {
-      habit['completedToday'] = false;
+    if (lastCompleted == null) {
+      needsReset = true;
+    } else {
+      final lastDate = DateTime.parse(lastCompleted);
+      needsReset = today.year != lastDate.year ||
+          today.month != lastDate.month ||
+          today.day != lastDate.day;
     }
 
-    // Save updated data back to Firestore
-    await docRef.update({
+    if (needsReset) {
+      // Reset all checkboxes
+      for (var habit in habits) {
+        habit['completedToday'] = false;
+      }
+
+      // Save updated data back to Firestore
+      await docRef.update({
+        'habits': habits,
+        'lastCompletedDate': today.toIso8601String(),
+      });
+    }
+
+    // Return the updated data
+    return {
+      ...data,
       'habits': habits,
       'lastCompletedDate': today.toIso8601String(),
-    });
+    };
   }
 
-  // Return the updated data
-  return {
-    ...data,
-    'habits': habits,
-    'lastCompletedDate': today.toIso8601String(),
-  };
-}
-
-
+  void _onNavTap(int index) {
+    if (index == _selectedIndex) return;
+    setState(() {
+      _selectedIndex = index;
+    });
+    switch (index) {
+      case 0:
+        Navigator.pushReplacementNamed(context, '/home');
+        break;
+      case 1:
+        Navigator.pushReplacementNamed(context, '/companion');
+        break;
+      case 2:
+        Navigator.pushReplacementNamed(context, '/tracker');
+        break;
+      case 3:
+        Navigator.pushReplacementNamed(context, '/settings');
+        break;
+      case 4:
+        Navigator.pushReplacementNamed(context, '/chat');
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return Scaffold(
-      backgroundColor: theme.colorScheme.background,
-      bottomNavigationBar: _buildBottomNavBar(theme),
-      body: FutureBuilder<Map<String, dynamic>>(
+    return BaseScreen(
+      showAppBar: false,
+      bottomNav: BottomNavBar(
+        currentIndex: _selectedIndex,
+        onTap: _onNavTap,
+      ),
+      child: FutureBuilder<Map<String, dynamic>>(
         future: _loadUserData(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -94,7 +119,6 @@ Future<Map<String, dynamic>> _loadUserData() async {
               }
             }
             _completed = _habits.map<bool>((h) => h['completedToday'] == true).toList();
-     
             _dataLoaded = true;
           }
 
@@ -131,14 +155,12 @@ Future<Map<String, dynamic>> _loadUserData() async {
                   ),
                 ],
               ),
-              
             ),
           );
         },
       ),
     );
   }
-  
 
   Widget _buildGreetingHeader(ThemeData theme, String name) {
     return Row(
@@ -173,7 +195,7 @@ Future<Map<String, dynamic>> _loadUserData() async {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-                       children: [
+            children: [
               Checkbox(
                 value: _completed[index],
                 onChanged: (val) async {
@@ -200,123 +222,37 @@ Future<Map<String, dynamic>> _loadUserData() async {
                         .collection('users')
                         .doc(user.uid)
                         .collection('checkins');
-                    final now = DateTime.now();
-                    final startOfDay = DateTime(now.year, now.month, now.day);
-                    final endOfDay = startOfDay.add(const Duration(days: 1));
-                    final existing = await checkinsRef
-                        .where('habitTitle', isEqualTo: _habits[index]['title'])
-                        .where('timestamp', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
-                        .where('timestamp', isLessThan: Timestamp.fromDate(endOfDay))
-                        .get();
-                    if (val == true) {
-                      if (existing.docs.isEmpty) {
-                        await checkinsRef.add({
-                          'habitTitle': _habits[index]['title'],
-                          'timestamp': FieldValue.serverTimestamp(),
-                        });
-                      }
-                    } else if (val == false) {
-                      for (var doc in existing.docs) {
-                        await checkinsRef.doc(doc.id).delete();
-                      }
-                    }
+                    await checkinsRef.add({
+                      'habit': _habits[index]['title'],
+                      'completed': val,
+                      'timestamp': DateTime.now(),
+                    });
                   }
                 },
-                shape: const CircleBorder(),
-                checkColor: Colors.white,
-                activeColor: isSleepHabit ? theme.colorScheme.primary : const Color(0xFF63C469),
-                side: BorderSide(color: Colors.grey.shade400, width: 2),
               ),
-
-            
-              const SizedBox(width: 8),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _habits[index]['title'] ?? '',
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+              Expanded(
+                child: Text(
+                  _habits[index]['title'] ?? '',
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: isSleepHabit ? Colors.deepPurple : Colors.black,
                   ),
-                  if ((_habits[index]['subtitle'] ?? '').isNotEmpty)
-                    Text(
-                      _habits[index]['subtitle'] ?? '',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey,
-                      ),
-                    ),
-                ],
-              )
+                ),
+              ),
+              if (isSleepHabit)
+                const Icon(Icons.nightlight_round, color: Colors.deepPurple),
             ],
           ),
-          
-          if (isSleepHabit)
+          if (_habits[index]['completedCount'] != null)
             Padding(
-              padding: const EdgeInsets.only(left: 52, right: 16, bottom: 8),
-              child: LinearProgressIndicator(
-                value: 0.75,
-                backgroundColor: Colors.grey.shade300,
-                color: theme.colorScheme.primary,
-                minHeight: 5,
-                borderRadius: BorderRadius.circular(5),
+              padding: const EdgeInsets.only(left: 8.0, top: 2.0),
+              child: Text(
+                'Completed: ${_habits[index]['completedCount']}x',
+                style: theme.textTheme.bodyMedium,
               ),
-            )
+            ),
         ],
-
       ),
     );
-  }
-
-  Widget _buildBottomNavBar(ThemeData theme) {
-    return BottomNavigationBar(
-      currentIndex: _selectedIndex,
-      backgroundColor: Colors.white,
-      selectedItemColor: theme.colorScheme.primary,
-      unselectedItemColor: Colors.grey.shade400,
-      type: BottomNavigationBarType.fixed,
-      onTap: (index) {
-        if (index == 1) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const CompanionScreen()),
-          );
-        } else if (index == 2) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const ProgressScreen()),
-          );
-        } else if (index == 3) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const SettingsScreen()),
-          );
-        } else {
-          setState(() {
-            _selectedIndex = index;
-          });
-        }
-      },
-      items: const [
-        BottomNavigationBarItem(
-          icon: Icon(Icons.home),
-          label: 'Home',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.favorite),
-          label: 'Companion',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.bar_chart_rounded),
-          label: 'Tracker',
-        ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person_outline),
-          label: 'Profile',
-        ),
-        
-      ],
-      );
-    
   }
 }
