@@ -84,6 +84,19 @@ class _ProgressScreenState extends State<ProgressScreen> {
         });
         return;
       }
+      // If user is new today, don't count any missed days
+      final todayDate = DateTime(now.year, now.month, now.day);
+      final startDateOnly = DateTime(startDate.year, startDate.month, startDate.day);
+      if (startDateOnly.isAtSameMomentAs(todayDate)) {
+        setState(() {
+          _currentStreak = 0;
+          _longestStreak = 0;
+          _missedDays = 0;
+          _loading = false;
+          _errorMessage = null;
+        });
+        return;
+      }
       // Calculate current streak, longest streak, and missed days
       int streak = 0;
       int longestStreak = 0;
