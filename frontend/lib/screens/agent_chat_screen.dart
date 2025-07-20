@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../base.dart';
 import '../shared_components/bottom_nav_bar.dart';
 
@@ -65,33 +67,31 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   }
 
   Future<void> _initializeChat() async {
+    // Try to get coach from arguments first
     final args = ModalRoute.of(context)?.settings.arguments as Map?;
-    final coach = args?['coach'] ?? {'name': 'Coach'};
-    _coachName = coach['name'] ?? 'Coach';
+    String? coachName;
+    if (args != null && args['coach'] != null && args['coach']['name'] != null) {
+      coachName = args['coach']['name'];
+    } else {
+      // Fetch from Firestore
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        print('Firestore user doc: ${doc.data()}');
+        coachName = doc.data()?['coach'] ?? doc.data()?['coachType'] ?? 'Coach';
+        print('Fetched coachName: $coachName');
+      } else {
+        coachName = 'Coach';
+      }
+    }
+    _coachName = coachName ?? 'Coach';
+
     final String data = await rootBundle.loadString('assets/agent_messages.json');
     final jsonResult = json.decode(data);
     _coachMessages = jsonResult['coaches'];
-    await _loadHistory();
     setState(() {
       _loading = false;
     });
-  }
-
-  Future<void> _loadHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final key = 'chat_history_$_coachName';
-    final history = prefs.getString(key);
-    if (history != null) {
-      final List<dynamic> decoded = json.decode(history);
-      _messages.clear();
-      _messages.addAll(decoded.cast<Map<String, String>>());
-    }
-  }
-
-  Future<void> _saveHistory() async {
-    final prefs = await SharedPreferences.getInstance();
-    final key = 'chat_history_$_coachName';
-    await prefs.setString(key, json.encode(_messages));
   }
 
   void _sendMessage(String text) {
@@ -100,7 +100,6 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     setState(() {
       _messages.add({'role': 'user', 'text': text});
     });
-    _saveHistory();
     _scrollToBottom();
     _respond(text);
     _controller.clear();
@@ -108,27 +107,37 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
 
   void _respond(String userText) {
     String? response;
-    final rules = _coachRules[_coachName] ?? {};
+    final normalizedCoachName = _coachName.trim();
+    final rules = _coachRules[normalizedCoachName] ?? {};
     final lower = userText.toLowerCase();
+    print('Current coach: "$_coachName" (normalized: "$normalizedCoachName")');
+    print('Available coaches: ${_coachRules.keys}');
+    print('User input: "$lower"');
+    print('Checking keywords: ${rules.keys}');
     for (final keyword in rules.keys) {
       if (lower.contains(keyword)) {
+        print('Matched keyword: "$keyword"');
         response = rules[keyword];
         break;
       }
     }
     if (response == null && _coachMessages != null) {
-      final coachSet = _coachMessages![_coachName] ?? _coachMessages!['Coach'];
-      final List<dynamic> responses = coachSet['messages'] ?? [];
+      final coachSet = _coachMessages![normalizedCoachName] ?? _coachMessages!['Coach'];
+      final List<dynamic> responses = (coachSet != null && coachSet['messages'] != null)
+          ? coachSet['messages']
+          : [];
       if (responses.isNotEmpty) {
         response = (responses..shuffle()).first;
       }
+    }
+    if (response == null) {
+      response = "I'm not sure how to respond to that, but I'm here to help!";
     }
     if (response != null) {
       Future.delayed(const Duration(milliseconds: 500), () {
         setState(() {
           _messages.add({'role': 'agent', 'text': response!});
         });
-        _saveHistory();
         _scrollToBottom();
       });
     }
@@ -170,7 +179,11 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Quick workaround: if loading, always re-initialize chat
     if (_loading) {
+      // Prevent multiple calls
+      _loading = false;
+      _initializeChat();
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       );
