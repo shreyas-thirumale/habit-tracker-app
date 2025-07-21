@@ -67,20 +67,31 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   }
 
   Future<void> _initializeChat() async {
-    // Try to get coach from arguments first
     final args = ModalRoute.of(context)?.settings.arguments as Map?;
     String? coachName;
-    if (args != null && args['coach'] != null && args['coach']['name'] != null) {
+    bool usedArgument = false;
+    if (args != null && args['coach'] != null && args['coach']['name'] != null && args['coach']['name'] != 'Coach') {
       coachName = args['coach']['name'];
-    } else {
-      // Fetch from Firestore
+      usedArgument = true;
+      print('Coach from arguments: ' + coachName.toString());
+    }
+    if (!usedArgument) {
       final user = FirebaseAuth.instance.currentUser;
+      print('Current user: ' + (user?.uid ?? 'null'));
       if (user != null) {
         final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-        print('Firestore user doc: ${doc.data()}');
-        coachName = doc.data()?['coach'] ?? doc.data()?['coachType'] ?? 'Coach';
-        print('Fetched coachName: $coachName');
+        print('Firestore doc exists: ' + doc.exists.toString());
+        print('Firestore user doc: ' + doc.data().toString());
+        final coachNameRaw = doc.data()?['coach'] ?? doc.data()?['coachType'] ?? 'Coach';
+        print('coachNameRaw from Firestore: ' + coachNameRaw.toString());
+        final match = _coachRules.keys.firstWhere(
+          (k) => k.toLowerCase().trim() == coachNameRaw.toString().toLowerCase().trim(),
+          orElse: () => 'Coach',
+        );
+        coachName = match;
+        print('Fetched coachName (normalized): ' + coachName.toString());
       } else {
+        print('No user found, defaulting to Coach');
         coachName = 'Coach';
       }
     }
@@ -179,11 +190,8 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Quick workaround: if loading, always re-initialize chat
+    // Show loading indicator while fetching coach/persona
     if (_loading) {
-      // Prevent multiple calls
-      _loading = false;
-      _initializeChat();
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       );

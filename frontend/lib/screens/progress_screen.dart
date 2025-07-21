@@ -88,9 +88,12 @@ class _ProgressScreenState extends State<ProgressScreen> {
       final todayDate = DateTime(now.year, now.month, now.day);
       final startDateOnly = DateTime(startDate.year, startDate.month, startDate.day);
       if (startDateOnly.isAtSameMomentAs(todayDate)) {
+        // Check if user has a check-in today
+        String todayKey = "${todayDate.year}-${todayDate.month}-${todayDate.day}";
+        bool checkedInToday = days.contains(todayKey);
         setState(() {
-          _currentStreak = 0;
-          _longestStreak = 0;
+          _currentStreak = checkedInToday ? 1 : 0;
+          _longestStreak = checkedInToday ? 1 : 0;
           _missedDays = 0;
           _loading = false;
           _errorMessage = null;
