@@ -15,6 +15,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _isGoogleLoading = false;
   String? _error;
 
   void _login() async {
@@ -22,8 +23,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
       _error = null;
     });
+    
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
+    
     if (email.isEmpty || password.isEmpty) {
       setState(() {
         _error = 'Please enter email and password.';
@@ -31,34 +34,60 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       return;
     }
+    
     final auth = AuthService();
     final result = await auth.signInWithEmailAndPassword(email, password);
+    
     if (result == null) {
       setState(() {
         _error = 'Login failed. Please check your credentials.';
         _isLoading = false;
       });
-       } else {
-      final user = result.user;
-      if (user != null) {
-        final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-        final hasOnboarded = doc.data()?['onboardingComplete'] ?? false;
+    } else {
+      await _handleSuccessfulLogin(result.user!);
+    }
+  }
 
+  void _signInWithGoogle() async {
+    setState(() {
+      _isGoogleLoading = true;
+      _error = null;
+    });
 
-        if (hasOnboarded) {
-          Navigator.pushReplacementNamed(context, '/home'); // or whatever your main screen is
-        } else {
-          Navigator.pushReplacementNamed(context, '/goal'); // onboarding flow
-        }
+    final auth = AuthService();
+    final result = await auth.signInWithGoogle();
+    
+    if (result == null) {
+      setState(() {
+        _error = 'Google sign-in failed. Please try again.';
+        _isGoogleLoading = false;
+      });
+    } else {
+      await _handleSuccessfulLogin(result.user!);
+    }
+  }
+
+  Future<void> _handleSuccessfulLogin(User user) async {
+    try {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final hasOnboarded = doc.data()?['onboardingComplete'] ?? false;
+
+      if (hasOnboarded) {
+        Navigator.pushReplacementNamed(context, '/home');
       } else {
-        setState(() {
-          _error = 'Something went wrong. Please try again.';
-        });
+        Navigator.pushReplacementNamed(context, '/goal');
       }
+    } catch (e) {
+      setState(() {
+        _error = 'Something went wrong. Please try again.';
+      });
+    } finally {
       setState(() {
         _isLoading = false;
+        _isGoogleLoading = false;
       });
-       }}
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 32),
+            
             TextField(
               controller: _emailController,
               decoration: InputDecoration(
@@ -107,27 +137,25 @@ class _LoginScreenState extends State<LoginScreen> {
             TextButton(
               onPressed: () async {
                 final email = _emailController.text.trim();
-
-                 if (email.isEmpty) {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                if (email.isEmpty) {
+                  ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Please enter your email address')),
-                    );
-                return;
-            }         
-
+                  );
+                  return;
+                }
                 try {
                   await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
                   ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Password reset email sent')),
+                    const SnackBar(content: Text('Password reset email sent')),
                   );
                 } catch (e) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                     SnackBar(content: Text('Error: ${e.toString()}')),
-                    );
-                 }
-                },
-     child: const Text('Forgot password?'),
-),
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Error: ${e.toString()}')),
+                  );
+                }
+              },
+              child: const Text('Forgot password?'),
+            ),
 
             if (_error != null)
               Padding(
@@ -135,6 +163,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Text(_error!, style: const TextStyle(color: Colors.red)),
               ),
             const SizedBox(height: 8),
+            
+            // Email/Password Login Button
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFF9D84F7),
@@ -151,6 +181,37 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
                     ),
             ),
+            
+            const SizedBox(height: 16),
+            
+            // Google Sign-In Button
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black87,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(32),
+                  side: BorderSide(color: Colors.grey.shade300),
+                ),
+              ),
+              onPressed: _isGoogleLoading ? null : _signInWithGoogle,
+              icon: _isGoogleLoading 
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Image.asset(
+                    'assets/google_logo.png',
+                    height: 20,
+                    width: 20,
+                  ),
+              label: _isGoogleLoading 
+                ? const Text('Signing in...')
+                : const Text('Continue with Google'),
+            ),
+            
             const SizedBox(height: 16),
             const Center(child: Text("Don't have an account?")),
             Center(
