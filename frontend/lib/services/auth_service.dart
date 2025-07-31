@@ -10,6 +10,8 @@ class AuthService {
     clientId: kIsWeb 
         ? '686208327723-3m6mvip2nh9olk4dv2rft6f4ph47nma9.apps.googleusercontent.com' // web client ID
         : null,
+    // Only request basic profile info to avoid People API dependency
+    scopes: ['email', 'profile'],
   );
 
   // Stream to listen to authentication state changes
@@ -40,8 +42,21 @@ class AuthService {
     try {
       print('Starting Google Sign-In process...');
       
-      // Trigger the authentication flow
-      final GoogleSignInAccount? googleUser = await _googleSignIn.signIn();
+      // For web, try to sign in silently first to avoid popup issues
+      GoogleSignInAccount? googleUser;
+      if (kIsWeb) {
+        try {
+          googleUser = await _googleSignIn.signInSilently();
+          print('Silent sign-in successful: ${googleUser?.email}');
+        } catch (e) {
+          print('Silent sign-in failed, trying interactive: $e');
+        }
+      }
+      
+      // If silent sign-in failed or not on web, try interactive sign-in
+      if (googleUser == null) {
+        googleUser = await _googleSignIn.signIn();
+      }
       
       if (googleUser == null) {
         print('User cancelled Google Sign-In');
@@ -77,6 +92,13 @@ class AuthService {
     } catch (e) {
       print('Google sign in error: $e');
       print('Error details: ${e.toString()}');
+      
+      // Provide more specific error handling
+      if (e.toString().contains('People API')) {
+        print('People API not enabled. Please enable it in Google Cloud Console.');
+        print('Visit: https://console.developers.google.com/apis/api/people.googleapis.com/overview?project=686208327723');
+      }
+      
       return null;
     }
   }
