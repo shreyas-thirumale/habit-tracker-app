@@ -1,0 +1,15 @@
+{
+  "name": "habit-tracker-app",
+  "version": "1.0.0",
+  "description": "Habit Tracker App with AI Agent",
+  "scripts": {
+    "vercel-build": "curl -o- https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.19.3-stable.tar.xz | tar xJ && export PATH=\"$PATH:`pwd`/flutter/bin\" && flutter pub get && flutter build web --release",
+    "build": "flutter build web --release",
+    "dev": "flutter run -d chrome"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+} 
