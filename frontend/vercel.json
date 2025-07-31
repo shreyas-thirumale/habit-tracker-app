@@ -8,22 +8,6 @@
   ],
   "routes": [
     {
-      "src": "/assets/(.*)",
-      "dest": "/build/web/assets/$1"
-    },
-    {
-      "src": "/canvaskit/(.*)",
-      "dest": "/build/web/canvaskit/$1"
-    },
-    {
-      "src": "/main.dart.js",
-      "dest": "/build/web/main.dart.js"
-    },
-    {
-      "src": "/flutter.js",
-      "dest": "/build/web/flutter.js"
-    },
-    {
       "src": "/(.*)",
       "dest": "/build/web/index.html"
     }
