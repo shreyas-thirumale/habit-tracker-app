@@ -12,6 +12,5 @@
       "dest": "/build/web/index.html"
     }
   ],
-  "outputDirectory": "build/web",
-  "buildCommand": "chmod +x build.sh && ./build.sh"
+  "outputDirectory": "build/web"
 } 
