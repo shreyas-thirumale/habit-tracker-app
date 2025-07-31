@@ -8,6 +8,8 @@ class PersonalityTestScreen extends StatefulWidget {
 }
 
 class _PersonalityTestScreenState extends State<PersonalityTestScreen> {
+  late ScrollController _scrollController;
+  
   final List<String> _questions = [
     "When you're feeling unmotivated, what tends to get you back on track?",
     "How do you usually respond to failure or setbacks?",
@@ -77,6 +79,18 @@ class _PersonalityTestScreenState extends State<PersonalityTestScreen> {
   List<int?> _selectedOptions = List.filled(7, null);
 
   @override
+  void initState() {
+    super.initState();
+    _scrollController = ScrollController();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
@@ -87,8 +101,10 @@ class _PersonalityTestScreenState extends State<PersonalityTestScreen> {
         iconTheme: const IconThemeData(color: Colors.black),
       ),
       body: Scrollbar(
+        controller: _scrollController,
         thumbVisibility: true,
         child: SingleChildScrollView(
+          controller: _scrollController,
           padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
           child: Center(
             child: Container(

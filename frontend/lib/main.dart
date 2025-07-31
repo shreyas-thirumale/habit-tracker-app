@@ -20,6 +20,8 @@ import 'screens/companion_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/progress_screen.dart';
 
+
+
 // Apply a consistent global theme to the app using Bungee for headings and Inter for body text.
 // Include color scheme based on mockups (main purple, accent orange, light background).
 final ThemeData habitTheme = ThemeData(
@@ -70,6 +72,9 @@ final RouteObserver<ModalRoute<void>> routeObserver = RouteObserver<ModalRoute<v
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  print('AI features enabled with API key!');
+  
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );

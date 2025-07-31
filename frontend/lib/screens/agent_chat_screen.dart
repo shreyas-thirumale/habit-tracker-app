@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../base.dart';
 import '../shared_components/bottom_nav_bar.dart';
+import '../data/ai_suggestion_service.dart';
 
 class AgentChatScreen extends StatefulWidget {
   const AgentChatScreen({super.key});
@@ -16,7 +17,7 @@ class AgentChatScreen extends StatefulWidget {
 
 class _AgentChatScreenState extends State<AgentChatScreen> {
   final TextEditingController _controller = TextEditingController();
-  final List<Map<String, String>> _messages = [];
+  final List<Map<String, dynamic>> _messages = [];
   final ScrollController _scrollController = ScrollController();
   Map<String, dynamic>? _coachMessages;
   String _coachName = 'Coach';
@@ -66,6 +67,120 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     _initializeChat();
   }
 
+  Future<void> _sendMessage(String message) async {
+    if (message.trim().isEmpty) return;
+
+    // Add user message
+    setState(() {
+      _messages.add({
+        'role': 'user',
+        'content': message,
+        'timestamp': DateTime.now().millisecondsSinceEpoch,
+      });
+    });
+
+    _controller.clear();
+    _scrollToBottom();
+
+    // Show typing indicator
+    setState(() {
+      _messages.add({
+        'role': 'assistant',
+        'content': '...',
+        'timestamp': DateTime.now().millisecondsSinceEpoch,
+        'isTyping': true,
+      });
+    });
+    _scrollToBottom();
+
+    try {
+      // Get user context from Firestore
+      final user = FirebaseAuth.instance.currentUser;
+      Map<String, dynamic>? userContext;
+      
+      if (user != null) {
+        final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        if (doc.exists) {
+          userContext = doc.data();
+        }
+      }
+
+      // Get AI response
+      final response = await AIAgentService.getAgentResponse(
+        userMessage: message,
+        coachType: _coachName,
+        conversationHistory: _messages.where((m) => m['isTyping'] != true).toList(),
+        userContext: userContext,
+      );
+
+      // Remove typing indicator and add AI response
+      setState(() {
+        _messages.removeWhere((m) => m['isTyping'] == true);
+        _messages.add({
+          'role': 'assistant',
+          'content': response,
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+        });
+      });
+
+      _scrollToBottom();
+      
+      // Save conversation to local storage
+      _saveConversation();
+    } catch (e) {
+      print('Error getting AI response: $e');
+      
+      // Remove typing indicator and show error
+      setState(() {
+        _messages.removeWhere((m) => m['isTyping'] == true);
+        _messages.add({
+          'role': 'assistant',
+          'content': 'Sorry, I\'m having trouble responding right now. Please try again.',
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+        });
+      });
+      _scrollToBottom();
+    }
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  Future<void> _saveConversation() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final conversationData = jsonEncode(_messages);
+      await prefs.setString('agent_conversation_${_coachName}', conversationData);
+    } catch (e) {
+      print('Error saving conversation: $e');
+    }
+  }
+
+  Future<void> _loadConversation() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final conversationData = prefs.getString('agent_conversation_${_coachName}');
+      if (conversationData != null) {
+        final List<dynamic> loadedMessages = jsonDecode(conversationData);
+        setState(() {
+          _messages.clear();
+          _messages.addAll(loadedMessages.map((m) => Map<String, dynamic>.from(m)));
+        });
+      }
+    } catch (e) {
+      print('Error loading conversation: $e');
+    }
+  }
+
   Future<void> _initializeChat() async {
     final args = ModalRoute.of(context)?.settings.arguments as Map?;
     String? coachName;
@@ -97,6 +212,19 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     }
     _coachName = coachName ?? 'Coach';
 
+    // Load saved conversation
+    await _loadConversation();
+
+    // Add welcome message if no conversation exists
+    if (_messages.isEmpty) {
+      final welcomeMessage = _getWelcomeMessage(_coachName);
+      _messages.add({
+        'role': 'assistant',
+        'content': welcomeMessage,
+        'timestamp': DateTime.now().millisecondsSinceEpoch,
+      });
+    }
+
     final String data = await rootBundle.loadString('assets/agent_messages.json');
     final jsonResult = json.decode(data);
     _coachMessages = jsonResult['coaches'];
@@ -105,33 +233,90 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     });
   }
 
-  void _sendMessage(String text) {
-    print('Sending: ' + text); // Debug print
-    if (text.trim().isEmpty) return;
-    setState(() {
-      _messages.add({'role': 'user', 'text': text});
-    });
-    _scrollToBottom();
-    _respond(text);
-    _controller.clear();
+  String _getWelcomeMessage(String coachName) {
+    switch (coachName.toLowerCase()) {
+      case 'david goggins':
+        return "STAY HARD! I'm here to push you to your limits. What's your mission today?";
+      case 'soft coach':
+        return "Hello! I'm here to support you with gentle guidance. How are you feeling today?";
+      case 'carl sagan':
+        return "Welcome to the cosmos of your potential! What wonders will we discover together today?";
+      case 'faith coach':
+        return "Blessings! I'm here to guide you with faith and hope. What's on your heart today?";
+      default:
+        return "Hello! I'm your personal coach. How can I help you today?";
+    }
   }
 
-  void _respond(String userText) {
+
+
+  Future<void> _getAIResponse(String userText) async {
+    try {
+      // Get user context from Firestore
+      final user = FirebaseAuth.instance.currentUser;
+      Map<String, dynamic>? userContext;
+      
+      if (user != null) {
+        final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        if (doc.exists) {
+          userContext = doc.data();
+        }
+      }
+
+      // Get AI response
+      final response = await AIAgentService.getAgentResponse(
+        userMessage: userText,
+        coachType: _coachName,
+        conversationHistory: _messages.where((m) => m['isTyping'] != true).toList(),
+        userContext: userContext,
+      );
+
+      // Remove typing indicator and add AI response
+      setState(() {
+        _messages.removeWhere((m) => m['isTyping'] == true);
+        _messages.add({
+          'role': 'assistant',
+          'content': response,
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+        });
+      });
+
+      _scrollToBottom();
+      
+      // Save conversation to local storage
+      _saveConversation();
+    } catch (e) {
+      print('Error getting AI response: $e');
+      
+      // Fallback to rule-based response
+      final fallbackResponse = _getFallbackResponse(userText);
+      
+      // Remove typing indicator and add fallback response
+      setState(() {
+        _messages.removeWhere((m) => m['isTyping'] == true);
+        _messages.add({
+          'role': 'assistant',
+          'content': fallbackResponse,
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+        });
+      });
+      _scrollToBottom();
+    }
+  }
+
+  String _getFallbackResponse(String userText) {
     String? response;
     final normalizedCoachName = _coachName.trim();
     final rules = _coachRules[normalizedCoachName] ?? {};
     final lower = userText.toLowerCase();
-    print('Current coach: "$_coachName" (normalized: "$normalizedCoachName")');
-    print('Available coaches: ${_coachRules.keys}');
-    print('User input: "$lower"');
-    print('Checking keywords: ${rules.keys}');
+    
     for (final keyword in rules.keys) {
       if (lower.contains(keyword)) {
-        print('Matched keyword: "$keyword"');
         response = rules[keyword];
         break;
       }
     }
+    
     if (response == null && _coachMessages != null) {
       final coachSet = _coachMessages![normalizedCoachName] ?? _coachMessages!['Coach'];
       final List<dynamic> responses = (coachSet != null && coachSet['messages'] != null)
@@ -141,30 +326,11 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
         response = (responses..shuffle()).first;
       }
     }
-    if (response == null) {
-      response = "I'm not sure how to respond to that, but I'm here to help!";
-    }
-    if (response != null) {
-      Future.delayed(const Duration(milliseconds: 500), () {
-        setState(() {
-          _messages.add({'role': 'agent', 'text': response!});
-        });
-        _scrollToBottom();
-      });
-    }
+    
+    return response ?? "I'm not sure how to respond to that, but I'm here to help!";
   }
 
-  void _scrollToBottom() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
-  }
+
 
   void _onBackToHome(BuildContext context) {
     Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
@@ -214,6 +380,8 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
               itemBuilder: (context, index) {
                 final msg = _messages[index];
                 final isUser = msg['role'] == 'user';
+                final isTyping = msg['isTyping'] == true;
+                
                 return Align(
                   alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
                   child: Container(
@@ -223,13 +391,26 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
                       color: isUser ? const Color(0xFF9B8AFB) : const Color(0xFFF5F5F5),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Text(
-                      msg['text'] ?? '',
-                      style: TextStyle(
-                        color: isUser ? Colors.white : Colors.black87,
-                        fontSize: 18,
-                      ),
-                    ),
+                    child: isTyping 
+                      ? const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                            SizedBox(width: 8),
+                            Text('Typing...'),
+                          ],
+                        )
+                      : Text(
+                          msg['content'] ?? msg['text'] ?? '',
+                          style: TextStyle(
+                            color: isUser ? Colors.white : Colors.black87,
+                            fontSize: 16,
+                          ),
+                        ),
                   ),
                 );
               },

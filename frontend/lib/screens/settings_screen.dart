@@ -27,12 +27,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _fetchProfile() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        setState(() {
+          name = doc.exists ? (doc.data()?['name'] ?? doc.data()?['displayName'] ?? '') : '';
+          email = user.email;
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      print('Error fetching profile: $e');
       setState(() {
-        name = doc['name'] ?? '';
-        email = user.email;
+        name = '';
+        email = FirebaseAuth.instance.currentUser?.email ?? '';
         isLoading = false;
       });
     }
@@ -220,19 +229,153 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: Text('Data', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
                     ),
                     const SizedBox(height: 8),
-                    Container(
+                    SizedBox(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.grey.shade200, width: 1.5),
-                      ),
-                      child: GestureDetector(
-                        onTap: () {},
-                        child: Text(
-                          'Reset Progress and Data',
-                          style: theme.textTheme.bodyLarge?.copyWith(color: Colors.red, fontWeight: FontWeight.bold),
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          // First confirmation dialog
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (BuildContext context) {
+                              return AlertDialog(
+                                title: const Text('Reset Progress'),
+                                content: const Text('Are you sure you want to reset all your progress and data? This action cannot be undone.'),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).pop(false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).pop(true),
+                                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                    child: const Text('Reset'),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                          
+                          if (confirmed == true) {
+                            // Second confirmation dialog
+                            final finalConfirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (BuildContext context) {
+                                return AlertDialog(
+                                  title: const Text('Final Confirmation'),
+                                  content: const Text('This will reset all your data and sign you out. Are you absolutely sure?'),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.of(context).pop(false),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () => Navigator.of(context).pop(true),
+                                      style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                      child: const Text('Yes, Reset & Sign Out'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                            
+                            if (finalConfirmed == true) {
+                              try {
+                                // Show loading indicator
+                                showDialog(
+                                  context: context,
+                                  barrierDismissible: false,
+                                  builder: (BuildContext context) {
+                                    return const AlertDialog(
+                                      content: Row(
+                                        children: [
+                                          CircularProgressIndicator(),
+                                          SizedBox(width: 16),
+                                          Text('Resetting data and signing out...'),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                );
+
+                                // Get current user
+                                final user = FirebaseAuth.instance.currentUser;
+                                if (user != null) {
+                                  // Reset user data in Firestore
+                                  await FirebaseFirestore.instance
+                                      .collection('users')
+                                      .doc(user.uid)
+                                      .update({
+                                    'habits': [],
+                                    'lastCompletedDate': null,
+                                    'onboardingComplete': false,
+                                    'hasOnboarded': false,
+                                    'goal': null,
+                                    'approach': null,
+                                    'timeline': null,
+                                    'coach': null,
+                                    'coachType': null,
+                                    'resetAt': FieldValue.serverTimestamp(),
+                                  });
+                                }
+
+                                // Close loading dialog
+                                if (mounted) {
+                                  Navigator.of(context).pop();
+                                  
+                                  // Show success message briefly
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Data reset successfully. Signing out...'),
+                                      backgroundColor: Colors.green,
+                                      duration: Duration(seconds: 2),
+                                    ),
+                                  );
+                                  
+                                  // Wait a moment then sign out
+                                  await Future.delayed(const Duration(seconds: 2));
+                                  
+                                  if (mounted) {
+                                    // Sign out and navigate to login
+                                    await FirebaseAuth.instance.signOut();
+                                    Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+                                  }
+                                }
+                              } catch (e) {
+                                // Close loading dialog
+                                if (mounted) {
+                                  Navigator.of(context).pop();
+                                  
+                                  // Show error message
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Error resetting data: ${e.toString()}'),
+                                      backgroundColor: Colors.red,
+                                      duration: Duration(seconds: 3),
+                                    ),
+                                  );
+                                }
+                              }
+                            }
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red[50],
+                          foregroundColor: Colors.red[700],
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: BorderSide(color: Colors.red[300]!, width: 1.5),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          elevation: 0,
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.refresh, size: 20),
+                            SizedBox(width: 8),
+                            Text('Reset Progress and Data'),
+                          ],
                         ),
                       ),
                     ),
