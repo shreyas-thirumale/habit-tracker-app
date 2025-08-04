@@ -20,47 +20,168 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   late List<bool> _completed;
   bool _dataLoaded = false;
   int _selectedIndex = 0;
+  String? _errorMessage;
+  bool _isLoading = true;
+  Map<String, dynamic>? _userData;
 
-  Future<Map<String, dynamic>> _loadUserData() async {
-    final user = FirebaseAuth.instance.currentUser;
-    final docRef = FirebaseFirestore.instance.collection('users').doc(user!.uid);
-    final doc = await docRef.get();
-    final data = doc.data()!;
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
 
-    final String? lastCompleted = data['lastCompletedDate'];
-    final today = DateTime.now();
-    final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
-
-    bool needsReset = false;
-
-    if (lastCompleted == null) {
-      needsReset = true;
-    } else {
-      final lastDate = DateTime.parse(lastCompleted);
-      needsReset = today.year != lastDate.year ||
-          today.month != lastDate.month ||
-          today.day != lastDate.day;
-    }
-
-    if (needsReset) {
-      // Reset all checkboxes
-      for (var habit in habits) {
-        habit['completedToday'] = false;
+  Future<void> _loadUserData() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        setState(() {
+          _errorMessage = 'User not authenticated. Please log in again.';
+          _isLoading = false;
+        });
+        return;
       }
 
-      // Save updated data back to Firestore
-      await docRef.update({
-        'habits': habits,
-        'lastCompletedDate': today.toIso8601String(),
+      print('Current user: ${user.uid}');
+      
+      final docRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+      final doc = await docRef.get();
+      
+      if (!doc.exists) {
+        setState(() {
+          _errorMessage = 'User data not found. Please complete onboarding.';
+          _isLoading = false;
+        });
+        return;
+      }
+
+      final data = doc.data()!;
+      print('Firestore doc exists: ${doc.exists}');
+      print('Firestore user doc: $data');
+
+      final String? lastCompleted = data['lastCompletedDate'];
+      final today = DateTime.now();
+      final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
+
+      bool needsReset = false;
+
+      if (lastCompleted == null) {
+        needsReset = true;
+      } else {
+        try {
+          final lastDate = DateTime.parse(lastCompleted);
+          needsReset = today.year != lastDate.year ||
+              today.month != lastDate.month ||
+              today.day != lastDate.day;
+        } catch (e) {
+          print('Error parsing lastCompletedDate: $e');
+          needsReset = true;
+        }
+      }
+
+      if (needsReset) {
+        // Reset all checkboxes
+        for (var habit in habits) {
+          habit['completedToday'] = false;
+        }
+
+        // Save updated data back to Firestore
+        try {
+          await docRef.update({
+            'habits': habits,
+            'lastCompletedDate': today.toIso8601String(),
+          });
+        } catch (e) {
+          print('Error updating Firestore: $e');
+          // Continue with local data even if update fails
+        }
+      }
+
+      // Initialize the data
+      _habits = List<Map<String, dynamic>>.from(habits);
+      // Initialize completedCount if missing
+      for (var habit in _habits) {
+        if (!habit.containsKey('completedCount')) {
+          habit['completedCount'] = 0;
+        }
+      }
+      _completed = _habits.map<bool>((h) => h['completedToday'] == true).toList();
+      _dataLoaded = true;
+
+      setState(() {
+        _userData = {
+          ...data,
+          'habits': habits,
+          'lastCompletedDate': today.toIso8601String(),
+        };
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Error loading user data: $e');
+      setState(() {
+        _errorMessage = 'Failed to load data. Please check your connection and try again.';
+        _isLoading = false;
       });
     }
+  }
 
-    // Return the updated data
-    return {
-      ...data,
-      'habits': habits,
-      'lastCompletedDate': today.toIso8601String(),
-    };
+  Future<void> _updateHabitStatus(int index, bool value) async {
+    try {
+      setState(() {
+        _completed[index] = value;
+        if (value == true && _habits[index]['completedToday'] != true) {
+          _habits[index]['completedCount'] = (_habits[index]['completedCount'] ?? 0) + 1;
+        } else if (value == false && _habits[index]['completedToday'] == true) {
+          if ((_habits[index]['completedCount'] ?? 0) > 0) {
+            _habits[index]['completedCount'] = (_habits[index]['completedCount'] ?? 1) - 1;
+          }
+        }
+        _habits[index]['completedToday'] = value;
+      });
+
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        try {
+          await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+            'habits': _habits,
+            'lastCompletedDate': DateTime.now().toIso8601String(),
+          });
+
+          // Try to add checkin record
+          try {
+            final checkinsRef = FirebaseFirestore.instance
+                .collection('users')
+                .doc(user.uid)
+                .collection('checkins');
+            await checkinsRef.add({
+              'habit': _habits[index]['title'],
+              'completed': value,
+              'timestamp': DateTime.now(),
+            });
+          } catch (e) {
+            print('Error adding checkin record: $e');
+            // Continue even if checkin fails
+          }
+        } catch (e) {
+          print('Error updating Firestore: $e');
+          // Show a snackbar to inform user but don't block the UI
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('Habit updated locally. Sync will retry later.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          }
+        }
+      }
+    } catch (e) {
+      print('Error updating habit status: $e');
+      // Revert the change if there was an error
+      setState(() {
+        _completed[index] = !value;
+        _habits[index]['completedToday'] = !value;
+      });
+    }
   }
 
   void _onNavTap(int index) {
@@ -97,53 +218,82 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         currentIndex: _selectedIndex,
         onTap: _onNavTap,
       ),
-      child: FutureBuilder<Map<String, dynamic>>(
-        future: _loadUserData(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: Text('No user data found.'));
-          }
+      child: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : _errorMessage != null
+              ? _buildErrorState(theme, _errorMessage!)
+              : _buildHomeContent(theme),
+    );
+  }
 
-          final userData = snapshot.data!;
-          final name = userData['name'] ?? 'Friend';
-          final List habits = userData['habits'] ?? [];
-          if (!_dataLoaded) {
-            _habits = List<Map<String, dynamic>>.from(habits);
-            // Initialize completedCount if missing
-            for (var habit in _habits) {
-              if (!habit.containsKey('completedCount')) {
-                habit['completedCount'] = 0;
-              }
-            }
-            _completed = _habits.map<bool>((h) => h['completedToday'] == true).toList();
-            _dataLoaded = true;
-          }
+  Widget _buildErrorState(ThemeData theme, String message) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24.0),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.error_outline,
+              size: 64,
+              color: theme.colorScheme.error,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              style: theme.textTheme.bodyLarge,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _errorMessage = null;
+                  _isLoading = true;
+                  _dataLoaded = false;
+                });
+                _loadUserData();
+              },
+              child: Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-          int remaining = _completed.where((c) => !c).length;
+  Widget _buildHomeContent(ThemeData theme) {
+    final name = _userData?['name'] ?? 'Friend';
+    final List habits = _userData?['habits'] ?? [];
+    
+    if (!_dataLoaded) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-              child: Column(
-                children: [
-                  _buildGreetingHeader(theme, name),
-                  const SizedBox(height: 24),
-                  Text(
-                    remaining == 0
-                        ? "You're all done today! 🎉"
-                        : "Only $remaining left today!",
-                    style: TextStyle(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Expanded(
-                    child: ListView(
+    int remaining = _completed.where((c) => !c).length;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+        child: Column(
+          children: [
+            _buildGreetingHeader(theme, name),
+            const SizedBox(height: 24),
+            Text(
+              remaining == 0
+                  ? "You're all done today! 🎉"
+                  : "Only $remaining left today!",
+              style: TextStyle(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: _habits.isEmpty 
+                  ? _buildEmptyState(theme)
+                  : ListView(
                       physics: const BouncingScrollPhysics(),
                       children: [
                         ...List.generate(_habits.length, (index) {
@@ -152,12 +302,36 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                         const SizedBox(height: 80),
                       ],
                     ),
-                  ),
-                ],
-              ),
             ),
-          );
-        },
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(ThemeData theme) {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            Icons.check_circle_outline,
+            size: 64,
+            color: theme.colorScheme.primary,
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'No habits set yet!',
+            style: theme.textTheme.headlineSmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Complete onboarding to set up your habits.',
+            style: theme.textTheme.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }
@@ -198,35 +372,9 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             children: [
               Checkbox(
                 value: _completed[index],
-                onChanged: (val) async {
-                  setState(() {
-                    _completed[index] = val!;
-                    if (val == true && _habits[index]['completedToday'] != true) {
-                      _habits[index]['completedCount'] = (_habits[index]['completedCount'] ?? 0) + 1;
-                    } else if (val == false && _habits[index]['completedToday'] == true) {
-                      if ((_habits[index]['completedCount'] ?? 0) > 0) {
-                        _habits[index]['completedCount'] = (_habits[index]['completedCount'] ?? 1) - 1;
-                      }
-                    }
-                    _habits[index]['completedToday'] = val;
-                  });
-
-                  final user = FirebaseAuth.instance.currentUser;
-                  if (user != null) {
-                    await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-                      'habits': _habits,
-                      'lastCompletedDate': DateTime.now().toIso8601String(),
-                    });
-
-                    final checkinsRef = FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(user.uid)
-                        .collection('checkins');
-                    await checkinsRef.add({
-                      'habit': _habits[index]['title'],
-                      'completed': val,
-                      'timestamp': DateTime.now(),
-                    });
+                onChanged: (val) {
+                  if (val != null) {
+                    _updateHabitStatus(index, val);
                   }
                 },
               ),
