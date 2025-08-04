@@ -1,1 +1,45 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"qpc-habit-tracker-app-2188c","appId":"1:686208327723:android:81f91b8e49d2470d92ca6e","fileOutput":"android/app/google-services.json"}},"ios":{"default":{"projectId":"qpc-habit-tracker-app-2188c","appId":"1:686208327723:ios:468583df63aaf3a092ca6e","uploadDebugSymbols":false,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"qpc-habit-tracker-app-2188c","configurations":{"android":"1:686208327723:android:81f91b8e49d2470d92ca6e","ios":"1:686208327723:ios:468583df63aaf3a092ca6e","web":"1:686208327723:web:2353f75b3fc66dcb92ca6e"}}}}}}
+{
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "qpc-habit-tracker-app-2188c",
+          "appId": "1:686208327723:android:81f91b8e49d2470d92ca6e",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "ios": {
+        "default": {
+          "projectId": "qpc-habit-tracker-app-2188c",
+          "appId": "1:686208327723:ios:468583df63aaf3a092ca6e",
+          "uploadDebugSymbols": false,
+          "fileOutput": "ios/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "qpc-habit-tracker-app-2188c",
+          "configurations": {
+            "android": "1:686208327723:android:81f91b8e49d2470d92ca6e",
+            "ios": "1:686208327723:ios:468583df63aaf3a092ca6e",
+            "web": "1:686208327723:web:2353f75b3fc66dcb92ca6e"
+          }
+        }
+      }
+    }
+  }
+}
