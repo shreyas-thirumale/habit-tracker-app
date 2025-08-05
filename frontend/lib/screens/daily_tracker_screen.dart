@@ -200,9 +200,12 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         Navigator.pushReplacementNamed(context, '/tracker');
         break;
       case 3:
-        Navigator.pushReplacementNamed(context, '/settings');
+        Navigator.pushReplacementNamed(context, '/friends');
         break;
       case 4:
+        Navigator.pushReplacementNamed(context, '/settings');
+        break;
+      case 5:
         Navigator.pushReplacementNamed(context, '/chat');
         break;
     }
@@ -215,7 +218,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     return BaseScreen(
       showAppBar: false,
       bottomNav: BottomNavBar(
-        currentIndex: _selectedIndex,
+        currentIndex: 0,
         onTap: _onNavTap,
       ),
       child: _isLoading

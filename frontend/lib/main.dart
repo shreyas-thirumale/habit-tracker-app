@@ -19,6 +19,7 @@ import 'screens/personality_test_screen.dart';
 import 'screens/companion_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/progress_screen.dart';
+import 'screens/friends_screen.dart';
 
 
 
@@ -233,6 +234,11 @@ class MyApp extends StatelessWidget {
           case '/settings':
             return MaterialPageRoute(
               builder: (context) => const SettingsScreen(),
+              settings: settings,
+            );
+          case '/friends':
+            return MaterialPageRoute(
+              builder: (context) => const FriendsScreen(),
               settings: settings,
             );
           default:

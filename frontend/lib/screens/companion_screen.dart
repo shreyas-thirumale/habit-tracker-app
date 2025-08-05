@@ -19,9 +19,12 @@ class CompanionScreen extends StatelessWidget {
         Navigator.pushReplacementNamed(context, '/tracker');
         break;
       case 3:
-        Navigator.pushReplacementNamed(context, '/settings');
+        Navigator.pushReplacementNamed(context, '/friends');
         break;
       case 4:
+        Navigator.pushReplacementNamed(context, '/settings');
+        break;
+      case 5:
         Navigator.pushReplacementNamed(context, '/chat');
         break;
     }

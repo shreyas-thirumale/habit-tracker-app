@@ -52,7 +52,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _onNavTap(int index) {
-    if (index == 3) return; // Already on Profile
+    if (index == 4) return; // Already on Profile
     switch (index) {
       case 0:
         Navigator.pushReplacementNamed(context, '/home');
@@ -63,7 +63,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       case 2:
         Navigator.pushReplacementNamed(context, '/tracker');
         break;
-      case 4:
+      case 3:
+        Navigator.pushReplacementNamed(context, '/friends');
+        break;
+      case 5:
         Navigator.pushReplacementNamed(context, '/chat');
         break;
     }
@@ -77,7 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       title: 'Settings',
       onBack: () => _onBackToHome(context),
       bottomNav: BottomNavBar(
-        currentIndex: 3,
+        currentIndex: 4,
         onTap: _onNavTap,
       ),
       child: isLoading

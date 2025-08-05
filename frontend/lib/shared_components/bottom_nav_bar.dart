@@ -34,6 +34,10 @@ class BottomNavBar extends StatelessWidget {
           label: 'Tracker',
         ),
         BottomNavigationBarItem(
+          icon: Icon(Icons.people),
+          label: 'Friends',
+        ),
+        BottomNavigationBarItem(
           icon: Icon(Icons.person_outline),
           label: 'Profile',
         ),
