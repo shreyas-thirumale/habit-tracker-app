@@ -337,7 +337,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   }
 
   void _onNavTap(int index) {
-    if (index == 4) return; // Already on Agent
+    if (index == 5) return; // Already on Agent
     switch (index) {
       case 0:
         Navigator.pushReplacementNamed(context, '/home');
@@ -349,6 +349,9 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
         Navigator.pushReplacementNamed(context, '/tracker');
         break;
       case 3:
+        Navigator.pushReplacementNamed(context, '/friends');
+        break;
+      case 4:
         Navigator.pushReplacementNamed(context, '/settings');
         break;
     }
@@ -367,7 +370,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       title: "Chat with $_coachName",
       onBack: () => _onBackToHome(context),
       bottomNav: BottomNavBar(
-        currentIndex: 4,
+        currentIndex: 5,
         onTap: _onNavTap,
       ),
       child: Column(
