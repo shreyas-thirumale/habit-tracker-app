@@ -150,11 +150,13 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
                         if (selectedTimeline == 'Custom') {
                           try {
                             int number = int.parse(customInputValue ?? '');
-                            if (number < 1 && customSelectedUnit == 'Weeks') {
+                            if (number < 1) {
                               setState(() {
-                                errorText = "Minimum of 1 weeks";
+                                errorText = "Minimum of 1 week";
                               });
                               return;
+                            } else if (number > 100) {
+                              errorText = "Selected timeline is too long";
                             } else {
                               setState(() {
                                 selectedTimeline =
