@@ -2,18 +2,23 @@ import 'package:flutter/material.dart';
 import '../base.dart';
 import '../data/mock_data.dart';
 import 'habit_plan_preview_screen.dart';
+import 'package:flutter/services.dart';
 
 class TimelineSelectionScreen extends StatefulWidget {
   const TimelineSelectionScreen({super.key});
 
   @override
-  State<TimelineSelectionScreen> createState() => _TimelineSelectionScreenState();
+  State<TimelineSelectionScreen> createState() =>
+      _TimelineSelectionScreenState();
 }
 
 class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
   String? selectedTimeline;
   String selectedGoal = '';
   String selectedApproach = '';
+  String customSelectedUnit = 'Weeks';
+  String? customInputValue = '1';
+  String? errorText;
 
   @override
   void didChangeDependencies() {
@@ -52,11 +57,65 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
               spacing: 16,
               runSpacing: 16,
               alignment: WrapAlignment.center,
-              children: timelines.map((timeline) => _buildTimelineButton(timeline, theme)).toList(),
+              children: timelines
+                  .map((timeline) => _buildTimelineButton(timeline, theme))
+                  .toList(),
             ),
+            const SizedBox(height: 10),
+
+            if (selectedTimeline == 'Custom')
+              Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 200,
+                      child: TextField(
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        decoration: InputDecoration(
+                          labelText: "Number of $customSelectedUnit",
+                          border: OutlineInputBorder(),
+                          hintText: '1',
+                          errorText: errorText,
+                        ),
+                        onChanged: (value) {
+                          customInputValue = value;
+                        },
+                      ),
+                    ),
+
+                    SizedBox(width: 10),
+
+                    SizedBox(
+                      width: 120,
+                      child: DropdownButtonFormField<String>(
+                        value: customSelectedUnit,
+                        items: ['Weeks', 'Months'].map((String value) {
+                          return DropdownMenuItem<String>(
+                            value: value,
+                            child: Text(value),
+                          );
+                        }).toList(),
+                        onChanged: (String? newValue) {
+                          setState(() {
+                            customSelectedUnit = newValue!;
+                          });
+                        },
+                        decoration: InputDecoration(
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
             const SizedBox(height: 32),
             Image.asset(
-              'assets/timelineavatar.png', 
+              'assets/timelineavatar.png',
               height: 200,
               errorBuilder: (context, error, stackTrace) {
                 return Container(
@@ -85,8 +144,34 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
               width: double.infinity,
               child: ElevatedButton(
                 style: AppStyles.primaryButton,
-                onPressed: selectedTimeline != null && selectedTimeline!.isNotEmpty
+                onPressed:
+                    selectedTimeline != null && selectedTimeline!.isNotEmpty
                     ? () {
+                        if (selectedTimeline == 'Custom') {
+                          try {
+                            int number = int.parse(customInputValue ?? '');
+                            if (number < 1) {
+                              setState(() {
+                                errorText = "Minimum of 1 week";
+                              });
+                              return;
+                            } else if (number > 100) {
+                              errorText = "Selected timeline is too long";
+                            } else {
+                              setState(() {
+                                selectedTimeline =
+                                    '$number $customSelectedUnit';
+                                errorText = null;
+                              });
+                            }
+                          } catch (e) {
+                            setState(() {
+                              errorText = "Please enter a valid number";
+                            });
+                            return;
+                          }
+                        }
+
                         Navigator.pushNamed(
                           context,
                           '/habit_plan_preview',
@@ -98,10 +183,7 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
                         );
                       }
                     : null,
-                child: Text(
-                  'See My Plan',
-                  style: theme.textTheme.labelLarge,
-                ),
+                child: Text('See My Plan', style: theme.textTheme.labelLarge),
               ),
             ),
             const SizedBox(height: 24),
@@ -115,11 +197,13 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
     final bool selected = selectedTimeline == timeline;
     return ChoiceChip(
       label: Text(
-        timeline, 
+        timeline,
         style: TextStyle(
-          fontWeight: FontWeight.w600, 
-          color: selected ? Colors.white : theme.textTheme.bodyLarge?.color ?? Colors.black
-        )
+          fontWeight: FontWeight.w600,
+          color: selected
+              ? Colors.white
+              : theme.textTheme.bodyLarge?.color ?? Colors.black,
+        ),
       ),
       selected: selected,
       selectedColor: theme.colorScheme.primary,
@@ -133,4 +217,4 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
       labelStyle: const TextStyle(fontSize: 16),
     );
   }
-} 
+}

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../frontend/lib/base.dart';
+import 'package:frontend/base.dart';
 
 class SharedButton extends StatelessWidget {
   final String label;
@@ -30,4 +30,4 @@ class SharedButton extends StatelessWidget {
           );
     return expanded ? SizedBox(width: double.infinity, child: button) : button;
   }
-} 
+}

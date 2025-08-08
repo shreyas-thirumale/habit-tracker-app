@@ -34,13 +34,17 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
         selectedApproach = args['approach'] as String? ?? '';
         selectedTimeline = args['timeline'] as String? ?? '';
         habits = args['habits'] as List? ?? [];
+
+        print('timeline: $selectedTimeline !!!');
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (selectedGoal.isEmpty || selectedApproach.isEmpty || selectedTimeline.isEmpty) {
+    if (selectedGoal.isEmpty ||
+        selectedApproach.isEmpty ||
+        selectedTimeline.isEmpty) {
       return const Scaffold(
         body: Center(
           child: Text(
@@ -51,21 +55,29 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
         ),
       );
     }
-    
-    print('Plan Preview lookup: goal=$selectedGoal, approach=$selectedApproach');
-    
+
+    print(
+      'Plan Preview lookup: goal=$selectedGoal, approach=$selectedApproach',
+    );
+
     // Find the goal data
     final foundGoal = MockData.goals.where((g) => g['label'] == selectedGoal);
-    final goalData = foundGoal.isNotEmpty ? foundGoal.first : MockData.goals.isNotEmpty ? MockData.goals[0] : {'label': '', 'approaches': []};
-    
+    final goalData = foundGoal.isNotEmpty
+        ? foundGoal.first
+        : MockData.goals.isNotEmpty
+        ? MockData.goals[0]
+        : {'label': '', 'approaches': []};
+
     final approaches = goalData['approaches'] as List<Map<String, dynamic>>;
     print('Approaches found: ${approaches.length}');
-    
+
     if (approaches.isNotEmpty) {
       // Find the approach data
       Map<String, dynamic> approachData;
       try {
-        final foundApproach = approaches.where((a) => a['label'] == selectedApproach);
+        final foundApproach = approaches.where(
+          (a) => a['label'] == selectedApproach,
+        );
         if (foundApproach.isNotEmpty) {
           approachData = foundApproach.first;
         } else {
@@ -75,7 +87,7 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
         print('Error finding approach: $e');
         approachData = approaches[0];
       }
-      
+
       final List currentHabits = approachData['habits'] as List;
       print('Habits found: ${currentHabits.length}');
 
@@ -128,7 +140,7 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
                         ),
                       ),
                       Image.asset(
-                        'assets/habitplanavatar.png', 
+                        'assets/habitplanavatar.png',
                         height: 140,
                         errorBuilder: (context, error, stackTrace) {
                           return Container(
@@ -158,10 +170,7 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
                   onPressed: _saving ? null : _saveHabitsAndNavigate,
                   child: _saving
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
-                          'Confirm Plan',
-                          style: AppStyles.buttonText,
-                        ),
+                      : const Text('Confirm Plan', style: AppStyles.buttonText),
                 ),
               ),
               const SizedBox(height: 24),
@@ -196,13 +205,13 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
               children: [
                 Text(
                   '${habit['title']} - ${habit['frequency']}',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.edit),
-                  onPressed: () {},
-                ),
+                IconButton(icon: const Icon(Icons.edit), onPressed: () {}),
                 IconButton(
                   icon: const Icon(Icons.delete_outline),
                   onPressed: () {},
@@ -242,7 +251,9 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
   }
 
   Future<void> _saveHabitsAndNavigate() async {
-    setState(() { _saving = true; });
+    setState(() {
+      _saving = true;
+    });
     try {
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
@@ -262,12 +273,11 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
           'habits': habitsWithCompleted,
         }, SetOptions(merge: true));
       }
-      setState(() { _saving = false; });
+      setState(() {
+        _saving = false;
+      });
       // Go to personality test before coach selection
-      final coachType = await Navigator.pushNamed(
-        context,
-        '/personality_test',
-      );
+      final coachType = await Navigator.pushNamed(context, '/personality_test');
       if (coachType != null && coachType is String) {
         Navigator.pushNamed(
           context,
@@ -282,7 +292,9 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
         );
       }
     } catch (e) {
-      setState(() { _saving = false; });
+      setState(() {
+        _saving = false;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to save habits: ${e.toString()}'),
@@ -291,4 +303,4 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
       );
     }
   }
-} 
+}
