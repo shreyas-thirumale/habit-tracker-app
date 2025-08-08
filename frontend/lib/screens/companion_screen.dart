@@ -55,11 +55,7 @@ class CompanionScreen extends StatelessWidget {
                     color: Colors.grey[200],
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
-                    Icons.pets,
-                    size: 60,
-                    color: Colors.grey,
-                  ),
+                  child: const Icon(Icons.pets, size: 60, color: Colors.grey),
                 );
               },
             ),
@@ -67,7 +63,9 @@ class CompanionScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Text(
             'Level 2  b7 35 / 100 XP',
-            style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
           ),
           const SizedBox(height: 12),
           LinearProgressIndicator(
@@ -100,7 +98,10 @@ class CompanionScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(28),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
                 elevation: 0,
               ),
               child: const Text('Feed Treat'),
@@ -118,7 +119,10 @@ class CompanionScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(28),
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 16),
-                textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                textStyle: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
                 elevation: 0,
               ),
               child: const Text('Pet'),
@@ -127,7 +131,9 @@ class CompanionScreen extends StatelessWidget {
           const SizedBox(height: 24),
           Text(
             'Stay consistent to help your companion evolve!',
-            style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+            style: theme.textTheme.bodyLarge?.copyWith(
+              fontWeight: FontWeight.w500,
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 16),
@@ -135,11 +141,13 @@ class CompanionScreen extends StatelessWidget {
             onTap: () => _onBackToHome(context),
             child: Text(
               'Back to Home',
-              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
         ],
       ),
     );
   }
-} 
+}

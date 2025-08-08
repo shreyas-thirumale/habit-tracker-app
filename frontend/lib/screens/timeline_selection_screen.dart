@@ -156,7 +156,10 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
                               });
                               return;
                             } else if (number > 100) {
-                              errorText = "Selected timeline is too long";
+                              setState(() {
+                                errorText = "Selected timeline is too long";
+                              });
+                              return;
                             } else {
                               setState(() {
                                 selectedTimeline =

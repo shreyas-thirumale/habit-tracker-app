@@ -34,8 +34,6 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
         selectedApproach = args['approach'] as String? ?? '';
         selectedTimeline = args['timeline'] as String? ?? '';
         habits = args['habits'] as List? ?? [];
-
-        print('timeline: $selectedTimeline !!!');
       });
     }
   }
