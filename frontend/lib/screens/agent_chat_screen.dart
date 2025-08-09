@@ -22,6 +22,16 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   Map<String, dynamic>? _coachMessages;
   String _coachName = 'Coach';
   bool _loading = true;
+  bool _initialized = false;
+  int? _selectedCoachId;
+
+  // Available coaches for dropdown
+  final List<String> _availableCoaches = [
+    'David Goggins',
+    'Soft Coach',
+    'Carl Sagan',
+    'Faith Coach',
+  ];
 
   // Rule-based responses for each coach
   final Map<String, Map<String, String>> _coachRules = {
@@ -30,28 +40,29 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       'motivation': "Motivation is fleeting. Discipline is everything.",
       'fail': "Embrace failure. It's fuel for greatness.",
       'success': "Success is earned in the dark, when no one is watching.",
-      'pain': "Pain is temporary. Push through!"
+      'pain': "Pain is temporary. Push through!",
     },
     'Soft Coach': {
       'tired': "It's okay to rest. Listen to your body.",
       'motivation': "Let's find a gentle way to get started.",
       'fail': "Mistakes are part of learning. Be kind to yourself.",
       'success': "Celebrate every small win!",
-      'pain': "Take care of yourself. Rest if you need to."
+      'pain': "Take care of yourself. Rest if you need to.",
     },
     'Carl Sagan': {
       'tired': "Even stars need to rest before they shine again.",
-      'motivation': "Curiosity is the best motivator. What will you discover today?",
+      'motivation':
+          "Curiosity is the best motivator. What will you discover today?",
       'fail': "Every failure is a data point in the cosmos of your journey.",
       'success': "We are made of star stuff, destined for greatness.",
-      'pain': "Pain is a signal from the universe. Listen, learn, adapt."
+      'pain': "Pain is a signal from the universe. Listen, learn, adapt.",
     },
     'Faith Coach': {
       'tired': "Let grace give you strength when you are weary.",
       'motivation': "Have faith in your purpose. You are guided.",
       'fail': "Every setback is a setup for a comeback.",
       'success': "Give thanks for your progress, no matter how small.",
-      'pain': "Trust that you are being shaped for something greater."
+      'pain': "Trust that you are being shaped for something greater.",
     },
   };
 
@@ -64,7 +75,9 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _initializeChat();
+    if (!_initialized) {
+      _initializeChat();
+    }
   }
 
   Future<void> _sendMessage(String message) async {
@@ -97,9 +110,12 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       // Get user context from Firestore
       final user = FirebaseAuth.instance.currentUser;
       Map<String, dynamic>? userContext;
-      
+
       if (user != null) {
-        final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
         if (doc.exists) {
           userContext = doc.data();
         }
@@ -109,7 +125,9 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       final response = await AIAgentService.getAgentResponse(
         userMessage: message,
         coachType: _coachName,
-        conversationHistory: _messages.where((m) => m['isTyping'] != true).toList(),
+        conversationHistory: _messages
+            .where((m) => m['isTyping'] != true)
+            .toList(),
         userContext: userContext,
       );
 
@@ -124,18 +142,19 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       });
 
       _scrollToBottom();
-      
+
       // Save conversation to local storage
       _saveConversation();
     } catch (e) {
       print('Error getting AI response: $e');
-      
+
       // Remove typing indicator and show error
       setState(() {
         _messages.removeWhere((m) => m['isTyping'] == true);
         _messages.add({
           'role': 'assistant',
-          'content': 'Sorry, I\'m having trouble responding right now. Please try again.',
+          'content':
+              'Sorry, I\'m having trouble responding right now. Please try again.',
           'timestamp': DateTime.now().millisecondsSinceEpoch,
         });
       });
@@ -159,48 +178,94 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       final conversationData = jsonEncode(_messages);
-      await prefs.setString('agent_conversation_${_coachName}', conversationData);
+      await prefs.setString(
+        'agent_conversation_${_coachName.replaceAll(' ', '_')}',
+        conversationData,
+      );
     } catch (e) {
       print('Error saving conversation: $e');
+    }
+  }
+
+  Future<void> _saveSelectedCoach() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('selected_coach', _coachName);
+    } catch (e) {
+      print('Error saving selected coach: $e');
+    }
+  }
+
+  Future<String?> _loadSelectedCoach() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString('selected_coach');
+    } catch (e) {
+      print('Error loading selected coach: $e');
+      return null;
     }
   }
 
   Future<void> _loadConversation() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final conversationData = prefs.getString('agent_conversation_${_coachName}');
+      final conversationData = prefs.getString(
+        'agent_conversation_${_coachName.replaceAll(' ', '_')}',
+      );
       if (conversationData != null) {
         final List<dynamic> loadedMessages = jsonDecode(conversationData);
         setState(() {
           _messages.clear();
-          _messages.addAll(loadedMessages.map((m) => Map<String, dynamic>.from(m)));
+          _messages.addAll(
+            loadedMessages.map((m) => Map<String, dynamic>.from(m)),
+          );
+        });
+      } else {
+        // Clear messages if no conversation exists for this coach
+        setState(() {
+          _messages.clear();
         });
       }
     } catch (e) {
       print('Error loading conversation: $e');
+      // Clear messages on error
+      setState(() {
+        _messages.clear();
+      });
     }
   }
 
   Future<void> _initializeChat() async {
     final args = ModalRoute.of(context)?.settings.arguments as Map?;
     String? coachName;
-    bool usedArgument = false;
-    if (args != null && args['coach'] != null && args['coach']['name'] != null && args['coach']['name'] != 'Coach') {
+    // Prefer saved selection first
+    final savedCoach = await _loadSelectedCoach();
+    if (savedCoach != null && _availableCoaches.contains(savedCoach)) {
+      coachName = savedCoach;
+      print('Loaded saved coach: $coachName');
+    } else if (args != null &&
+        args['coach'] != null &&
+        args['coach']['name'] != null &&
+        args['coach']['name'] != 'Coach') {
       coachName = args['coach']['name'];
-      usedArgument = true;
       print('Coach from arguments: ' + coachName.toString());
-    }
-    if (!usedArgument) {
+    } else {
       final user = FirebaseAuth.instance.currentUser;
       print('Current user: ' + (user?.uid ?? 'null'));
       if (user != null) {
-        final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
         print('Firestore doc exists: ' + doc.exists.toString());
         print('Firestore user doc: ' + doc.data().toString());
-        final coachNameRaw = doc.data()?['coach'] ?? doc.data()?['coachType'] ?? 'Coach';
+        final coachNameRaw =
+            doc.data()?['coach'] ?? doc.data()?['coachType'] ?? 'Coach';
         print('coachNameRaw from Firestore: ' + coachNameRaw.toString());
         final match = _coachRules.keys.firstWhere(
-          (k) => k.toLowerCase().trim() == coachNameRaw.toString().toLowerCase().trim(),
+          (k) =>
+              k.toLowerCase().trim() ==
+              coachNameRaw.toString().toLowerCase().trim(),
           orElse: () => 'Coach',
         );
         coachName = match;
@@ -225,11 +290,14 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       });
     }
 
-    final String data = await rootBundle.loadString('assets/agent_messages.json');
+    final String data = await rootBundle.loadString(
+      'assets/agent_messages.json',
+    );
     final jsonResult = json.decode(data);
     _coachMessages = jsonResult['coaches'];
     setState(() {
       _loading = false;
+      _initialized = true;
     });
   }
 
@@ -248,16 +316,17 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     }
   }
 
-
-
   Future<void> _getAIResponse(String userText) async {
     try {
       // Get user context from Firestore
       final user = FirebaseAuth.instance.currentUser;
       Map<String, dynamic>? userContext;
-      
+
       if (user != null) {
-        final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        final doc = await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .get();
         if (doc.exists) {
           userContext = doc.data();
         }
@@ -267,7 +336,9 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       final response = await AIAgentService.getAgentResponse(
         userMessage: userText,
         coachType: _coachName,
-        conversationHistory: _messages.where((m) => m['isTyping'] != true).toList(),
+        conversationHistory: _messages
+            .where((m) => m['isTyping'] != true)
+            .toList(),
         userContext: userContext,
       );
 
@@ -282,15 +353,15 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       });
 
       _scrollToBottom();
-      
+
       // Save conversation to local storage
       _saveConversation();
     } catch (e) {
       print('Error getting AI response: $e');
-      
+
       // Fallback to rule-based response
       final fallbackResponse = _getFallbackResponse(userText);
-      
+
       // Remove typing indicator and add fallback response
       setState(() {
         _messages.removeWhere((m) => m['isTyping'] == true);
@@ -309,28 +380,29 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     final normalizedCoachName = _coachName.trim();
     final rules = _coachRules[normalizedCoachName] ?? {};
     final lower = userText.toLowerCase();
-    
+
     for (final keyword in rules.keys) {
       if (lower.contains(keyword)) {
         response = rules[keyword];
         break;
       }
     }
-    
+
     if (response == null && _coachMessages != null) {
-      final coachSet = _coachMessages![normalizedCoachName] ?? _coachMessages!['Coach'];
-      final List<dynamic> responses = (coachSet != null && coachSet['messages'] != null)
+      final coachSet =
+          _coachMessages![normalizedCoachName] ?? _coachMessages!['Coach'];
+      final List<dynamic> responses =
+          (coachSet != null && coachSet['messages'] != null)
           ? coachSet['messages']
           : [];
       if (responses.isNotEmpty) {
         response = (responses..shuffle()).first;
       }
     }
-    
-    return response ?? "I'm not sure how to respond to that, but I'm here to help!";
+
+    return response ??
+        "I'm not sure how to respond to that, but I'm here to help!";
   }
-
-
 
   void _onBackToHome(BuildContext context) {
     Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
@@ -358,20 +430,81 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   Widget build(BuildContext context) {
     // Show loading indicator while fetching coach/persona
     if (_loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     return BaseScreen(
       showAppBar: true,
-      title: "Chat with $_coachName",
+      title: "Chatting with $_coachName",
       onBack: () => _onBackToHome(context),
-      bottomNav: BottomNavBar(
-        currentIndex: 4,
-        onTap: _onNavTap,
-      ),
+      bottomNav: BottomNavBar(currentIndex: 4, onTap: _onNavTap),
       child: Column(
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.all(12),
+              width: 250, // set your desired total width here
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
+              ),
+              child: Row(
+                children: [
+                  const Text(
+                    'Switch Coach:',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    // takes remaining space inside container
+                    child: DropdownButton<String>(
+                      value: _coachName,
+                      isExpanded: true,
+                      underline: Container(
+                        height: 2,
+                        color: const Color(0xFF9B8AFB),
+                      ),
+                      items: _availableCoaches.map((String value) {
+                        return DropdownMenuItem<String>(
+                          value: value,
+                          child: Text(
+                            value,
+                            style: const TextStyle(fontSize: 14),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (String? value) async {
+                        if (value != null && value != _coachName) {
+                          await _saveConversation();
+                          setState(() {
+                            _coachName = value;
+                          });
+                          await _saveSelectedCoach();
+                          await _loadConversation();
+                          if (_messages.isEmpty) {
+                            final welcomeMessage = _getWelcomeMessage(
+                              _coachName,
+                            );
+                            setState(() {
+                              _messages.add({
+                                'role': 'assistant',
+                                'content': welcomeMessage,
+                                'timestamp':
+                                    DateTime.now().millisecondsSinceEpoch,
+                              });
+                            });
+                          }
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
           Expanded(
             child: ListView.builder(
               controller: _scrollController,
@@ -381,36 +514,42 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
                 final msg = _messages[index];
                 final isUser = msg['role'] == 'user';
                 final isTyping = msg['isTyping'] == true;
-                
+
                 return Align(
-                  alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                  alignment: isUser
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
                   child: Container(
                     margin: const EdgeInsets.symmetric(vertical: 4),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isUser ? const Color(0xFF9B8AFB) : const Color(0xFFF5F5F5),
+                      color: isUser
+                          ? const Color(0xFF9B8AFB)
+                          : const Color(0xFFF5F5F5),
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: isTyping 
-                      ? const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                    child: isTyping
+                        ? const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Text('Typing...'),
+                            ],
+                          )
+                        : Text(
+                            msg['content'] ?? msg['text'] ?? '',
+                            style: TextStyle(
+                              color: isUser ? Colors.white : Colors.black87,
+                              fontSize: 16,
                             ),
-                            SizedBox(width: 8),
-                            Text('Typing...'),
-                          ],
-                        )
-                      : Text(
-                          msg['content'] ?? msg['text'] ?? '',
-                          style: TextStyle(
-                            color: isUser ? Colors.white : Colors.black87,
-                            fontSize: 16,
                           ),
-                        ),
                   ),
                 );
               },
