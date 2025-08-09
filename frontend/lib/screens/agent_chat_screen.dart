@@ -444,7 +444,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 16),
               padding: const EdgeInsets.all(12),
-              width: 250, // set your desired total width here
+              width: 275, // set your desired total width here
               decoration: BoxDecoration(
                 color: Colors.white,
                 border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
