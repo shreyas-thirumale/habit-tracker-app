@@ -235,7 +235,8 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   Future<void> _initializeChat() async {
     final args = ModalRoute.of(context)?.settings.arguments as Map?;
     String? coachName;
-    // Prefer saved selection first
+    bool usedArgument = false;
+
     final savedCoach = await _loadSelectedCoach();
     if (savedCoach != null && _availableCoaches.containsKey(savedCoach)) {
       coachName = savedCoach;
