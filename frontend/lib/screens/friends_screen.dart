@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../base.dart';
 import '../shared_components/bottom_nav_bar.dart';
 import '../services/friends_service.dart';
+import '../services/navigation_service.dart';
+import '../routes/routes.dart';
 
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});
@@ -37,19 +39,19 @@ class _FriendsScreenState extends State<FriendsScreen>
     if (index == 3) return; // Already on Friends
     switch (index) {
       case 0:
-        Navigator.pushReplacementNamed(context, '/home');
+        Nav.replace(context, Routes.home);
         break;
       case 1:
-        Navigator.pushReplacementNamed(context, '/companion');
+        Nav.replace(context, Routes.companion);
         break;
       case 2:
-        Navigator.pushReplacementNamed(context, '/tracker');
+        Nav.replace(context, Routes.tracker);
         break;
       case 4:
-        Navigator.pushReplacementNamed(context, '/settings');
+        Nav.replace(context, Routes.settings);
         break;
       case 5:
-        Navigator.pushReplacementNamed(context, '/chat');
+        Nav.replace(context, Routes.chat);
         break;
     }
   }

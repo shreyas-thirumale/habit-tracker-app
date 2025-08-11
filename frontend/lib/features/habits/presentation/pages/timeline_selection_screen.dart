@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../base.dart';
-import '../data/mock_data.dart';
-import 'habit_plan_preview_screen.dart';
+import 'package:frontend/base.dart';
+import 'package:frontend/data/mock_data.dart';
+
 import 'package:flutter/services.dart';
 
 class TimelineSelectionScreen extends StatefulWidget {

@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../base.dart';
-import '../shared_components/bottom_nav_bar.dart';
-import 'companion_screen.dart';
-import 'progress_screen.dart';
-import 'settings_screen.dart';
-import 'agent_chat_screen.dart';
+import 'package:frontend/base.dart';
+import 'package:frontend/shared_components/bottom_nav_bar.dart';
+import 'package:frontend/services/auth_service.dart';
+import 'package:frontend/services/navigation_service.dart';
+import 'package:frontend/routes/routes.dart';
+import 'package:frontend/services/logger.dart';
+
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -32,7 +32,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
   Future<void> _loadUserData() async {
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = AuthService.user;
       if (user == null) {
         setState(() {
           _errorMessage = 'User not authenticated. Please log in again.';
@@ -41,9 +41,9 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         return;
       }
 
-      print('Current user: ${user.uid}');
+              Log.i('Current user: ${user.uid}');
       
-      final docRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
+      final docRef = AuthService.userDoc;
       final doc = await docRef.get();
       
       if (!doc.exists) {
@@ -54,11 +54,11 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         return;
       }
 
-      final data = doc.data()!;
-      print('Firestore doc exists: ${doc.exists}');
-      print('Firestore user doc: $data');
+      final data = doc.data() as Map<String, dynamic>? ?? {};
+      Log.i('Firestore doc exists: ${doc.exists}');
+      Log.i('Firestore user doc: $data');
 
-      final String? lastCompleted = data['lastCompletedDate'];
+      final String? lastCompleted = data['lastCompletedDate'] as String?;
       final today = DateTime.now();
       final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
 
@@ -73,7 +73,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
               today.month != lastDate.month ||
               today.day != lastDate.day;
         } catch (e) {
-          print('Error parsing lastCompletedDate: $e');
+          Log.e('Error parsing lastCompletedDate', e);
           needsReset = true;
         }
       }
@@ -91,7 +91,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             'lastCompletedDate': today.toIso8601String(),
           });
         } catch (e) {
-          print('Error updating Firestore: $e');
+          Log.e('Error updating Firestore', e);
           // Continue with local data even if update fails
         }
       }
@@ -112,11 +112,11 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           ...data,
           'habits': habits,
           'lastCompletedDate': today.toIso8601String(),
-        };
+        } as Map<String, dynamic>;
         _isLoading = false;
       });
     } catch (e) {
-      print('Error loading user data: $e');
+      Log.e('Error loading user data', e);
       setState(() {
         _errorMessage = 'Failed to load data. Please check your connection and try again.';
         _isLoading = false;
@@ -138,19 +138,17 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         _habits[index]['completedToday'] = value;
       });
 
-      final user = FirebaseAuth.instance.currentUser;
+      final user = AuthService.user;
       if (user != null) {
         try {
-          await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+          await AuthService.userDoc.update({
             'habits': _habits,
             'lastCompletedDate': DateTime.now().toIso8601String(),
           });
 
           // Try to add checkin record
           try {
-            final checkinsRef = FirebaseFirestore.instance
-                .collection('users')
-                .doc(user.uid)
+            final checkinsRef = AuthService.userDoc
                 .collection('checkins');
             await checkinsRef.add({
               'habit': _habits[index]['title'],
@@ -158,11 +156,11 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
               'timestamp': DateTime.now(),
             });
           } catch (e) {
-            print('Error adding checkin record: $e');
+            Log.e('Error adding checkin record', e);
             // Continue even if checkin fails
           }
         } catch (e) {
-          print('Error updating Firestore: $e');
+          Log.e('Error updating Firestore', e);
           // Show a snackbar to inform user but don't block the UI
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
@@ -175,7 +173,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         }
       }
     } catch (e) {
-      print('Error updating habit status: $e');
+      Log.e('Error updating habit status', e);
       // Revert the change if there was an error
       setState(() {
         _completed[index] = !value;
@@ -191,22 +189,22 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     });
     switch (index) {
       case 0:
-        Navigator.pushReplacementNamed(context, '/home');
+        Nav.replace(context, Routes.home);
         break;
       case 1:
-        Navigator.pushReplacementNamed(context, '/companion');
+        Nav.replace(context, Routes.companion);
         break;
       case 2:
-        Navigator.pushReplacementNamed(context, '/tracker');
+        Nav.replace(context, Routes.tracker);
         break;
       case 3:
-        Navigator.pushReplacementNamed(context, '/friends');
+        Nav.replace(context, Routes.friends);
         break;
       case 4:
-        Navigator.pushReplacementNamed(context, '/settings');
+        Nav.replace(context, Routes.settings);
         break;
       case 5:
-        Navigator.pushReplacementNamed(context, '/chat');
+        Nav.replace(context, Routes.chat);
         break;
     }
   }

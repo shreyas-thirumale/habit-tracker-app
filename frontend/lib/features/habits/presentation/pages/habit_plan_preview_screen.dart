@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import '../base.dart';
-import '../data/mock_data.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:frontend/base.dart';
+import 'package:frontend/data/mock_data.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:frontend/services/auth_service.dart';
+import 'package:frontend/services/logger.dart';
 
 class HabitPlanPreviewScreen extends StatefulWidget {
   const HabitPlanPreviewScreen({super.key});
@@ -54,7 +55,7 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
       );
     }
 
-    print(
+    Log.i(
       'Plan Preview lookup: goal=$selectedGoal, approach=$selectedApproach',
     );
 
@@ -67,7 +68,7 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
         : {'label': '', 'approaches': []};
 
     final approaches = goalData['approaches'] as List<Map<String, dynamic>>;
-    print('Approaches found: ${approaches.length}');
+    Log.i('Approaches found: ${approaches.length}');
 
     if (approaches.isNotEmpty) {
       // Find the approach data
@@ -82,12 +83,12 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
           approachData = approaches[0];
         }
       } catch (e) {
-        print('Error finding approach: $e');
+        Log.e('Error finding approach', e);
         approachData = approaches[0];
       }
 
       final List currentHabits = approachData['habits'] as List;
-      print('Habits found: ${currentHabits.length}');
+      Log.i('Habits found: ${currentHabits.length}');
 
       // Ensure habits to be saved are not empty if previewing habits
       if (habits.isEmpty && currentHabits.isNotEmpty) {
@@ -113,9 +114,12 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              ...currentHabits.map((habit) => _buildHabitCard(habit)).toList(),
+              ...habits.map((habit) => _buildHabitCard(habit)).toList(),
               const SizedBox(height: 12),
-              _buildAddHabitRow(),
+              GestureDetector(
+                onTap: _addAnotherHabit,
+                child: _buildAddHabitRow(),
+              ),
               const SizedBox(height: 32),
               Center(
                 child: SizedBox(
@@ -177,7 +181,7 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
         ),
       );
     } else {
-      print('No approaches found for goal: $selectedGoal');
+      Log.w('No approaches found for goal: $selectedGoal');
       return const Scaffold(
         body: Center(
           child: Text(
@@ -209,10 +213,13 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
                   ),
                 ),
                 const Spacer(),
-                IconButton(icon: const Icon(Icons.edit), onPressed: () {}),
+                IconButton(
+                  icon: const Icon(Icons.edit), 
+                  onPressed: () => _editHabit(habit),
+                ),
                 IconButton(
                   icon: const Icon(Icons.delete_outline),
-                  onPressed: () {},
+                  onPressed: () => _deleteHabit(habit),
                 ),
               ],
             ),
@@ -232,19 +239,156 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
   }
 
   Widget _buildAddHabitRow() {
-    return Row(
-      children: const [
-        Icon(Icons.add, color: Colors.deepPurpleAccent),
-        SizedBox(width: 8),
-        Text(
-          'Add another habit',
-          style: TextStyle(
-            color: Colors.deepPurpleAccent,
-            fontWeight: FontWeight.w600,
-            fontSize: 16,
+    return Container(
+      padding: const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.deepPurpleAccent, width: 2, style: BorderStyle.solid),
+        borderRadius: BorderRadius.circular(12),
+        color: Colors.deepPurpleAccent.withOpacity(0.05),
+      ),
+      child: Row(
+        children: const [
+          Icon(Icons.add, color: Colors.deepPurpleAccent),
+          SizedBox(width: 8),
+          Text(
+            'Add another habit',
+            style: TextStyle(
+              color: Colors.deepPurpleAccent,
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
+    );
+  }
+
+  void _editHabit(Map habit) {
+    // Show a dialog to edit the habit
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        final titleController = TextEditingController(text: habit['title'] ?? '');
+        final frequencyController = TextEditingController(text: habit['frequency'] ?? '');
+        
+        return AlertDialog(
+          title: const Text('Edit Habit'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                decoration: const InputDecoration(labelText: 'Habit Title'),
+                controller: titleController,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                decoration: const InputDecoration(labelText: 'Frequency'),
+                controller: frequencyController,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                // Update the habit in the list
+                setState(() {
+                  habit['title'] = titleController.text.trim();
+                  habit['frequency'] = frequencyController.text.trim();
+                });
+                Navigator.of(context).pop();
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _deleteHabit(Map habit) {
+    // Show confirmation dialog
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Delete Habit'),
+          content: Text('Are you sure you want to delete "${habit['title']}"?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                setState(() {
+                  habits.removeWhere((h) => h == habit);
+                });
+                Navigator.of(context).pop();
+              },
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _addAnotherHabit() {
+    // Show a dialog to add a new habit
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        final titleController = TextEditingController();
+        final frequencyController = TextEditingController();
+        
+        return AlertDialog(
+          title: const Text('Add New Habit'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                decoration: const InputDecoration(labelText: 'Habit Title'),
+                controller: titleController,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                decoration: const InputDecoration(labelText: 'Frequency'),
+                controller: frequencyController,
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                final newHabitTitle = titleController.text.trim();
+                final newHabitFrequency = frequencyController.text.trim();
+                
+                if (newHabitTitle.isNotEmpty && newHabitFrequency.isNotEmpty) {
+                  setState(() {
+                    habits.add({
+                      'title': newHabitTitle,
+                      'frequency': newHabitFrequency,
+                      'days': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                      'completedToday': false,
+                      'completedCount': 0,
+                    });
+                  });
+                  Navigator.of(context).pop();
+                }
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -253,11 +397,9 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
       _saving = true;
     });
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = AuthService.user;
       if (user != null) {
-        final userDoc = FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid);
+                  final userDoc = AuthService.userDoc;
         // Ensure each habit is initialized with completedToday: false
         final List<Map<String, dynamic>> habitsWithCompleted = habits.map((h) {
           final habit = Map<String, dynamic>.from(h);

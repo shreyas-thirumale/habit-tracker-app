@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/mock_data.dart';
 import '../base.dart';
 import 'goal_screen.dart';
-import 'timeline_selection_screen.dart';
+import 'package:frontend/features/habits/habits.dart';
 
 class AgentPromptScreen extends StatefulWidget {
   const AgentPromptScreen({super.key});

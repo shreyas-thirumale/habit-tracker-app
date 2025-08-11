@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../base.dart';
 import '../shared_components/bottom_nav_bar.dart';
+import '../services/navigation_service.dart';
+import '../routes/routes.dart';
 
 class CompanionScreen extends StatelessWidget {
   const CompanionScreen({super.key});
@@ -13,19 +15,19 @@ class CompanionScreen extends StatelessWidget {
     if (index == 1) return; // Already on Companion
     switch (index) {
       case 0:
-        Navigator.pushReplacementNamed(context, '/home');
+        Nav.replace(context, Routes.home);
         break;
       case 2:
-        Navigator.pushReplacementNamed(context, '/tracker');
+        Nav.replace(context, Routes.tracker);
         break;
       case 3:
-        Navigator.pushReplacementNamed(context, '/friends');
+        Nav.replace(context, Routes.friends);
         break;
       case 4:
-        Navigator.pushReplacementNamed(context, '/settings');
+        Nav.replace(context, Routes.settings);
         break;
       case 5:
-        Navigator.pushReplacementNamed(context, '/chat');
+        Nav.replace(context, Routes.chat);
         break;
     }
   }
