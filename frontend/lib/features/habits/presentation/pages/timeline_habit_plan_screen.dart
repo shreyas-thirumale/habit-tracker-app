@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../base.dart';
+import 'package:frontend/base.dart';
 
 class TimelineHabitPlanScreen extends StatefulWidget {
   const TimelineHabitPlanScreen({super.key});

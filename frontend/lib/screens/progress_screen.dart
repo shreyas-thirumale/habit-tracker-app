@@ -3,6 +3,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../base.dart';
 import '../shared_components/bottom_nav_bar.dart';
+import '../services/auth_service.dart';
+import '../services/navigation_service.dart';
+import '../routes/routes.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
@@ -36,7 +39,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   Future<void> _fetchStreak() async {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = AuthService.user;
     if (user == null) {
       setState(() {
         _loading = false;
@@ -46,11 +49,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
     }
     try {
       // Fetch user profile to get account creation date
-      final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-      final createdAt = userDoc.data()?['createdAt'];
-      final checkinsSnap = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
+      final userDoc = await AuthService.userDoc.get();
+      final createdAt = (userDoc.data() as Map<String, dynamic>?)?['createdAt'] as Timestamp?;
+              final checkinsSnap = await AuthService.userDoc
         .collection('checkins')
         .orderBy('timestamp', descending: false)
         .get();
@@ -58,7 +59,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
       Set<String> days = {};
       DateTime? firstCheckinDate;
       for (var doc in checkinsSnap.docs) {
-        final ts = doc['timestamp'];
+        final ts = doc['timestamp'] as Timestamp?;
         if (ts == null) continue;
         final dt = ts.toDate();
         days.add("${dt.year}-${dt.month}-${dt.day}");
@@ -189,26 +190,26 @@ class _ProgressScreenState extends State<ProgressScreen> {
   }
 
   void _onBackToHome(BuildContext context) {
-    Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+    Nav.clearAndGo(context, Routes.home);
   }
 
   void _onNavTap(int index) {
     if (index == 2) return; // Already on Tracker
     switch (index) {
       case 0:
-        Navigator.pushReplacementNamed(context, '/home');
+        Nav.replace(context, Routes.home);
         break;
       case 1:
-        Navigator.pushReplacementNamed(context, '/companion');
+        Nav.replace(context, Routes.companion);
         break;
       case 3:
-        Navigator.pushReplacementNamed(context, '/friends');
+        Nav.replace(context, Routes.friends);
         break;
       case 4:
-        Navigator.pushReplacementNamed(context, '/settings');
+        Nav.replace(context, Routes.settings);
         break;
       case 5:
-        Navigator.pushReplacementNamed(context, '/chat');
+        Nav.replace(context, Routes.chat);
         break;
     }
   }
