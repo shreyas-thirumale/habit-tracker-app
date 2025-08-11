@@ -26,12 +26,12 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   int? _selectedCoachId;
 
   // Available coaches for dropdown
-  final List<String> _availableCoaches = [
-    'David Goggins',
-    'Soft Coach',
-    'Carl Sagan',
-    'Faith Coach',
-  ];
+  final Map<String, String> _availableCoaches = {
+    'David Goggins': '💪',
+    'Soft Coach': "❤️",
+    'Carl Sagan': "🧠",
+    'Faith Coach': "🙏",
+  };
 
   // Rule-based responses for each coach
   final Map<String, Map<String, String>> _coachRules = {
@@ -240,7 +240,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     String? coachName;
     // Prefer saved selection first
     final savedCoach = await _loadSelectedCoach();
-    if (savedCoach != null && _availableCoaches.contains(savedCoach)) {
+    if (savedCoach != null && _availableCoaches.containsKey(savedCoach)) {
       coachName = savedCoach;
       print('Loaded saved coach: $coachName');
     } else if (args != null &&
@@ -434,7 +434,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     }
     return BaseScreen(
       showAppBar: true,
-      title: "Chatting with $_coachName",
+      title: "Coach's Corner",
       onBack: () => _onBackToHome(context),
       bottomNav: BottomNavBar(currentIndex: 4, onTap: _onNavTap),
       child: Column(
@@ -444,32 +444,20 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 16),
               padding: const EdgeInsets.all(12),
-              width: 275, // set your desired total width here
-              decoration: BoxDecoration(
-                color: Colors.white,
-                border: Border(bottom: BorderSide(color: Colors.grey.shade300)),
-              ),
+              width: 275,
               child: Row(
                 children: [
-                  const Text(
-                    'Switch Coach:',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                  ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 1),
                   Expanded(
-                    // takes remaining space inside container
                     child: DropdownButton<String>(
+                      focusColor: Colors.transparent,
                       value: _coachName,
                       isExpanded: true,
-                      underline: Container(
-                        height: 2,
-                        color: const Color(0xFF9B8AFB),
-                      ),
-                      items: _availableCoaches.map((String value) {
+                      items: _availableCoaches.keys.map((String value) {
                         return DropdownMenuItem<String>(
                           value: value,
                           child: Text(
-                            value,
+                            value + ' ' + _availableCoaches[value]!,
                             style: const TextStyle(fontSize: 14),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -525,7 +513,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
                     decoration: BoxDecoration(
                       color: isUser
                           ? const Color(0xFF9B8AFB)
-                          : const Color(0xFFF5F5F5),
+                          : const Color.fromARGB(255, 237, 237, 237),
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: isTyping
@@ -546,7 +534,9 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
                         : Text(
                             msg['content'] ?? msg['text'] ?? '',
                             style: TextStyle(
-                              color: isUser ? Colors.white : Colors.black87,
+                              color: isUser
+                                  ? const Color.fromARGB(255, 255, 255, 255)
+                                  : Colors.black87,
                               fontSize: 16,
                             ),
                           ),
@@ -562,9 +552,21 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
                 Expanded(
                   child: TextField(
                     controller: _controller,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       hintText: 'Type your message...',
-                      border: OutlineInputBorder(),
+                      border: OutlineInputBorder(
+                        borderSide: BorderSide(
+                          color: const Color.fromARGB(31, 0, 0, 0),
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderSide: BorderSide(
+                          color: const Color.fromARGB(31, 0, 0, 0),
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: const Color(0xFF9B8AFB)),
+                      ),
                     ),
                     onSubmitted: _sendMessage,
                   ),
