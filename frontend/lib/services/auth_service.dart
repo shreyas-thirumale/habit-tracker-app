@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'logger.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -17,12 +18,26 @@ class AuthService {
   // Stream to listen to authentication state changes
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
+  // Get current user (null-safe)
+  static User? get user => FirebaseAuth.instance.currentUser;
+  
+  // Get current user ID (null-safe)
+  static String? get uid => FirebaseAuth.instance.currentUser?.uid;
+  
+  // Get current user document reference
+  static DocumentReference get userDoc => 
+    FirebaseFirestore.instance.collection('users').doc(uid);
+  
+  // Get users collection reference
+  static CollectionReference get usersCol => 
+    FirebaseFirestore.instance.collection('users');
+
   // Sign in with email and password
   Future<UserCredential?> signInWithEmailAndPassword(String email, String password) async {
     try {
       return await _auth.signInWithEmailAndPassword(email: email, password: password);
     } catch (e) {
-      print('Sign in error: $e');
+      Log.e('Sign in error', e);
       return null;
     }
   }
@@ -32,7 +47,7 @@ class AuthService {
     try {
       return await _auth.createUserWithEmailAndPassword(email: email, password: password);
     } catch (e) {
-      print('Registration error: $e');
+      Log.e('Registration error', e);
       return null;
     }
   }
@@ -40,16 +55,16 @@ class AuthService {
   // Sign in with Google
   Future<UserCredential?> signInWithGoogle() async {
     try {
-      print('Starting Google Sign-In process...');
+      Log.i('Starting Google Sign-In process...');
       
       // For web, try to sign in silently first to avoid popup issues
       GoogleSignInAccount? googleUser;
       if (kIsWeb) {
         try {
           googleUser = await _googleSignIn.signInSilently();
-          print('Silent sign-in successful: ${googleUser?.email}');
+          Log.i('Silent sign-in successful: ${googleUser?.email}');
         } catch (e) {
-          print('Silent sign-in failed, trying interactive: $e');
+          Log.w('Silent sign-in failed, trying interactive: $e');
         }
       }
       
@@ -59,16 +74,16 @@ class AuthService {
       }
       
       if (googleUser == null) {
-        print('User cancelled Google Sign-In');
+        Log.i('User cancelled Google Sign-In');
         return null; // User cancelled the sign-in
       }
 
-      print('Google user obtained: ${googleUser.email}');
+      Log.i('Google user obtained: ${googleUser.email}');
 
       // Obtain the auth details from the request
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
       
-      print('Google auth tokens obtained');
+      Log.i('Google auth tokens obtained');
 
       // Create a new credential
       final credential = GoogleAuthProvider.credential(
@@ -76,12 +91,12 @@ class AuthService {
         idToken: googleAuth.idToken,
       );
 
-      print('Firebase credential created, signing in...');
+      Log.i('Firebase credential created, signing in...');
 
       // Sign in to Firebase with the credential
       final UserCredential userCredential = await _auth.signInWithCredential(credential);
       
-      print('Firebase sign-in successful: ${userCredential.user?.email}');
+      Log.i('Firebase sign-in successful: ${userCredential.user?.email}');
       
       // Store user data in Firestore
       if (userCredential.user != null) {
@@ -90,13 +105,12 @@ class AuthService {
 
       return userCredential;
     } catch (e) {
-      print('Google sign in error: $e');
-      print('Error details: ${e.toString()}');
+      Log.e('Google sign in error', e);
       
       // Provide more specific error handling
       if (e.toString().contains('People API')) {
-        print('People API not enabled. Please enable it in Google Cloud Console.');
-        print('Visit: https://console.developers.google.com/apis/api/people.googleapis.com/overview?project=686208327723');
+        Log.w('People API not enabled. Please enable it in Google Cloud Console.');
+        Log.w('Visit: https://console.developers.google.com/apis/api/people.googleapis.com/overview?project=686208327723');
       }
       
       return null;
@@ -106,8 +120,8 @@ class AuthService {
   // Store user data in Firestore
   Future<void> _storeUserData(User user) async {
     try {
-      print('Storing user data for: ${user.email}');
-      final userDoc = FirebaseFirestore.instance.collection('users').doc(user.uid);
+      Log.i('Storing user data for: ${user.email}');
+      final userDoc = AuthService.userDoc;
       
       // Check if user document already exists
       final docSnapshot = await userDoc.get();
@@ -123,7 +137,7 @@ class AuthService {
           'createdAt': FieldValue.serverTimestamp(),
           'lastLogin': FieldValue.serverTimestamp(),
         });
-        print('New user document created');
+        Log.i('New user document created');
       } else {
         // Update last login time
         await userDoc.update({
@@ -131,10 +145,10 @@ class AuthService {
           'displayName': user.displayName,
           'photoURL': user.photoURL,
         });
-        print('Existing user document updated');
+        Log.i('Existing user document updated');
       }
     } catch (e) {
-      print('Error storing user data: $e');
+      Log.e('Error storing user data', e);
     }
   }
 
@@ -145,8 +159,9 @@ class AuthService {
         _auth.signOut(),
         _googleSignIn.signOut(),
       ]);
+      Log.i('User signed out successfully');
     } catch (e) {
-      print('Sign out error: $e');
+      Log.e('Sign out error', e);
     }
   }
 } 

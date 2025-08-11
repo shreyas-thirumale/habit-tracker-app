@@ -7,6 +7,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../base.dart';
 import '../shared_components/bottom_nav_bar.dart';
 import '../data/ai_suggestion_service.dart';
+import '../services/auth_service.dart';
+import '../services/navigation_service.dart';
+import '../routes/routes.dart';
+import '../services/logger.dart';
 
 class AgentChatScreen extends StatefulWidget {
   const AgentChatScreen({super.key});
@@ -108,16 +112,13 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
 
     try {
       // Get user context from Firestore
-      final user = FirebaseAuth.instance.currentUser;
+      final user = AuthService.user;
       Map<String, dynamic>? userContext;
 
       if (user != null) {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
+        final doc = await AuthService.userDoc.get();
         if (doc.exists) {
-          userContext = doc.data();
+          userContext = doc.data() as Map<String, dynamic>?;
         }
       }
 
@@ -146,8 +147,8 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       // Save conversation to local storage
       _saveConversation();
     } catch (e) {
-      print('Error getting AI response: $e');
-
+      Log.e('Error getting AI response', e);
+      
       // Remove typing indicator and show error
       setState(() {
         _messages.removeWhere((m) => m['isTyping'] == true);
@@ -183,7 +184,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
         conversationData,
       );
     } catch (e) {
-      print('Error saving conversation: $e');
+      Log.e('Error saving conversation', e);
     }
   }
 
@@ -227,11 +228,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
         });
       }
     } catch (e) {
-      print('Error loading conversation: $e');
-      // Clear messages on error
-      setState(() {
-        _messages.clear();
-      });
+      Log.e('Error loading conversation', e);
     }
   }
 
@@ -248,20 +245,18 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
         args['coach']['name'] != null &&
         args['coach']['name'] != 'Coach') {
       coachName = args['coach']['name'];
-      print('Coach from arguments: ' + coachName.toString());
-    } else {
-      final user = FirebaseAuth.instance.currentUser;
-      print('Current user: ' + (user?.uid ?? 'null'));
+      usedArgument = true;
+      Log.i('Coach from arguments: $coachName');
+    }
+    if (!usedArgument) {
+      final user = AuthService.user;
+      Log.i('Current user: ${user?.uid ?? 'null'}');
       if (user != null) {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
-        print('Firestore doc exists: ' + doc.exists.toString());
-        print('Firestore user doc: ' + doc.data().toString());
-        final coachNameRaw =
-            doc.data()?['coach'] ?? doc.data()?['coachType'] ?? 'Coach';
-        print('coachNameRaw from Firestore: ' + coachNameRaw.toString());
+        final doc = await AuthService.userDoc.get();
+        Log.i('Firestore doc exists: ${doc.exists}');
+        Log.i('Firestore user doc: ${doc.data()}');
+        final coachNameRaw = ((doc.data() as Map<String, dynamic>?)?['coach'] as String?) ?? ((doc.data() as Map<String, dynamic>?)?['coachType'] as String?) ?? 'Coach';
+        Log.i('coachNameRaw from Firestore: $coachNameRaw');
         final match = _coachRules.keys.firstWhere(
           (k) =>
               k.toLowerCase().trim() ==
@@ -269,9 +264,9 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
           orElse: () => 'Coach',
         );
         coachName = match;
-        print('Fetched coachName (normalized): ' + coachName.toString());
+        Log.i('Fetched coachName (normalized): $coachName');
       } else {
-        print('No user found, defaulting to Coach');
+        Log.i('No user found, defaulting to Coach');
         coachName = 'Coach';
       }
     }
@@ -319,16 +314,13 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   Future<void> _getAIResponse(String userText) async {
     try {
       // Get user context from Firestore
-      final user = FirebaseAuth.instance.currentUser;
+      final user = AuthService.user;
       Map<String, dynamic>? userContext;
 
       if (user != null) {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
+        final doc = await AuthService.userDoc.get();
         if (doc.exists) {
-          userContext = doc.data();
+          userContext = doc.data() as Map<String, dynamic>?;
         }
       }
 
@@ -357,8 +349,8 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       // Save conversation to local storage
       _saveConversation();
     } catch (e) {
-      print('Error getting AI response: $e');
-
+      Log.e('Error getting AI response', e);
+      
       // Fallback to rule-based response
       final fallbackResponse = _getFallbackResponse(userText);
 
@@ -405,23 +397,26 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   }
 
   void _onBackToHome(BuildContext context) {
-    Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+    Nav.clearAndGo(context, Routes.home);
   }
 
   void _onNavTap(int index) {
-    if (index == 4) return; // Already on Agent
+    if (index == 5) return; // Already on Agent
     switch (index) {
       case 0:
-        Navigator.pushReplacementNamed(context, '/home');
+        Nav.replace(context, Routes.home);
         break;
       case 1:
-        Navigator.pushReplacementNamed(context, '/companion');
+        Nav.replace(context, Routes.companion);
         break;
       case 2:
-        Navigator.pushReplacementNamed(context, '/tracker');
+        Nav.replace(context, Routes.tracker);
         break;
       case 3:
-        Navigator.pushReplacementNamed(context, '/settings');
+        Nav.replace(context, Routes.friends);
+        break;
+      case 4:
+        Nav.replace(context, Routes.settings);
         break;
     }
   }
@@ -436,7 +431,10 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       showAppBar: true,
       title: "Coach's Corner",
       onBack: () => _onBackToHome(context),
-      bottomNav: BottomNavBar(currentIndex: 4, onTap: _onNavTap),
+      bottomNav: BottomNavBar(
+        currentIndex: 5,
+        onTap: _onNavTap,
+      ),
       child: Column(
         children: [
           Align(

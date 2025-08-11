@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../base.dart';
 import 'agent_chat_screen.dart';
 import '../data/mock_data.dart';
-import 'daily_tracker_screen.dart';
+import 'package:frontend/features/habits/habits.dart';
 import 'coach_chat_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';

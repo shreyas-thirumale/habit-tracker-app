@@ -45,8 +45,15 @@ class AISuggestionService {
             return List<Map<String, dynamic>>.from(habits);
           }
         } catch (e) {
+          print('Error parsing AI response: $e');
           // Fallback to rules-based if parsing fails
           return _rulesBasedSuggestions(goal: goal, approach: approach, timeline: timeline);
+        }
+      } else {
+        print('API Error: Status ${response.statusCode} - ${response.body}');
+        // Check if it's a quota exceeded error
+        if (response.statusCode == 429) {
+          print('OpenAI API quota exceeded. Using fallback suggestions.');
         }
       }
       // Fallback to rules-based if API fails
@@ -66,23 +73,78 @@ class AISuggestionService {
   }
 
   static List<Map<String, dynamic>> _rulesBasedSuggestions({required String goal, String? approach, String? timeline}) {
-    // Simple rules-based fallback (expand as needed)
-    if (goal.toLowerCase().contains('shape') || (approach != null && approach.toLowerCase().contains('gym'))) {
+    // Enhanced rules-based fallback with more comprehensive suggestions
+    final goalLower = goal.toLowerCase();
+    final approachLower = approach?.toLowerCase() ?? '';
+    
+    // Fitness and health goals
+    if (goalLower.contains('shape') || goalLower.contains('fit') || goalLower.contains('weight') || 
+        approachLower.contains('gym') || approachLower.contains('exercise')) {
       return [
         {'title': 'Go to gym', 'frequency': '3x/week', 'days': ['M', 'W', 'F']},
-        {'title': 'Drink water', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F']},
-        {'title': 'Sleep by midnight', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+        {'title': 'Drink 8 glasses of water', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+        {'title': 'Sleep by 11 PM', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+        {'title': 'Take a 30-minute walk', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F']},
       ];
     }
-    if (goal.toLowerCase().contains('read')) {
+    
+    // Reading and learning goals
+    if (goalLower.contains('read') || goalLower.contains('learn') || goalLower.contains('study')) {
       return [
         {'title': 'Read 30 minutes', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
-        {'title': 'Journal', 'frequency': '3x/week', 'days': ['M', 'W', 'F']},
+        {'title': 'Journal about what you learned', 'frequency': '3x/week', 'days': ['M', 'W', 'F']},
+        {'title': 'Practice a new skill', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F']},
       ];
     }
-    // Default
+    
+    // Mental health and wellness goals
+    if (goalLower.contains('mental') || goalLower.contains('stress') || goalLower.contains('anxiety') ||
+        goalLower.contains('mindful') || goalLower.contains('meditation')) {
+      return [
+        {'title': 'Practice meditation', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+        {'title': 'Write gratitude list', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+        {'title': 'Take deep breathing breaks', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F']},
+        {'title': 'Spend time in nature', 'frequency': '3x/week', 'days': ['M', 'W', 'F']},
+      ];
+    }
+    
+    // Productivity and work goals
+    if (goalLower.contains('productive') || goalLower.contains('work') || goalLower.contains('career') ||
+        goalLower.contains('business')) {
+      return [
+        {'title': 'Plan your day', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F']},
+        {'title': 'Learn something new', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F']},
+        {'title': 'Network or connect with someone', 'frequency': '2x/week', 'days': ['T', 'F']},
+        {'title': 'Review and reflect on progress', 'frequency': 'Weekly', 'days': ['F']},
+      ];
+    }
+    
+    // Sleep and routine goals
+    if (goalLower.contains('sleep') || goalLower.contains('routine') || goalLower.contains('schedule')) {
+      return [
+        {'title': 'Go to bed by 10 PM', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+        {'title': 'Wake up at 7 AM', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+        {'title': 'No screens 1 hour before bed', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+        {'title': 'Morning routine (5 minutes)', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+      ];
+    }
+    
+    // Confidence and personal development goals
+    if (goalLower.contains('confident') || goalLower.contains('confidence') || goalLower.contains('self')) {
+      return [
+        {'title': 'Say positive affirmations', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+        {'title': 'Practice public speaking', 'frequency': '3x/week', 'days': ['M', 'W', 'F']},
+        {'title': 'Step out of comfort zone', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F']},
+        {'title': 'Celebrate small wins', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+      ];
+    }
+    
+    // Default suggestions for any goal
     return [
       {'title': 'Practice gratitude', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+      {'title': 'Drink water', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+      {'title': 'Take a short walk', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F']},
+      {'title': 'Reflect on your day', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
     ];
   }
 }
@@ -130,6 +192,10 @@ class AIAgentService {
         return data['choices'][0]['message']['content'];
       } else {
         print('API Error: Status ${response.statusCode} - ${response.body}');
+        // Check if it's a quota exceeded error
+        if (response.statusCode == 429) {
+          print('OpenAI API quota exceeded. Using fallback response.');
+        }
         return _getFallbackResponse(userMessage, coachType);
       }
     } catch (e) {
@@ -346,6 +412,11 @@ class AIAgentService {
         if (habits is List) {
           return List<Map<String, dynamic>>.from(habits);
         }
+      } else {
+        print('API Error: Status ${response.statusCode} - ${response.body}');
+        if (response.statusCode == 429) {
+          print('OpenAI API quota exceeded. Using fallback personalized habits.');
+        }
       }
     } catch (e) {
       print('Personalized Habits Error: $e');
@@ -372,23 +443,41 @@ class AIAgentService {
   }
 
   static List<Map<String, dynamic>> _getPersonalizedFallbackHabits(String goal, String coachType) {
-    // Fallback habits based on coach type and goal
+    // Enhanced fallback habits based on coach type and goal
     switch (coachType.toLowerCase()) {
       case 'david goggins':
         return [
           {'title': 'Cold shower challenge', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Build mental toughness'},
           {'title': 'Push-ups', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Physical discipline'},
           {'title': 'Early wake-up', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Own the morning'},
+          {'title': 'Embrace discomfort', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Mental resilience'},
         ];
       case 'soft coach':
         return [
           {'title': 'Gentle stretching', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Self-care routine'},
           {'title': 'Mindful breathing', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Inner peace'},
           {'title': 'Gratitude journal', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Positive mindset'},
+          {'title': 'Self-compassion practice', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Kindness to self'},
+        ];
+      case 'carl sagan':
+        return [
+          {'title': 'Read science article', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Expand knowledge'},
+          {'title': 'Stargaze', 'frequency': '3x/week', 'days': ['M', 'W', 'F'], 'description': 'Connect with cosmos'},
+          {'title': 'Ask questions', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Curiosity practice'},
+          {'title': 'Learn something new', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Intellectual growth'},
+        ];
+      case 'faith coach':
+        return [
+          {'title': 'Morning prayer', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'description': 'Spiritual connection'},
+          {'title': 'Read scripture', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Divine guidance'},
+          {'title': 'Practice gratitude', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'description': 'Thankful heart'},
+          {'title': 'Meditation', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Inner peace'},
         ];
       default:
         return [
           {'title': 'Daily reflection', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Personal growth'},
+          {'title': 'Goal review', 'frequency': 'Weekly', 'days': ['F'], 'description': 'Progress tracking'},
+          {'title': 'Self-improvement', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F'], 'description': 'Continuous growth'},
         ];
     }
   }

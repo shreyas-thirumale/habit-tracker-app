@@ -3,6 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../base.dart';
 import '../shared_components/bottom_nav_bar.dart';
+import '../services/auth_service.dart';
+import '../services/navigation_service.dart';
+import '../routes/routes.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -28,11 +31,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _fetchProfile() async {
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = AuthService.user;
       if (user != null) {
-        final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+        final doc = await AuthService.userDoc.get();
         setState(() {
-          name = doc.exists ? (doc.data()?['name'] ?? doc.data()?['displayName'] ?? '') : '';
+          name = doc.exists ? ((doc.data() as Map<String, dynamic>?)?['name'] as String? ?? (doc.data() as Map<String, dynamic>?)?['displayName'] as String? ?? '') : '';
           email = user.email;
           isLoading = false;
         });
@@ -41,30 +44,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
       print('Error fetching profile: $e');
       setState(() {
         name = '';
-        email = FirebaseAuth.instance.currentUser?.email ?? '';
+                  email = AuthService.user?.email ?? '';
         isLoading = false;
       });
     }
   }
 
   void _onBackToHome(BuildContext context) {
-    Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+    Nav.clearAndGo(context, Routes.home);
   }
 
   void _onNavTap(int index) {
-    if (index == 3) return; // Already on Profile
+    if (index == 4) return; // Already on Profile
     switch (index) {
       case 0:
-        Navigator.pushReplacementNamed(context, '/home');
+        Nav.replace(context, Routes.home);
         break;
       case 1:
-        Navigator.pushReplacementNamed(context, '/companion');
+        Nav.replace(context, Routes.companion);
         break;
       case 2:
-        Navigator.pushReplacementNamed(context, '/tracker');
+        Nav.replace(context, Routes.tracker);
         break;
-      case 4:
-        Navigator.pushReplacementNamed(context, '/chat');
+      case 3:
+        Nav.replace(context, Routes.friends);
+        break;
+      case 5:
+        Nav.replace(context, Routes.chat);
         break;
     }
   }
@@ -77,7 +83,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       title: 'Settings',
       onBack: () => _onBackToHome(context),
       bottomNav: BottomNavBar(
-        currentIndex: 3,
+        currentIndex: 4,
         onTap: _onNavTap,
       ),
       child: isLoading

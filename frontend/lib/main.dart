@@ -3,11 +3,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'screens/goal_screen.dart';
 import 'screens/agent_prompt_screen.dart';
-import 'screens/timeline_selection_screen.dart';
-import 'screens/timeline_habit_plan_screen.dart';
-import 'screens/habit_plan_preview_screen.dart';
+import 'features/habits/habits.dart';
 import 'screens/coach_selection_screen.dart';
-import 'screens/daily_tracker_screen.dart';
 import 'screens/agent_chat_screen.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/login_screen.dart';
@@ -19,6 +16,7 @@ import 'screens/personality_test_screen.dart';
 import 'screens/companion_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/progress_screen.dart';
+import 'screens/friends_screen.dart';
 
 
 
@@ -233,6 +231,11 @@ class MyApp extends StatelessWidget {
           case '/settings':
             return MaterialPageRoute(
               builder: (context) => const SettingsScreen(),
+              settings: settings,
+            );
+          case '/friends':
+            return MaterialPageRoute(
+              builder: (context) => const FriendsScreen(),
               settings: settings,
             );
           default:
