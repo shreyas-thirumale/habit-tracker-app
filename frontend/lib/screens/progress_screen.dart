@@ -30,6 +30,10 @@ class _ProgressScreenState extends State<ProgressScreen> with WidgetsBindingObse
   int _weeklyTotalHabits = 0;
   double _weeklyCompletionRate = 0.0;
 
+  // Add calendar-related variables
+  Map<String, List<String>> _dailyHabitCompletions = {}; // dateKey -> list of completed habit titles
+  Map<String, DateTime> _calendarDays = {}; // dateKey -> DateTime object
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +60,7 @@ class _ProgressScreenState extends State<ProgressScreen> with WidgetsBindingObse
     super.didChangeAppLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
       _fetchProgressData();
+      _fetchDailyCheckins(); // Add this line to refresh calendar data
     }
   }
 
@@ -177,6 +182,9 @@ class _ProgressScreenState extends State<ProgressScreen> with WidgetsBindingObse
       final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
       _habits = habits;
       
+      // Fetch daily check-ins for the past 30 days - always refresh this
+      await _fetchDailyCheckins();
+      
       // Use completedCount for progress
       Map<String, int> completions = {};
       Map<String, int> targets = {};
@@ -215,6 +223,65 @@ class _ProgressScreenState extends State<ProgressScreen> with WidgetsBindingObse
     }
   }
 
+  // Add method to fetch daily check-ins
+  Future<void> _fetchDailyCheckins() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    
+    try {
+      final now = DateTime.now();
+      final thirtyDaysAgo = now.subtract(const Duration(days: 29));
+      
+      // Generate calendar days
+      _calendarDays.clear();
+      _dailyHabitCompletions.clear();
+      
+      for (int i = 0; i < 30; i++) {
+        final date = thirtyDaysAgo.add(Duration(days: i));
+        final dateKey = "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+        _calendarDays[dateKey] = date;
+        _dailyHabitCompletions[dateKey] = [];
+      }
+      
+      // Fetch check-ins for the past 30 days
+      final checkinsSnap = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('checkins')
+          .where('timestamp', isGreaterThanOrEqualTo: thirtyDaysAgo)
+          .get();
+      
+      // Process check-ins and map them to calendar days
+      for (var doc in checkinsSnap.docs) {
+        final timestamp = doc['timestamp'];
+        final habitTitle = doc['habit'] as String?;
+        final completed = doc['completed'] as bool?;
+        
+        if (timestamp == null || habitTitle == null || completed != true) continue;
+        
+        DateTime dt;
+        if (timestamp is Timestamp) {
+          dt = timestamp.toDate();
+        } else if (timestamp is DateTime) {
+          dt = timestamp;
+        } else {
+          continue;
+        }
+        
+        final dateKey = "${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}";
+        
+        if (_dailyHabitCompletions.containsKey(dateKey)) {
+          if (!_dailyHabitCompletions[dateKey]!.contains(habitTitle)) {
+            _dailyHabitCompletions[dateKey]!.add(habitTitle);
+          }
+        }
+      }
+      
+    } catch (e) {
+      print('Error fetching daily check-ins: $e');
+    }
+  }
+
   // Add new method to calculate weekly progress
   void _calculateWeeklyProgress(Map<String, int> completions, Map<String, int> targets) {
     int totalCompleted = 0;
@@ -243,6 +310,7 @@ class _ProgressScreenState extends State<ProgressScreen> with WidgetsBindingObse
     });
     await _fetchStreak();
     await _fetchProgressData();
+    await _fetchDailyCheckins(); // Add this line to refresh calendar data
   }
 
   void _onBackToHome(BuildContext context) {
@@ -325,7 +393,7 @@ class _ProgressScreenState extends State<ProgressScreen> with WidgetsBindingObse
                             ],
                           ),
                           const SizedBox(height: 32),
-                          // Add weekly completion summary card
+                          // Weekly progress card
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(20),
@@ -425,6 +493,67 @@ class _ProgressScreenState extends State<ProgressScreen> with WidgetsBindingObse
                             ),
                           ),
                           const SizedBox(height: 24),
+                          // 30-Day Progress Calendar
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(20),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.grey.shade200, width: 1),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.grey.withOpacity(0.1),
+                                  spreadRadius: 1,
+                                  blurRadius: 3,
+                                  offset: const Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: theme.colorScheme.secondary.withOpacity(0.2),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Icon(
+                                        Icons.calendar_month,
+                                        color: theme.colorScheme.secondary,
+                                        size: 24,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Text(
+                                        '30-Day Progress Calendar',
+                                        style: theme.textTheme.titleLarge?.copyWith(
+                                          fontWeight: FontWeight.w900,
+                                          color: theme.colorScheme.secondary,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Tap on a day to see completed habits',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: Colors.grey[600],
+                                    fontStyle: FontStyle.italic,
+                                  ),
+                                ),
+                                const SizedBox(height: 20),
+                                _buildCalendarGrid(),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
                           // Dynamic habit progress rows
                           ..._habits.map((habit) {
                             final title = habit['title'] as String? ?? '';
@@ -490,6 +619,180 @@ class _ProgressScreenState extends State<ProgressScreen> with WidgetsBindingObse
                       ),
                     ),
                   ),
+      ),
+    );
+  }
+
+  // Add method to build calendar grid
+  Widget _buildCalendarGrid() {
+    final theme = Theme.of(context);
+    final days = _calendarDays.values.toList();
+    
+    return Column(
+      children: [
+        // Calendar header
+        Row(
+          children: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+              .map((day) => Expanded(
+                    child: Text(
+                      day,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.grey[600],
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ))
+              .toList(),
+        ),
+        const SizedBox(height: 12),
+        // Calendar grid
+        ...List.generate((days.length / 7).ceil(), (weekIndex) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8.0),
+            child: Row(
+              children: List.generate(7, (dayIndex) {
+                final index = weekIndex * 7 + dayIndex;
+                if (index >= days.length) {
+                  return const Expanded(child: SizedBox());
+                }
+                
+                final date = days[index];
+                final dateKey = "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
+                final completedHabits = _dailyHabitCompletions[dateKey] ?? [];
+                final isToday = date.isAtSameMomentAs(DateTime(
+                  DateTime.now().year,
+                  DateTime.now().month,
+                  DateTime.now().day,
+                ));
+                final isPast = date.isBefore(DateTime.now());
+                
+                return Expanded(
+                  child: GestureDetector(
+                    // Make all days tappable for debugging
+                    onTap: () => _showDayDetails(date, completedHabits),
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: _getDayColor(completedHabits, isToday, isPast),
+                        borderRadius: BorderRadius.circular(8),
+                        border: isToday ? Border.all(color: theme.colorScheme.primary, width: 2) : null,
+                      ),
+                      child: Stack(
+                        children: [
+                          Center(
+                            child: Text(
+                              '${date.day}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: _getDayTextColor(completedHabits, isToday, isPast),
+                              ),
+                            ),
+                          ),
+                          if (completedHabits.isNotEmpty)
+                            Positioned(
+                              top: 2,
+                              right: 2,
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: theme.colorScheme.primary,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+
+  // Add method to get day color based on completion status
+  Color _getDayColor(List<String> completedHabits, bool isToday, bool isPast) {
+    if (completedHabits.isNotEmpty) {
+      return Colors.green.withOpacity(0.3);
+    } else if (isToday) {
+      return Colors.blue.withOpacity(0.1);
+    } else if (isPast) {
+      return Colors.grey.withOpacity(0.1);
+    } else {
+      return Colors.transparent;
+    }
+  }
+
+  // Add method to get day text color
+  Color _getDayTextColor(List<String> completedHabits, bool isToday, bool isPast) {
+    if (completedHabits.isNotEmpty) {
+      return Colors.green.shade800;
+    } else if (isToday) {
+      return Colors.blue.shade800;
+    } else if (isPast) {
+      return Colors.grey.shade600;
+    } else {
+      return Colors.grey.shade400;
+    }
+  }
+
+  // Update the show day details method to remove debug info
+  void _showDayDetails(DateTime date, List<String> completedHabits) {
+    final theme = Theme.of(context);
+    final dateString = "${date.month}/${date.day}/${date.year}";
+    
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Habits for $dateString'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (completedHabits.isEmpty)
+              Text(
+                'No habits completed on this day',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: Colors.grey[600],
+                  fontStyle: FontStyle.italic,
+                ),
+              )
+            else
+              ...completedHabits.map((habitTitle) => Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4.0),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.check_circle,
+                      color: Colors.green,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        habitTitle,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text('Close'),
+          ),
+        ],
       ),
     );
   }
