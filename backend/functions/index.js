@@ -17,3 +17,7 @@ const logger = require("firebase-functions/logger");
 //   logger.info("Hello logs!", {structuredData: true});
 //   response.send("Hello from Firebase!");
 // });
+const habits = require("./src/features/habits/habits.functions");
+
+exports.helloHabit = habits.helloHabit;
+
