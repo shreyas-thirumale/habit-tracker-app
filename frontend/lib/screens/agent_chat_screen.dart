@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -148,7 +149,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       _saveConversation();
     } catch (e) {
       Log.e('Error getting AI response', e);
-      
+
       // Remove typing indicator and show error
       setState(() {
         _messages.removeWhere((m) => m['isTyping'] == true);
@@ -256,7 +257,10 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
         final doc = await AuthService.userDoc.get();
         Log.i('Firestore doc exists: ${doc.exists}');
         Log.i('Firestore user doc: ${doc.data()}');
-        final coachNameRaw = ((doc.data() as Map<String, dynamic>?)?['coach'] as String?) ?? ((doc.data() as Map<String, dynamic>?)?['coachType'] as String?) ?? 'Coach';
+        final coachNameRaw =
+            ((doc.data() as Map<String, dynamic>?)?['coach'] as String?) ??
+            ((doc.data() as Map<String, dynamic>?)?['coachType'] as String?) ??
+            'Coach';
         Log.i('coachNameRaw from Firestore: $coachNameRaw');
         final match = _coachRules.keys.firstWhere(
           (k) =>
@@ -351,7 +355,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       _saveConversation();
     } catch (e) {
       Log.e('Error getting AI response', e);
-      
+
       // Fallback to rule-based response
       final fallbackResponse = _getFallbackResponse(userText);
 
@@ -432,63 +436,74 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
       showAppBar: true,
       title: "Coach's Corner",
       onBack: () => _onBackToHome(context),
-      bottomNav: BottomNavBar(
-        currentIndex: 5,
-        onTap: _onNavTap,
-      ),
+      bottomNav: BottomNavBar(currentIndex: 5, onTap: _onNavTap),
       child: Column(
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16),
-              padding: const EdgeInsets.all(12),
-              width: 275,
-              child: Row(
-                children: [
-                  const SizedBox(width: 1),
-                  Expanded(
-                    child: DropdownButton<String>(
-                      focusColor: Colors.transparent,
-                      value: _coachName,
-                      isExpanded: true,
-                      items: _availableCoaches.keys.map((String value) {
-                        return DropdownMenuItem<String>(
-                          value: value,
-                          child: Text(
-                            value + ' ' + _availableCoaches[value]!,
-                            style: const TextStyle(fontSize: 14),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (String? value) async {
-                        if (value != null && value != _coachName) {
-                          await _saveConversation();
-                          setState(() {
-                            _coachName = value;
+          Container(
+            color: Colors.white,
+            height: 60,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            width: double.infinity, // take full available width
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Dropdown gets only as much width as it needs but can expand if needed
+                DropdownButton<String>(
+                  focusColor: Colors.transparent,
+                  value: _coachName,
+                  menuWidth: 200,
+                  isExpanded: false,
+                  underline: Container(
+                    height: 1,
+                    width: 20,
+                    color: const Color.fromARGB(108, 158, 158, 158),
+                  ),
+                  items: _availableCoaches.keys.map((String value) {
+                    return DropdownMenuItem<String>(
+                      value: value,
+                      child: Text(
+                        value + ' ' + _availableCoaches[value]!,
+                        style: const TextStyle(fontSize: 14),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (String? value) async {
+                    if (value != null && value != _coachName) {
+                      await _saveConversation();
+                      setState(() {
+                        _coachName = value;
+                      });
+                      await _saveSelectedCoach();
+                      await _loadConversation();
+                      if (_messages.isEmpty) {
+                        final welcomeMessage = _getWelcomeMessage(_coachName);
+                        setState(() {
+                          _messages.add({
+                            'role': 'assistant',
+                            'content': welcomeMessage,
+                            'timestamp': DateTime.now().millisecondsSinceEpoch,
                           });
-                          await _saveSelectedCoach();
-                          await _loadConversation();
-                          if (_messages.isEmpty) {
-                            final welcomeMessage = _getWelcomeMessage(
-                              _coachName,
-                            );
-                            setState(() {
-                              _messages.add({
-                                'role': 'assistant',
-                                'content': welcomeMessage,
-                                'timestamp':
-                                    DateTime.now().millisecondsSinceEpoch,
-                              });
-                            });
-                          }
-                        }
-                      },
+                        });
+                      }
+                    }
+                  },
+                ),
+
+                // Button stays on far right naturally
+                SizedBox(
+                  height: 30,
+                  width: 55,
+                  child: ElevatedButton(
+                    onPressed: () {},
+                    child: Align(
+                      alignment: Alignment.center,
+                      child: Text("...", style: TextStyle(fontSize: 17)),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
 

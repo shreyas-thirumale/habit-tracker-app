@@ -9,54 +9,134 @@ class MockData {
         {
           'label': 'Gym',
           'habits': [
-            {'title': 'Go to gym', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
-            {'title': 'Drink water', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
-            {'title': 'Sleep by midnight', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'frequency': 'Daily'},
-            {'title': 'Stretch', 'days': ['T', 'T', 'S'], 'frequency': '2x/week'},
-          ]
+            {
+              'title': 'Go to gym',
+              'days': ['M', 'W', 'F'],
+              'frequency': '3x/week',
+            },
+            {
+              'title': 'Drink water',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': 'Daily',
+            },
+            {
+              'title': 'Sleep by midnight',
+              'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+              'frequency': 'Daily',
+            },
+            {
+              'title': 'Stretch',
+              'days': ['T', 'T', 'S'],
+              'frequency': '2x/week',
+            },
+          ],
         },
         {
           'label': 'Yoga',
           'habits': [
-            {'title': 'Morning yoga', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
-            {'title': 'Drink water', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
-            {'title': 'Meditate', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
-            {'title': 'Sleep by midnight', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'frequency': 'Daily'},
-          ]
+            {
+              'title': 'Morning yoga',
+              'days': ['M', 'W', 'F'],
+              'frequency': '3x/week',
+            },
+            {
+              'title': 'Drink water',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': 'Daily',
+            },
+            {
+              'title': 'Meditate',
+              'days': ['M', 'W', 'F'],
+              'frequency': '3x/week',
+            },
+            {
+              'title': 'Sleep by midnight',
+              'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+              'frequency': 'Daily',
+            },
+          ],
         },
         {
           'label': 'Cardio',
           'habits': [
-            {'title': 'Go for a run', 'days': ['T', 'T', 'S'], 'frequency': '3x/week'},
-            {'title': 'Drink water', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
-            {'title': 'Stretch', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
-            {'title': 'Sleep by midnight', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'frequency': 'Daily'},
-          ]
+            {
+              'title': 'Go for a run',
+              'days': ['T', 'T', 'S'],
+              'frequency': '3x/week',
+            },
+            {
+              'title': 'Drink water',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': 'Daily',
+            },
+            {
+              'title': 'Stretch',
+              'days': ['M', 'W', 'F'],
+              'frequency': '3x/week',
+            },
+            {
+              'title': 'Sleep by midnight',
+              'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+              'frequency': 'Daily',
+            },
+          ],
         },
         {
           'label': 'Home Workouts',
           'habits': [
-            {'title': 'Home workout', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
-            {'title': 'Drink water', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
-            {'title': 'Stretch', 'days': ['T', 'T', 'S'], 'frequency': '2x/week'},
-            {'title': 'Sleep by midnight', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'frequency': 'Daily'},
-          ]
+            {
+              'title': 'Home workout',
+              'days': ['M', 'W', 'F'],
+              'frequency': '3x/week',
+            },
+            {
+              'title': 'Drink water',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': 'Daily',
+            },
+            {
+              'title': 'Stretch',
+              'days': ['T', 'T', 'S'],
+              'frequency': '2x/week',
+            },
+            {
+              'title': 'Sleep by midnight',
+              'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+              'frequency': 'Daily',
+            },
+          ],
         },
         {
           'label': 'Walking',
           'habits': [
-            {'title': 'Go for a walk', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
-            {'title': 'Drink water', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
-            {'title': 'Sleep by midnight', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'], 'frequency': 'Daily'},
-          ]
+            {
+              'title': 'Go for a walk',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': '5x/week',
+            },
+            {
+              'title': 'Drink water',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': 'Daily',
+            },
+            {
+              'title': 'Sleep by midnight',
+              'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+              'frequency': 'Daily',
+            },
+          ],
         },
         {
           'label': 'Other',
           'habits': [
-            {'title': 'Custom habit', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
-          ]
+            {
+              'title': 'Custom habit',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': '5x/week',
+            },
+          ],
         },
-      ]
+      ],
     },
     {
       'label': 'Learn something new',
@@ -64,32 +144,64 @@ class MockData {
         {
           'label': 'Online Course',
           'habits': [
-            {'title': 'Watch course video', 'days': ['M', 'T', 'W'], 'frequency': '3x/week'},
-            {'title': 'Take notes', 'days': ['M', 'W'], 'frequency': '2x/week'},
-            {'title': 'Read', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
-          ]
+            {
+              'title': 'Watch course video',
+              'days': ['M', 'T', 'W'],
+              'frequency': '3x/week',
+            },
+            {
+              'title': 'Take notes',
+              'days': ['M', 'W'],
+              'frequency': '2x/week',
+            },
+            {
+              'title': 'Read',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': 'Daily',
+            },
+          ],
         },
         {
           'label': 'Reading',
           'habits': [
-            {'title': 'Read book', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
-            {'title': 'Take notes', 'days': ['M', 'W'], 'frequency': '2x/week'},
-          ]
+            {
+              'title': 'Read book',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': 'Daily',
+            },
+            {
+              'title': 'Take notes',
+              'days': ['M', 'W'],
+              'frequency': '2x/week',
+            },
+          ],
         },
         {
           'label': 'Practice',
           'habits': [
-            {'title': 'Practice skill', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
-            {'title': 'Reflect', 'days': ['S'], 'frequency': '1x/week'},
-          ]
+            {
+              'title': 'Practice skill',
+              'days': ['M', 'W', 'F'],
+              'frequency': '3x/week',
+            },
+            {
+              'title': 'Reflect',
+              'days': ['S'],
+              'frequency': '1x/week',
+            },
+          ],
         },
         {
           'label': 'Other',
           'habits': [
-            {'title': 'Custom habit', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
-          ]
+            {
+              'title': 'Custom habit',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': '5x/week',
+            },
+          ],
         },
-      ]
+      ],
     },
     {
       'label': 'Manage stress',
@@ -97,31 +209,59 @@ class MockData {
         {
           'label': 'Meditation',
           'habits': [
-            {'title': 'Meditate', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
-            {'title': 'Journal', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
-          ]
+            {
+              'title': 'Meditate',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': 'Daily',
+            },
+            {
+              'title': 'Journal',
+              'days': ['M', 'W', 'F'],
+              'frequency': '3x/week',
+            },
+          ],
         },
         {
           'label': 'Yoga',
           'habits': [
-            {'title': 'Yoga', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
-            {'title': 'Deep breathing', 'days': ['T', 'T', 'S'], 'frequency': '2x/week'},
-          ]
+            {
+              'title': 'Yoga',
+              'days': ['M', 'W', 'F'],
+              'frequency': '3x/week',
+            },
+            {
+              'title': 'Deep breathing',
+              'days': ['T', 'T', 'S'],
+              'frequency': '2x/week',
+            },
+          ],
         },
         {
           'label': 'Walking',
           'habits': [
-            {'title': 'Go for a walk', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
-            {'title': 'Practice gratitude', 'days': ['S'], 'frequency': '1x/week'},
-          ]
+            {
+              'title': 'Go for a walk',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': '5x/week',
+            },
+            {
+              'title': 'Practice gratitude',
+              'days': ['S'],
+              'frequency': '1x/week',
+            },
+          ],
         },
         {
           'label': 'Other',
           'habits': [
-            {'title': 'Custom habit', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
-          ]
+            {
+              'title': 'Custom habit',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': '5x/week',
+            },
+          ],
         },
-      ]
+      ],
     },
     {
       'label': 'Feel more confident',
@@ -129,24 +269,44 @@ class MockData {
         {
           'label': 'Affirmations',
           'habits': [
-            {'title': 'Say affirmations', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': 'Daily'},
-            {'title': 'Journal', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
-          ]
+            {
+              'title': 'Say affirmations',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': 'Daily',
+            },
+            {
+              'title': 'Journal',
+              'days': ['M', 'W', 'F'],
+              'frequency': '3x/week',
+            },
+          ],
         },
         {
           'label': 'Public Speaking',
           'habits': [
-            {'title': 'Practice speech', 'days': ['M', 'W', 'F'], 'frequency': '3x/week'},
-            {'title': 'Record yourself', 'days': ['T', 'T', 'S'], 'frequency': '2x/week'},
-          ]
+            {
+              'title': 'Practice speech',
+              'days': ['M', 'W', 'F'],
+              'frequency': '3x/week',
+            },
+            {
+              'title': 'Record yourself',
+              'days': ['T', 'T', 'S'],
+              'frequency': '2x/week',
+            },
+          ],
         },
         {
           'label': 'Other',
           'habits': [
-            {'title': 'Custom habit', 'days': ['M', 'T', 'W', 'T', 'F'], 'frequency': '5x/week'},
-          ]
+            {
+              'title': 'Custom habit',
+              'days': ['M', 'T', 'W', 'T', 'F'],
+              'frequency': '5x/week',
+            },
+          ],
         },
-      ]
+      ],
     },
   ];
 
@@ -155,6 +315,15 @@ class MockData {
     '1 Month',
     '3 Months',
     'Custom',
+  ];
+
+  // Motivational messages
+  static final List<String> motivations = [
+    "Ribbit! Every little habit you build brings you closer to your goals. Keep hopping forward!",
+    "You're doing amazing! One day at a time, and soon you'll see big leaps in your progress!",
+    "Consistency is magical! Keep sticking to your habits and watch how far you can go!",
+    "Don't worry if it’s tough today. Even frogs take small hops to reach the pond!",
+    "Believe in yourself! Every tiny step you take helps you grow stronger and wiser!",
   ];
 
   // Coach Personas
@@ -274,14 +443,16 @@ class MockData {
     {
       'id': 1,
       'type': 'welcome',
-      'message': 'Welcome to your habit journey! I\'m here to help you build lasting positive habits.',
+      'message':
+          'Welcome to your habit journey! I\'m here to help you build lasting positive habits.',
       'sender': 'agent',
       'timestamp': DateTime.now(),
     },
     {
       'id': 2,
       'type': 'motivation',
-      'message': 'Remember, consistency beats perfection. Every small step counts!',
+      'message':
+          'Remember, consistency beats perfection. Every small step counts!',
       'sender': 'agent',
       'timestamp': DateTime.now(),
     },
@@ -337,4 +508,4 @@ class MockData {
     'Throughout day',
     'Ongoing',
   ];
-} 
+}
