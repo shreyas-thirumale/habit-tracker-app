@@ -1,11 +1,22 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:frontend/data/mock_data.dart';
 import '../base.dart';
 import '../shared_components/bottom_nav_bar.dart';
 import '../services/navigation_service.dart';
 import '../routes/routes.dart';
+import '../shared_components/speech_bubble.dart';
 
-class CompanionScreen extends StatelessWidget {
+class CompanionScreen extends StatefulWidget {
   const CompanionScreen({super.key});
+
+  @override
+  State<CompanionScreen> createState() => _CompanionScreenState();
+}
+
+class _CompanionScreenState extends State<CompanionScreen> {
+  bool _showBubble = false;
+  String _currentMessage = '';
 
   void _onBackToHome(BuildContext context) {
     Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
@@ -35,6 +46,9 @@ class CompanionScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final List<String> messages = MockData.motivations;
+    String newMessage = messages[Random().nextInt(messages.length)];
+
     return BaseScreen(
       showAppBar: true,
       title: 'Your Companion',
@@ -47,25 +61,54 @@ class CompanionScreen extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           const SizedBox(height: 8),
-          Center(
-            child: Image.asset(
-              'assets/frog.png',
-              height: 120,
-              fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  height: 120,
-                  width: 120,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[200],
-                    borderRadius: BorderRadius.circular(12),
+
+          // Frog image with speech bubble
+          Stack(
+            alignment: Alignment.topCenter,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 15),
+                child: Center(
+                  child: Image.asset(
+                    'assets/frog.png',
+                    height: 120,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        height: 120,
+                        width: 120,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[200],
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: const Icon(
+                          Icons.pets,
+                          size: 60,
+                          color: Colors.grey,
+                        ),
+                      );
+                    },
                   ),
-                  child: const Icon(Icons.pets, size: 60, color: Colors.grey),
-                );
-              },
-            ),
+                ),
+              ),
+
+              if (_showBubble)
+                Positioned(
+                  top: 1,
+                  left: MediaQuery.of(context).size.width / 2 + 65,
+                  child: SpeechBubble(
+                    child: Text(
+                      _currentMessage,
+                      style: TextStyle(color: Colors.white),
+                      softWrap: true,
+                    ),
+                  ),
+                ),
+            ],
           ),
+
           const SizedBox(height: 24),
+
           Text(
             'Level 2  b7 35 / 100 XP',
             style: theme.textTheme.titleLarge?.copyWith(
@@ -73,6 +116,7 @@ class CompanionScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
+
           LinearProgressIndicator(
             value: 35 / 100,
             backgroundColor: Colors.grey.shade200,
@@ -80,7 +124,9 @@ class CompanionScreen extends StatelessWidget {
             minHeight: 10,
             borderRadius: BorderRadius.circular(8),
           ),
+
           const SizedBox(height: 24),
+
           Opacity(
             opacity: 0.3,
             child: Column(
@@ -91,7 +137,10 @@ class CompanionScreen extends StatelessWidget {
               ],
             ),
           ),
+
           const SizedBox(height: 24),
+
+          // Feed Treat button
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
@@ -112,11 +161,22 @@ class CompanionScreen extends StatelessWidget {
               child: const Text('Feed Treat'),
             ),
           ),
+
           const SizedBox(height: 16),
+
+          // Pet button
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {},
+              onPressed: () {
+                setState(() {
+                  _showBubble = true;
+                  while (_currentMessage == newMessage) {
+                    newMessage = messages[Random().nextInt(messages.length)];
+                  }
+                  _currentMessage = newMessage;
+                });
+              },
               style: ElevatedButton.styleFrom(
                 backgroundColor: theme.colorScheme.primary,
                 foregroundColor: Colors.white,
@@ -133,7 +193,9 @@ class CompanionScreen extends StatelessWidget {
               child: const Text('Pet'),
             ),
           ),
+
           const SizedBox(height: 24),
+
           Text(
             'Stay consistent to help your companion evolve!',
             style: theme.textTheme.bodyLarge?.copyWith(
@@ -141,7 +203,9 @@ class CompanionScreen extends StatelessWidget {
             ),
             textAlign: TextAlign.center,
           ),
+
           const SizedBox(height: 16),
+
           GestureDetector(
             onTap: () => _onBackToHome(context),
             child: Text(
