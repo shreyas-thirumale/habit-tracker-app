@@ -272,6 +272,18 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     }
 
     int remaining = _completed.where((c) => !c).length;
+    
+    // Separate habits into completed and incomplete
+    List<int> incompleteHabitIndices = [];
+    List<int> completedHabitIndices = [];
+    
+    for (int i = 0; i < _habits.length; i++) {
+      if (_completed[i]) {
+        completedHabitIndices.add(i);
+      } else {
+        incompleteHabitIndices.add(i);
+      }
+    }
 
     return SafeArea(
       child: Padding(
@@ -297,9 +309,68 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                   : ListView(
                       physics: const BouncingScrollPhysics(),
                       children: [
-                        ...List.generate(_habits.length, (index) {
-                          return _buildHabitCard(index, theme);
-                        }),
+                        // Today's Habits Section
+                        if (incompleteHabitIndices.isNotEmpty) ...[
+                          _buildSectionHeader(theme, "Today's Habits", Icons.today, theme.colorScheme.primary),
+                          const SizedBox(height: 12),
+                          ...incompleteHabitIndices.map((index) => 
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              transitionBuilder: (Widget child, Animation<double> animation) {
+                                return SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(0, -0.5),
+                                    end: Offset.zero,
+                                  ).animate(CurvedAnimation(
+                                    parent: animation,
+                                    curve: Curves.easeInOut,
+                                  )),
+                                  child: FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: _buildHabitCard(index, theme),
+                                key: ValueKey('incomplete_$index'),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                        
+                        // Divider between sections
+                        if (incompleteHabitIndices.isNotEmpty && completedHabitIndices.isNotEmpty)
+                          _buildSectionDivider(theme),
+                        
+                        // Finished Habits Section
+                        if (completedHabitIndices.isNotEmpty) ...[
+                          _buildSectionHeader(theme, "Finished Habits", Icons.check_circle, Colors.green),
+                          const SizedBox(height: 12),
+                          ...completedHabitIndices.map((index) => 
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              transitionBuilder: (Widget child, Animation<double> animation) {
+                                return SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(0, 0.5),
+                                    end: Offset.zero,
+                                  ).animate(CurvedAnimation(
+                                    parent: animation,
+                                    curve: Curves.easeInOut,
+                                  )),
+                                  child: FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  ),
+                                );
+                              },
+                              child: _buildHabitCard(index, theme),
+                                key: ValueKey('completed_$index'),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+                        
                         const SizedBox(height: 80),
                       ],
                     ),
@@ -359,12 +430,30 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
   Widget _buildHabitCard(int index, ThemeData theme) {
     bool isSleepHabit = _habits[index]['title'].toString().toLowerCase().contains('sleep');
-    return Container(
+    bool isCompleted = _completed[index];
+    
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeInOut,
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
       decoration: BoxDecoration(
-        color: const Color(0xFFF0F4F2),
+        color: isCompleted 
+            ? const Color(0xFFE8F5E8).withOpacity(0.7)  // Light green for completed
+            : const Color(0xFFF0F4F2),                   // Original color for incomplete
         borderRadius: BorderRadius.circular(16),
+        border: isCompleted 
+            ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
+            : null,
+        boxShadow: isCompleted 
+            ? [
+                BoxShadow(
+                  color: Colors.green.withOpacity(0.1),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                )
+              ]
+            : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,24 +461,31 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           Row(
             children: [
               Checkbox(
-                value: _completed[index],
+                value: isCompleted,
                 onChanged: (val) {
                   if (val != null) {
                     _updateHabitStatus(index, val);
                   }
                 },
+                activeColor: Colors.green,
               ),
               Expanded(
                 child: Text(
                   _habits[index]['title'] ?? '',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: isSleepHabit ? Colors.deepPurple : Colors.black,
+                    color: isCompleted 
+                        ? Colors.green.shade700  // Green text for completed
+                        : (isSleepHabit ? Colors.deepPurple : Colors.black),
+                    decoration: isCompleted ? TextDecoration.lineThrough : null,
                   ),
                 ),
               ),
               if (isSleepHabit)
-                const Icon(Icons.nightlight_round, color: Colors.deepPurple),
+                Icon(
+                  Icons.nightlight_round, 
+                  color: isCompleted ? Colors.green.shade700 : Colors.deepPurple
+                ),
             ],
           ),
           if (_habits[index]['completedCount'] != null)
@@ -397,9 +493,90 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
               padding: const EdgeInsets.only(left: 8.0, top: 2.0),
               child: Text(
                 'Completed: ${_habits[index]['completedCount']}x',
-                style: theme.textTheme.bodyMedium,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: isCompleted ? Colors.green.shade600 : null,
+                ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(ThemeData theme, String title, IconData icon, Color color) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+      padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: color.withOpacity(0.2),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionDivider(ThemeData theme) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16.0),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 1,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.transparent,
+                    theme.colorScheme.onSurface.withOpacity(0.2),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.onSurface.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              Icons.arrow_downward,
+              size: 16,
+              color: theme.colorScheme.onSurface.withOpacity(0.5),
+            ),
+          ),
+          Expanded(
+            child: Container(
+              height: 1,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.transparent,
+                    theme.colorScheme.onSurface.withOpacity(0.2),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
         ],
       ),
     );
