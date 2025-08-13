@@ -22,6 +22,8 @@ class _ProgressScreenState extends State<ProgressScreen> with WidgetsBindingObse
   String? _errorMessage;
 
   List<Map<String, dynamic>> _habits = [];
+  List<Map<String, dynamic>> _completedTodayHabits = [];
+  List<Map<String, dynamic>> _uncompletedTodayHabits = [];
   Map<String, int> _habitCompletions = {}; // habitTitle -> completions this week
   Map<String, int> _habitTarget = {}; // habitTitle -> target completions this week
   
@@ -166,62 +168,74 @@ class _ProgressScreenState extends State<ProgressScreen> with WidgetsBindingObse
     }
   }
 
-  Future<void> _fetchProgressData() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) {
-      setState(() {
-        _loading = false;
-        _errorMessage = 'You must be signed in to view your progress.';
-      });
-      return;
-    }
-    try {
-      // Fetch user profile to get habits
-      final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-      final data = userDoc.data()!;
-      final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
-      _habits = habits;
-      
-      // Fetch daily check-ins for the past 30 days - always refresh this
-      await _fetchDailyCheckins();
-      
-      // Use completedCount for progress
-      Map<String, int> completions = {};
-      Map<String, int> targets = {};
-      for (final habit in _habits) {
-        final title = habit['title'] as String? ?? '';
-        final completedCount = habit['completedCount'] ?? 0;
-        completions[title] = completedCount;
-        // Determine target completions for reference
-        String freq = (habit['frequency'] as String? ?? '').toLowerCase();
-        int target = 0;
-        if (freq.contains('x/week')) {
-          final n = int.tryParse(freq.split('x')[0].trim()) ?? 0;
-          target = n;
-        } else if (freq == 'daily') {
-          target = 7;
-        } else {
-          target = 1;
-        }
-        targets[title] = target;
-      }
-      
-      // Calculate weekly completion statistics
-      _calculateWeeklyProgress(completions, targets);
-      
-      setState(() {
-        _habitCompletions = completions;
-        _habitTarget = targets;
-        _loading = false;
-        _errorMessage = null;
-      });
-    } catch (e) {
-      setState(() {
-        _loading = false;
-        _errorMessage = 'Failed to load progress: ${e.toString()}';
-      });
-    }
+Future<void> _fetchProgressData() async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) {
+    setState(() {
+      _loading = false;
+      _errorMessage = 'You must be signed in to view your progress.';
+    });
+    return;
   }
+  try {
+    // Fetch user profile to get habits
+    final userDoc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+    final data = userDoc.data()!;
+    final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
+    _habits = habits;
+
+    // Separate habits by whether completed today
+    final todayKey = "${DateTime.now().year}-${DateTime.now().month.toString().padLeft(2,'0')}-${DateTime.now().day.toString().padLeft(2,'0')}";
+    final completedTodayHabits = _habits.where((habit) => habit['completedToday'] == true).toList();
+    final uncompletedTodayHabits = _habits.where((habit) => habit['completedToday'] != true).toList();
+
+    // Store them in state so the UI can use them
+    setState(() {
+      _completedTodayHabits = completedTodayHabits;
+      _uncompletedTodayHabits = uncompletedTodayHabits;
+    });
+
+    // Fetch daily check-ins for the past 30 days
+    await _fetchDailyCheckins();
+
+    // Use completedCount for weekly progress
+    Map<String, int> completions = {};
+    Map<String, int> targets = {};
+    for (final habit in _habits) {
+      final title = habit['title'] as String? ?? '';
+      final completedCount = habit['completedCount'] ?? 0;
+      completions[title] = completedCount;
+
+      // Determine target completions for reference
+      String freq = (habit['frequency'] as String? ?? '').toLowerCase();
+      int target = 0;
+      if (freq.contains('x/week')) {
+        final n = int.tryParse(freq.split('x')[0].trim()) ?? 0;
+        target = n;
+      } else if (freq == 'daily') {
+        target = 7;
+      } else {
+        target = 1;
+      }
+      targets[title] = target;
+    }
+
+    // Calculate weekly completion statistics
+    _calculateWeeklyProgress(completions, targets);
+
+    setState(() {
+      _habitCompletions = completions;
+      _habitTarget = targets;
+      _loading = false;
+      _errorMessage = null;
+    });
+  } catch (e) {
+    setState(() {
+      _loading = false;
+      _errorMessage = 'Failed to load progress: ${e.toString()}';
+    });
+  }
+}
 
   // Add method to fetch daily check-ins
   Future<void> _fetchDailyCheckins() async {
@@ -553,36 +567,133 @@ class _ProgressScreenState extends State<ProgressScreen> with WidgetsBindingObse
                               ],
                             ),
                           ),
-                          const SizedBox(height: 24),
-                          // Dynamic habit progress rows
-                          ..._habits.map((habit) {
-                            final title = habit['title'] as String? ?? '';
-                            final freq = habit['frequency'] as String? ?? '';
-                            final completed = _habitCompletions[title] ?? 0;
-                            final target = _habitTarget[title] ?? 1;
-                            final percent = target > 0 ? (completed / target).clamp(0.0, 1.0) : 0.0;
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(title, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
-                                    Text('$completed / $target total', style: theme.textTheme.bodyLarge),
-                                  ],
-                                ),
-                                const SizedBox(height: 6),
-                                LinearProgressIndicator(
-                                  value: percent,
-                                  minHeight: 8,
-                                  backgroundColor: Colors.grey[200],
-                                  valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
-                                ),
-                                const Divider(height: 28),
-                              ],
-                            );
-                          }).toList(),
-                          const SizedBox(height: 24),
+const SizedBox(height: 24),
+Row(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    // Left: Uncompleted habits today
+    Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              theme.colorScheme.primary.withOpacity(0.1),
+              theme.colorScheme.secondary.withOpacity(0.1),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: theme.colorScheme.primary.withOpacity(0.1),
+            width: 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Uncompleted Habits Today',
+              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900, color: theme.colorScheme.primary),
+            ),
+            const SizedBox(height: 12),
+            if (_uncompletedTodayHabits.isEmpty)
+              Text(
+                'Good job! You have completed all your habits for the day 🎉',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.primary,
+                ),
+              )
+            else
+              ..._uncompletedTodayHabits.map((habit) {
+                final title = habit['title'] as String? ?? '';
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6.0),
+                  child: Row(
+                    children: [
+                      Icon(Icons.radio_button_unchecked, color: theme.colorScheme.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+          ],
+        ),
+      ),
+    ),
+
+    const SizedBox(width: 24),
+
+    // Right: Weekly progress
+    Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              theme.colorScheme.primary.withOpacity(0.1),
+              theme.colorScheme.secondary.withOpacity(0.1),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: theme.colorScheme.primary.withOpacity(0.2),
+            width: 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'All Habits - Weekly Progress',
+              style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 12),
+            ..._habits.map((habit) {
+              final title = habit['title'] as String? ?? '';
+              final completed = _habitCompletions[title] ?? 0;
+              final target = _habitTarget[title] ?? 1;
+              final percent = target > 0 ? (completed / target).clamp(0.0, 1.0) : 0.0;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(title, style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                      Text('$completed / $target total', style: theme.textTheme.bodyLarge),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  LinearProgressIndicator(
+                    value: percent,
+                    minHeight: 8,
+                    backgroundColor: Colors.grey[300],
+                    valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
+                  ),
+                  const Divider(height: 28),
+                ],
+              );
+            }).toList(),
+          ],
+        ),
+      ),
+    ),
+  ],
+),
+const SizedBox(height: 32),
+
                           // Motivational card
                           Container(
                             width: double.infinity,
