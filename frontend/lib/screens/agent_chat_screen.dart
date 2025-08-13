@@ -443,12 +443,11 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
             color: Colors.white,
             height: 60,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            width: double.infinity, // take full available width
+            width: double.infinity,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // Dropdown gets only as much width as it needs but can expand if needed
                 DropdownButton<String>(
                   focusColor: Colors.transparent,
                   value: _coachName,
@@ -464,7 +463,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
                       value: value,
                       child: Text(
                         value + ' ' + _availableCoaches[value]!,
-                        style: const TextStyle(fontSize: 14),
+                        style: const TextStyle(fontSize: 18),
                         overflow: TextOverflow.ellipsis,
                       ),
                     );
@@ -491,15 +490,16 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
                   },
                 ),
 
-                // Button stays on far right naturally
-                SizedBox(
-                  height: 30,
-                  width: 55,
-                  child: ElevatedButton(
-                    onPressed: () {},
-                    child: Align(
-                      alignment: Alignment.center,
-                      child: Text("...", style: TextStyle(fontSize: 17)),
+                TextButton(
+                  onPressed: () {},
+                  child: Align(
+                    alignment: Alignment.center,
+                    child: Text(
+                      "...",
+                      style: TextStyle(
+                        fontSize: 20,
+                        color: Color.fromARGB(255, 56, 55, 58),
+                      ),
                     ),
                   ),
                 ),
