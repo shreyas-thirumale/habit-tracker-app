@@ -102,6 +102,7 @@ class _CompanionScreenState extends State<CompanionScreen>
   void dispose() {
     _minusOneController.dispose();
     _levelUpController.dispose();
+    _xpController.dispose();
     super.dispose();
   }
 

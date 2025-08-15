@@ -144,7 +144,9 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         if ((_habits[index]['completedCount'] ?? 0) > 0) {
           await treatService.createUserDocument();
           await treatService.incrementTreats(-10);
+          Log.d('Take 10 away');
           final x = await treatService.getTreats();
+          Log.d('Current treats: $x');
           _habits[index]['completedCount'] =
               (_habits[index]['completedCount'] ?? 1) - 1;
         }
