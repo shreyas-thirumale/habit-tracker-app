@@ -7,21 +7,33 @@ class TreatService {
 
   String get _userId => _auth.currentUser!.uid;
 
+  /// Ensure user document exists
   Future<void> createUserDocument() async {
     final doc = await _firestore.collection('users').doc(_userId).get();
-    if (!doc.exists || !doc.data()!.containsKey('treatCurrency')) {
+    if (!doc.exists) {
       await _firestore.collection('users').doc(_userId).set({
         'treatCurrency': 0,
-      }, SetOptions(merge: true));
+        'xp': 0,
+        'level': 1,
+      });
+    } else {
+      final data = doc.data()!;
+      if (!data.containsKey('treatCurrency') ||
+          !data.containsKey('xp') ||
+          !data.containsKey('level')) {
+        await _firestore.collection('users').doc(_userId).set({
+          'treatCurrency': data['treatCurrency'] ?? 0,
+          'xp': data['xp'] ?? 0,
+          'level': data['level'] ?? 0,
+        }, SetOptions(merge: true));
+      }
     }
   }
 
+  /// Treats
   Future<int?> getTreats() async {
     final doc = await _firestore.collection('users').doc(_userId).get();
-    if (doc.exists && doc.data()!.containsKey('treatCurrency')) {
-      return doc['treatCurrency'] as int;
-    }
-    return 0;
+    return doc.data()?['treatCurrency'] ?? 0;
   }
 
   Future<void> setTreats(int treats) async {
@@ -31,20 +43,36 @@ class TreatService {
   }
 
   Future<void> incrementTreats(int amount) async {
+    final current = await getTreats() ?? 0;
+    await setTreats((current + amount).clamp(0, 999999));
+  }
+
+  /// XP
+  Future<int?> getXP() async {
     final doc = await _firestore.collection('users').doc(_userId).get();
-    int currentTreats = 0;
+    return doc.data()?['xp'] ?? 0;
+  }
 
-    if (doc.exists && doc.data()!.containsKey('treatCurrency')) {
-      currentTreats = doc['treatCurrency'] as int;
-    }
-
-    int newAmount = currentTreats + amount;
-    if (newAmount < 0) {
-      newAmount = 0;
-    }
-
+  Future<void> setXP(int xp) async {
     await _firestore.collection('users').doc(_userId).set({
-      'treatCurrency': newAmount,
+      'xp': xp,
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> incrementXP(int amount) async {
+    final current = await getXP() ?? 0;
+    await setXP((current + amount).clamp(0, 999999));
+  }
+
+  /// Level (starts at 0)
+  Future<int?> getLevel() async {
+    final doc = await _firestore.collection('users').doc(_userId).get();
+    return doc.data()?['level'] ?? 0;
+  }
+
+  Future<void> setLevel(int level) async {
+    await _firestore.collection('users').doc(_userId).set({
+      'level': level,
     }, SetOptions(merge: true));
   }
 }
