@@ -12,6 +12,7 @@ import '../services/auth_service.dart';
 import '../services/navigation_service.dart';
 import '../routes/routes.dart';
 import '../services/logger.dart';
+import '../utils/timestamp_formatter.dart';
 
 class AgentChatScreen extends StatefulWidget {
   const AgentChatScreen({super.key});
@@ -190,13 +191,26 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   }
 
   Future<void> _saveSelectedCoach() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('selected_coach', _coachName);
-    } catch (e) {
-      print('Error saving selected coach: $e');
+  try {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({
+        'coach': _coachName,
+        'coachType': _coachName, // optional if you also want to change coachType
+      });
     }
+
+    // Still save locally if you want
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('selected_coach', _coachName);
+
+  } catch (e) {
+    print('Error saving selected coach: $e');
   }
+}
 
   Future<String?> _loadSelectedCoach() async {
     try {
@@ -468,26 +482,62 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
                       ),
                     );
                   }).toList(),
-                  onChanged: (String? value) async {
-                    if (value != null && value != _coachName) {
-                      await _saveConversation();
-                      setState(() {
-                        _coachName = value;
-                      });
-                      await _saveSelectedCoach();
-                      await _loadConversation();
-                      if (_messages.isEmpty) {
-                        final welcomeMessage = _getWelcomeMessage(_coachName);
-                        setState(() {
-                          _messages.add({
-                            'role': 'assistant',
-                            'content': welcomeMessage,
-                            'timestamp': DateTime.now().millisecondsSinceEpoch,
-                          });
-                        });
-                      }
-                    }
-                  },
+               onChanged: (String? value) async {
+  if (value != null && value != _coachName) {
+    // Show a loading state if you want (optional)
+    setState(() {
+      _loading = true;
+    });
+
+    try {
+      // Save conversation before switching coach
+      await _saveConversation();
+
+      // Update coach locally
+      setState(() {
+        _coachName = value;
+      });
+
+      // Save selected coach to SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('selected_coach', _coachName);
+
+      // Update coach in Firestore
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .update({
+          'coach': _coachName,
+          'coachType': _coachName, // optional
+        });
+      }
+
+      // Load conversation for new coach
+      await _loadConversation();
+
+      // Add welcome message if conversation is empty
+      if (_messages.isEmpty) {
+        final welcomeMessage = _getWelcomeMessage(_coachName);
+        setState(() {
+          _messages.add({
+            'role': 'assistant',
+            'content': welcomeMessage,
+            'timestamp': DateTime.now().millisecondsSinceEpoch,
+          });
+        });
+      }
+    } catch (e) {
+      print('Error updating coach: $e');
+    } finally {
+      setState(() {
+        _loading = false;
+      });
+    }
+  }
+},
+
                 ),
 
                 TextButton(
@@ -523,37 +573,68 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
                       : Alignment.centerLeft,
                   child: Container(
                     margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: isUser
-                          ? const Color(0xFF9B8AFB)
-                          : const Color.fromARGB(255, 237, 237, 237),
-                      borderRadius: BorderRadius.circular(16),
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.of(context).size.width * 0.75,
                     ),
-                    child: isTyping
-                        ? const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+                    child: Column(
+                      crossAxisAlignment: isUser
+                          ? CrossAxisAlignment.end
+                          : CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: isUser
+                                ? const Color(0xFF9B8AFB)
+                                : const Color.fromARGB(255, 237, 237, 237),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: isTyping
+                              ? const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                    SizedBox(width: 8),
+                                    Text('Typing...'),
+                                  ],
+                                )
+                              : Text(
+                                  msg['content'] ?? msg['text'] ?? '',
+                                  style: TextStyle(
+                                    color: isUser
+                                        ? const Color.fromARGB(255, 255, 255, 255)
+                                        : Colors.black87,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                        ),
+                        if (!isTyping && msg['timestamp'] != null)
+                          Padding(
+                            padding: EdgeInsets.only(
+                              top: 4,
+                              left: isUser ? 0 : 8,
+                              right: isUser ? 8 : 0,
+                            ),
+                            child: Semantics(
+                              label: 'Message sent at ${TimestampFormatter.formatTimeOnly(msg['timestamp'])}',
+                              child: Text(
+                                TimestampFormatter.formatTimeOnly(msg['timestamp']),
+                                style: TextStyle(
+                                  color: Colors.grey[600],
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w400,
                                 ),
                               ),
-                              SizedBox(width: 8),
-                              Text('Typing...'),
-                            ],
-                          )
-                        : Text(
-                            msg['content'] ?? msg['text'] ?? '',
-                            style: TextStyle(
-                              color: isUser
-                                  ? const Color.fromARGB(255, 255, 255, 255)
-                                  : Colors.black87,
-                              fontSize: 16,
                             ),
                           ),
+                      ],
+                    ),
                   ),
                 );
               },
