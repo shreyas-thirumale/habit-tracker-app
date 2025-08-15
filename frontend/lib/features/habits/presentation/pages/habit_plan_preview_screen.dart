@@ -19,6 +19,22 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
   String selectedTimeline = '';
   List habits = [];
 
+  // Enhanced options for better UX
+  final List<String> _frequencyOptions = [
+    'Daily',
+    'Weekly',
+    'Monthly',
+    'Custom'
+  ];
+
+  final List<String> _dayOptions = [
+    'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'
+  ];
+
+  final List<String> _dayNames = [
+    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
+  ];
+
   @override
   void initState() {
     super.initState();
@@ -205,21 +221,37 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
           children: [
             Row(
               children: [
-                Text(
-                  '${habit['title']} - ${habit['frequency']}',
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                Expanded(
+                  child: Text(
+                    '${habit['title']} - ${habit['frequency']}',
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                 ),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.edit), 
-                  onPressed: () => _editHabit(habit),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.blue.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: IconButton(
+                    icon: const Icon(Icons.edit, color: Colors.blue),
+                    tooltip: 'Edit habit',
+                    onPressed: () => _editHabit(habit),
+                  ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _deleteHabit(habit),
+                const SizedBox(width: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.red.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: IconButton(
+                    icon: const Icon(Icons.delete_outline, color: Colors.red),
+                    tooltip: 'Delete habit',
+                    onPressed: () => _deleteHabit(habit),
+                  ),
                 ),
               ],
             ),
@@ -229,7 +261,21 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
                 ...((habit['days'] as List).map((d) => DayBox(d)).toList()),
                 const SizedBox(width: 12),
                 if (habit['title'].toString().toLowerCase().contains('read'))
-                  const Text('Start with 30 min'),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Text(
+                      'Start with 30 min',
+                      style: TextStyle(
+                        color: Colors.orange,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ],
@@ -240,6 +286,7 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
 
   Widget _buildAddHabitRow() {
     return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16.0),
       padding: const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
         border: Border.all(color: Colors.deepPurpleAccent, width: 2, style: BorderStyle.solid),
@@ -264,70 +311,179 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
   }
 
   void _editHabit(Map habit) {
-    // Show a dialog to edit the habit
     showDialog(
       context: context,
       builder: (BuildContext context) {
         final titleController = TextEditingController(text: habit['title'] ?? '');
-        final frequencyController = TextEditingController(text: habit['frequency'] ?? '');
+        String selectedFrequency = habit['frequency'] ?? 'Daily';
+        List<String> selectedDays = List<String>.from(habit['days'] ?? ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
         
-        return AlertDialog(
-          title: const Text('Edit Habit'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                decoration: const InputDecoration(labelText: 'Habit Title'),
-                controller: titleController,
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Edit Habit'),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      decoration: const InputDecoration(
+                        labelText: 'Habit Title',
+                        border: OutlineInputBorder(),
+                      ),
+                      controller: titleController,
+                      autofocus: true,
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      decoration: const InputDecoration(
+                        labelText: 'Frequency',
+                        border: OutlineInputBorder(),
+                      ),
+                      value: selectedFrequency,
+                      items: _frequencyOptions.map((String frequency) {
+                        return DropdownMenuItem<String>(
+                          value: frequency,
+                          child: Text(frequency),
+                        );
+                      }).toList(),
+                      onChanged: (String? newValue) {
+                        setDialogState(() {
+                          selectedFrequency = newValue!;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Select Days:',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: _dayOptions.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final day = entry.value;
+                        final isSelected = selectedDays.contains(day);
+                        return FilterChip(
+                          label: Text(_dayNames[index]),
+                          selected: isSelected,
+                          onSelected: (bool selected) {
+                            setDialogState(() {
+                              if (selected) {
+                                selectedDays.add(day);
+                              } else {
+                                selectedDays.remove(day);
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
-              TextField(
-                decoration: const InputDecoration(labelText: 'Frequency'),
-                controller: frequencyController,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                // Update the habit in the list
-                setState(() {
-                  habit['title'] = titleController.text.trim();
-                  habit['frequency'] = frequencyController.text.trim();
-                });
-                Navigator.of(context).pop();
-              },
-              child: const Text('Save'),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    final title = titleController.text.trim();
+                    if (title.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please enter a habit title'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                      return;
+                    }
+                    if (selectedDays.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please select at least one day'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                      return;
+                    }
+                    
+                    setState(() {
+                      habit['title'] = title;
+                      habit['frequency'] = selectedFrequency;
+                      habit['days'] = selectedDays;
+                    });
+                    
+                    Navigator.of(context).pop();
+                    
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Habit "${title}" updated successfully!'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  },
+                  child: const Text('Save Changes'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
   }
 
   void _deleteHabit(Map habit) {
-    // Show confirmation dialog
     showDialog(
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
           title: const Text('Delete Habit'),
-          content: Text('Are you sure you want to delete "${habit['title']}"?'),
+          content: Text(
+            'Are you sure you want to delete "${habit['title']}"?\n\nThis action cannot be undone.',
+            style: const TextStyle(fontSize: 16),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
               child: const Text('Cancel'),
             ),
-            TextButton(
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+              ),
               onPressed: () {
+                final deletedHabit = Map<String, dynamic>.from(habit);
                 setState(() {
                   habits.removeWhere((h) => h == habit);
                 });
                 Navigator.of(context).pop();
+                
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Habit "${habit['title']}" deleted'),
+                    backgroundColor: Colors.red,
+                    action: SnackBarAction(
+                      label: 'Undo',
+                      textColor: Colors.white,
+                      onPressed: () {
+                        setState(() {
+                          habits.add(deletedHabit);
+                        });
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Habit "${habit['title']}" restored'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                );
               },
               child: const Text('Delete'),
             ),
@@ -338,55 +494,132 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
   }
 
   void _addAnotherHabit() {
-    // Show a dialog to add a new habit
     showDialog(
       context: context,
       builder: (BuildContext context) {
         final titleController = TextEditingController();
-        final frequencyController = TextEditingController();
+        String selectedFrequency = 'Daily';
+        List<String> selectedDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
         
-        return AlertDialog(
-          title: const Text('Add New Habit'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                decoration: const InputDecoration(labelText: 'Habit Title'),
-                controller: titleController,
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Add New Habit'),
+              content: SizedBox(
+                width: double.maxFinite,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      decoration: const InputDecoration(
+                        labelText: 'Habit Title',
+                        hintText: 'e.g., Read a book, Exercise, Meditate',
+                        border: OutlineInputBorder(),
+                      ),
+                      controller: titleController,
+                      autofocus: true,
+                    ),
+                    const SizedBox(height: 16),
+                    DropdownButtonFormField<String>(
+                      decoration: const InputDecoration(
+                        labelText: 'Frequency',
+                        border: OutlineInputBorder(),
+                      ),
+                      value: selectedFrequency,
+                      items: _frequencyOptions.map((String frequency) {
+                        return DropdownMenuItem<String>(
+                          value: frequency,
+                          child: Text(frequency),
+                        );
+                      }).toList(),
+                      onChanged: (String? newValue) {
+                        setDialogState(() {
+                          selectedFrequency = newValue!;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Select Days:',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      children: _dayOptions.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final day = entry.value;
+                        final isSelected = selectedDays.contains(day);
+                        return FilterChip(
+                          label: Text(_dayNames[index]),
+                          selected: isSelected,
+                          onSelected: (bool selected) {
+                            setDialogState(() {
+                              if (selected) {
+                                selectedDays.add(day);
+                              } else {
+                                selectedDays.remove(day);
+                              }
+                            });
+                          },
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 16),
-              TextField(
-                decoration: const InputDecoration(labelText: 'Frequency'),
-                controller: frequencyController,
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                final newHabitTitle = titleController.text.trim();
-                final newHabitFrequency = frequencyController.text.trim();
-                
-                if (newHabitTitle.isNotEmpty && newHabitFrequency.isNotEmpty) {
-                  setState(() {
-                    habits.add({
-                      'title': newHabitTitle,
-                      'frequency': newHabitFrequency,
-                      'days': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-                      'completedToday': false,
-                      'completedCount': 0,
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    final title = titleController.text.trim();
+                    if (title.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please enter a habit title'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                      return;
+                    }
+                    if (selectedDays.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please select at least one day'),
+                          backgroundColor: Colors.red,
+                        ),
+                      );
+                      return;
+                    }
+                    
+                    setState(() {
+                      habits.add({
+                        'title': title,
+                        'frequency': selectedFrequency,
+                        'days': selectedDays,
+                        'completedToday': false,
+                        'completedCount': 0,
+                        'createdAt': DateTime.now().millisecondsSinceEpoch,
+                      });
                     });
-                  });
-                  Navigator.of(context).pop();
-                }
-              },
-              child: const Text('Add'),
-            ),
-          ],
+                    
+                    Navigator.of(context).pop();
+                    
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Habit "${title}" added successfully!'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                  },
+                  child: const Text('Add Habit'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -400,17 +633,23 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
       final user = AuthService.user;
       if (user != null) {
                   final userDoc = AuthService.userDoc;
-        // Ensure each habit is initialized with completedToday: false
-        final List<Map<String, dynamic>> habitsWithCompleted = habits.map((h) {
+        // Ensure each habit has all required metadata
+        final List<Map<String, dynamic>> habitsWithMetadata = habits.map((h) {
           final habit = Map<String, dynamic>.from(h);
           if (!habit.containsKey('completedToday')) {
             habit['completedToday'] = false;
+          }
+          if (!habit.containsKey('completedCount')) {
+            habit['completedCount'] = 0;
+          }
+          if (!habit.containsKey('createdAt')) {
+            habit['createdAt'] = DateTime.now().millisecondsSinceEpoch;
           }
           return habit;
         }).toList();
         // Overwrite the 'habits' array field on the user document
         await userDoc.set({
-          'habits': habitsWithCompleted,
+          'habits': habitsWithMetadata,
         }, SetOptions(merge: true));
       }
       setState(() {
