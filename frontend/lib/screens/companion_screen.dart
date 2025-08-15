@@ -7,6 +7,7 @@ import '../shared_components/bottom_nav_bar.dart';
 import '../services/navigation_service.dart';
 import '../routes/routes.dart';
 import '../shared_components/speech_bubble.dart';
+import '../shared_components/shimmer_text.dart';
 
 class CompanionScreen extends StatefulWidget {
   const CompanionScreen({super.key});
@@ -84,17 +85,21 @@ class _CompanionScreenState extends State<CompanionScreen> {
                         TextSpan(
                           children: [
                             TextSpan(
-                              text: 'My Treats:\n\n', // label
+                              text: 'Treats:\n\n', // label
                               style: theme.textTheme.titleLarge?.copyWith(
                                 fontWeight: FontWeight.bold,
+                                fontSize: 27,
                                 color: Color.fromRGBO(109, 93, 211, 1),
                               ),
                             ),
-                            TextSpan(
-                              text: '🍪 $treatAmount x', // emoji + amount
-                              style: theme.textTheme.titleLarge?.copyWith(
-                                fontSize: 36,
-                                color: const Color.fromARGB(255, 0, 0, 0),
+                            WidgetSpan(
+                              child: ShimmerText(
+                                text: '🍪 $treatAmount',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontSize: 36,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                duration: const Duration(seconds: 3),
                               ),
                             ),
                           ],

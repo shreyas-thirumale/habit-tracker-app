@@ -139,10 +139,6 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       if (value == true && _habits[index]['completedToday'] != true) {
         await treatService.createUserDocument();
         await treatService.incrementTreats(10);
-        Log.d('Add 10');
-        final x = await treatService.getTreats();
-        Log.d('Current treats: $x');
-
         _habits[index]['completedCount'] =
             (_habits[index]['completedCount'] ?? 0) + 1;
       } else if (value == false && _habits[index]['completedToday'] == true) {
@@ -451,6 +447,35 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         Text(
           'HI ${name.toUpperCase()} 👋',
           style: theme.textTheme.displayMedium,
+        ),
+        FutureBuilder<int?>(
+          future: treatService.getTreats(),
+          builder: (context, snapshot) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color.fromARGB(0, 0, 0, 0),
+                      width: 2,
+                    ),
+                  ),
+                  child: Text(
+                    '🍪 ${snapshot.data ?? 0}',
+                    style: TextStyle(
+                      fontSize: 17.5,
+                      fontWeight: FontWeight.bold,
+                      color: const Color.fromARGB(229, 0, 0, 0),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
         ),
         Image.asset(
           'assets/frog.png',
