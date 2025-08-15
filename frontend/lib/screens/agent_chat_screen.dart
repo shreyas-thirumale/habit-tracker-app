@@ -190,13 +190,26 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   }
 
   Future<void> _saveSelectedCoach() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('selected_coach', _coachName);
-    } catch (e) {
-      print('Error saving selected coach: $e');
+  try {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .update({
+        'coach': _coachName,
+        'coachType': _coachName, // optional if you also want to change coachType
+      });
     }
+
+    // Still save locally if you want
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('selected_coach', _coachName);
+
+  } catch (e) {
+    print('Error saving selected coach: $e');
   }
+}
 
   Future<String?> _loadSelectedCoach() async {
     try {
@@ -468,26 +481,62 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
                       ),
                     );
                   }).toList(),
-                  onChanged: (String? value) async {
-                    if (value != null && value != _coachName) {
-                      await _saveConversation();
-                      setState(() {
-                        _coachName = value;
-                      });
-                      await _saveSelectedCoach();
-                      await _loadConversation();
-                      if (_messages.isEmpty) {
-                        final welcomeMessage = _getWelcomeMessage(_coachName);
-                        setState(() {
-                          _messages.add({
-                            'role': 'assistant',
-                            'content': welcomeMessage,
-                            'timestamp': DateTime.now().millisecondsSinceEpoch,
-                          });
-                        });
-                      }
-                    }
-                  },
+               onChanged: (String? value) async {
+  if (value != null && value != _coachName) {
+    // Show a loading state if you want (optional)
+    setState(() {
+      _loading = true;
+    });
+
+    try {
+      // Save conversation before switching coach
+      await _saveConversation();
+
+      // Update coach locally
+      setState(() {
+        _coachName = value;
+      });
+
+      // Save selected coach to SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('selected_coach', _coachName);
+
+      // Update coach in Firestore
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .update({
+          'coach': _coachName,
+          'coachType': _coachName, // optional
+        });
+      }
+
+      // Load conversation for new coach
+      await _loadConversation();
+
+      // Add welcome message if conversation is empty
+      if (_messages.isEmpty) {
+        final welcomeMessage = _getWelcomeMessage(_coachName);
+        setState(() {
+          _messages.add({
+            'role': 'assistant',
+            'content': welcomeMessage,
+            'timestamp': DateTime.now().millisecondsSinceEpoch,
+          });
+        });
+      }
+    } catch (e) {
+      print('Error updating coach: $e');
+    } finally {
+      setState(() {
+        _loading = false;
+      });
+    }
+  }
+},
+
                 ),
 
                 TextButton(
