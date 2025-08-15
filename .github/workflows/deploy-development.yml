@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 env:
-  FLUTTER_VERSION: '3.24.5'
+  FLUTTER_VERSION: '3.35.1'
   NODE_VERSION: '22'
 
 jobs:
@@ -24,6 +24,9 @@ jobs:
         flutter-version: ${{ env.FLUTTER_VERSION }}
         channel: 'stable'
         
+    - name: Verify Flutter/Dart
+      run: flutter --version
+      
     - name: Setup Node.js
       uses: actions/setup-node@v4
       with:
@@ -42,9 +45,12 @@ jobs:
       working-directory: ./frontend
       run: flutter build web --release --dart-define=ENVIRONMENT=development
       
+    - name: Ensure web build exists (guard)
+      run: test -d frontend/build/web || (echo "Missing frontend/build/web" && exit 1)
+      
     - name: Deploy to Firebase Hosting (Dev)
       run: |
-        firebase deploy --only hosting --project dev-project-id --token "${{ secrets.FIREBASE_DEV_TOKEN }}"
+        firebase deploy --only hosting --project qpc-habit-tracker-app-2188c --token "${{ secrets.FIREBASE_DEV_TOKEN }}"
       env:
         FIREBASE_DEV_TOKEN: ${{ secrets.FIREBASE_DEV_TOKEN }}
 
@@ -73,19 +79,19 @@ jobs:
       
     - name: Deploy Firebase Functions (Dev)
       run: |
-        firebase deploy --only functions --project dev-project-id --token "${{ secrets.FIREBASE_DEV_TOKEN }}"
+        firebase deploy --only functions --project qpc-habit-tracker-app-2188c --token "${{ secrets.FIREBASE_DEV_TOKEN }}"
       env:
         FIREBASE_DEV_TOKEN: ${{ secrets.FIREBASE_DEV_TOKEN }}
         
     - name: Deploy Firestore Rules (Dev)
       run: |
-        firebase deploy --only firestore:rules --project dev-project-id --token "${{ secrets.FIREBASE_DEV_TOKEN }}"
+        firebase deploy --only firestore:rules --project qpc-habit-tracker-app-2188c --token "${{ secrets.FIREBASE_DEV_TOKEN }}"
       env:
         FIREBASE_DEV_TOKEN: ${{ secrets.FIREBASE_DEV_TOKEN }}
         
     - name: Deploy Firestore Indexes (Dev)
       run: |
-        firebase deploy --only firestore:indexes --project dev-project-id --token "${{ secrets.FIREBASE_DEV_TOKEN }}"
+        firebase deploy --only firestore:indexes --project qpc-habit-tracker-app-2188c --token "${{ secrets.FIREBASE_DEV_TOKEN }}"
       env:
         FIREBASE_DEV_TOKEN: ${{ secrets.FIREBASE_DEV_TOKEN }}
 
