@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:frontend/base.dart';
@@ -6,7 +8,7 @@ import 'package:frontend/services/auth_service.dart';
 import 'package:frontend/services/navigation_service.dart';
 import 'package:frontend/routes/routes.dart';
 import 'package:frontend/services/logger.dart';
-
+import 'package:frontend/services/treats_service.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -23,6 +25,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   String? _errorMessage;
   bool _isLoading = true;
   Map<String, dynamic>? _userData;
+  final TreatService treatService = TreatService();
 
   @override
   void initState() {
@@ -41,11 +44,11 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         return;
       }
 
-              Log.i('Current user: ${user.uid}');
-      
+      Log.i('Current user: ${user.uid}');
+
       final docRef = AuthService.userDoc;
       final doc = await docRef.get();
-      
+
       if (!doc.exists) {
         setState(() {
           _errorMessage = 'User data not found. Please complete onboarding.';
@@ -69,7 +72,8 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       } else {
         try {
           final lastDate = DateTime.parse(lastCompleted);
-          needsReset = today.year != lastDate.year ||
+          needsReset =
+              today.year != lastDate.year ||
               today.month != lastDate.month ||
               today.day != lastDate.day;
         } catch (e) {
@@ -104,21 +108,26 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           habit['completedCount'] = 0;
         }
       }
-      _completed = _habits.map<bool>((h) => h['completedToday'] == true).toList();
+      _completed = _habits
+          .map<bool>((h) => h['completedToday'] == true)
+          .toList();
       _dataLoaded = true;
 
       setState(() {
-        _userData = {
-          ...data,
-          'habits': habits,
-          'lastCompletedDate': today.toIso8601String(),
-        } as Map<String, dynamic>;
+        _userData =
+            {
+                  ...data,
+                  'habits': habits,
+                  'lastCompletedDate': today.toIso8601String(),
+                }
+                as Map<String, dynamic>;
         _isLoading = false;
       });
     } catch (e) {
       Log.e('Error loading user data', e);
       setState(() {
-        _errorMessage = 'Failed to load data. Please check your connection and try again.';
+        _errorMessage =
+            'Failed to load data. Please check your connection and try again.';
         _isLoading = false;
       });
     }
@@ -126,15 +135,26 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
   Future<void> _updateHabitStatus(int index, bool value) async {
     try {
+      // Handle treats logic before setState
+      if (value == true && _habits[index]['completedToday'] != true) {
+        await treatService.createUserDocument();
+        await treatService.incrementTreats(10);
+        _habits[index]['completedCount'] =
+            (_habits[index]['completedCount'] ?? 0) + 1;
+      } else if (value == false && _habits[index]['completedToday'] == true) {
+        if ((_habits[index]['completedCount'] ?? 0) > 0) {
+          await treatService.createUserDocument();
+          await treatService.incrementTreats(-10);
+          Log.d('Take 10 away');
+          final x = await treatService.getTreats();
+          Log.d('Current treats: $x');
+          _habits[index]['completedCount'] =
+              (_habits[index]['completedCount'] ?? 1) - 1;
+        }
+      }
+
       setState(() {
         _completed[index] = value;
-        if (value == true && _habits[index]['completedToday'] != true) {
-          _habits[index]['completedCount'] = (_habits[index]['completedCount'] ?? 0) + 1;
-        } else if (value == false && _habits[index]['completedToday'] == true) {
-          if ((_habits[index]['completedCount'] ?? 0) > 0) {
-            _habits[index]['completedCount'] = (_habits[index]['completedCount'] ?? 1) - 1;
-          }
-        }
         _habits[index]['completedToday'] = value;
       });
 
@@ -148,8 +168,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
           // Try to add checkin record
           try {
-            final checkinsRef = AuthService.userDoc
-                .collection('checkins');
+            final checkinsRef = AuthService.userDoc.collection('checkins');
             await checkinsRef.add({
               'habit': _habits[index]['title'],
               'completed': value,
@@ -215,15 +234,12 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
     return BaseScreen(
       showAppBar: false,
-      bottomNav: BottomNavBar(
-        currentIndex: 0,
-        onTap: _onNavTap,
-      ),
+      bottomNav: BottomNavBar(currentIndex: 0, onTap: _onNavTap),
       child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _errorMessage != null
-              ? _buildErrorState(theme, _errorMessage!)
-              : _buildHomeContent(theme),
+          ? _buildErrorState(theme, _errorMessage!)
+          : _buildHomeContent(theme),
     );
   }
 
@@ -234,11 +250,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.error_outline,
-              size: 64,
-              color: theme.colorScheme.error,
-            ),
+            Icon(Icons.error_outline, size: 64, color: theme.colorScheme.error),
             const SizedBox(height: 16),
             Text(
               message,
@@ -266,17 +278,17 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   Widget _buildHomeContent(ThemeData theme) {
     final name = _userData?['name'] ?? 'Friend';
     final List habits = _userData?['habits'] ?? [];
-    
+
     if (!_dataLoaded) {
       return const Center(child: CircularProgressIndicator());
     }
 
     int remaining = _completed.where((c) => !c).length;
-    
+
     // Separate habits into completed and incomplete
     List<int> incompleteHabitIndices = [];
     List<int> completedHabitIndices = [];
-    
+
     for (int i = 0; i < _habits.length; i++) {
       if (_completed[i]) {
         completedHabitIndices.add(i);
@@ -304,73 +316,92 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             ),
             const SizedBox(height: 16),
             Expanded(
-              child: _habits.isEmpty 
+              child: _habits.isEmpty
                   ? _buildEmptyState(theme)
                   : ListView(
                       physics: const BouncingScrollPhysics(),
                       children: [
                         // Today's Habits Section
                         if (incompleteHabitIndices.isNotEmpty) ...[
-                          _buildSectionHeader(theme, "Today's Habits", Icons.today, theme.colorScheme.primary),
+                          _buildSectionHeader(
+                            theme,
+                            "Today's Habits",
+                            Icons.today,
+                            theme.colorScheme.primary,
+                          ),
                           const SizedBox(height: 12),
-                          ...incompleteHabitIndices.map((index) => 
-                            AnimatedSwitcher(
+                          ...incompleteHabitIndices.map(
+                            (index) => AnimatedSwitcher(
                               duration: const Duration(milliseconds: 300),
-                              transitionBuilder: (Widget child, Animation<double> animation) {
-                                return SlideTransition(
-                                  position: Tween<Offset>(
-                                    begin: const Offset(0, -0.5),
-                                    end: Offset.zero,
-                                  ).animate(CurvedAnimation(
-                                    parent: animation,
-                                    curve: Curves.easeInOut,
-                                  )),
-                                  child: FadeTransition(
-                                    opacity: animation,
-                                    child: child,
-                                  ),
-                                );
-                              },
+                              transitionBuilder:
+                                  (Widget child, Animation<double> animation) {
+                                    return SlideTransition(
+                                      position:
+                                          Tween<Offset>(
+                                            begin: const Offset(0, -0.5),
+                                            end: Offset.zero,
+                                          ).animate(
+                                            CurvedAnimation(
+                                              parent: animation,
+                                              curve: Curves.easeInOut,
+                                            ),
+                                          ),
+                                      child: FadeTransition(
+                                        opacity: animation,
+                                        child: child,
+                                      ),
+                                    );
+                                  },
                               child: _buildHabitCard(index, theme),
-                                key: ValueKey('incomplete_$index'),
+                              key: ValueKey('incomplete_$index'),
                             ),
                           ),
                           const SizedBox(height: 20),
                         ],
-                        
+
                         // Divider between sections
-                        if (incompleteHabitIndices.isNotEmpty && completedHabitIndices.isNotEmpty)
+                        if (incompleteHabitIndices.isNotEmpty &&
+                            completedHabitIndices.isNotEmpty)
                           _buildSectionDivider(theme),
-                        
+
                         // Finished Habits Section
                         if (completedHabitIndices.isNotEmpty) ...[
-                          _buildSectionHeader(theme, "Finished Habits", Icons.check_circle, Colors.green),
+                          _buildSectionHeader(
+                            theme,
+                            "Finished Habits",
+                            Icons.check_circle,
+                            Colors.green,
+                          ),
                           const SizedBox(height: 12),
-                          ...completedHabitIndices.map((index) => 
-                            AnimatedSwitcher(
+                          ...completedHabitIndices.map(
+                            (index) => AnimatedSwitcher(
                               duration: const Duration(milliseconds: 300),
-                              transitionBuilder: (Widget child, Animation<double> animation) {
-                                return SlideTransition(
-                                  position: Tween<Offset>(
-                                    begin: const Offset(0, 0.5),
-                                    end: Offset.zero,
-                                  ).animate(CurvedAnimation(
-                                    parent: animation,
-                                    curve: Curves.easeInOut,
-                                  )),
-                                  child: FadeTransition(
-                                    opacity: animation,
-                                    child: child,
-                                  ),
-                                );
-                              },
+                              transitionBuilder:
+                                  (Widget child, Animation<double> animation) {
+                                    return SlideTransition(
+                                      position:
+                                          Tween<Offset>(
+                                            begin: const Offset(0, 0.5),
+                                            end: Offset.zero,
+                                          ).animate(
+                                            CurvedAnimation(
+                                              parent: animation,
+                                              curve: Curves.easeInOut,
+                                            ),
+                                          ),
+                                      child: FadeTransition(
+                                        opacity: animation,
+                                        child: child,
+                                      ),
+                                    );
+                                  },
                               child: _buildHabitCard(index, theme),
-                                key: ValueKey('completed_$index'),
+                              key: ValueKey('completed_$index'),
                             ),
                           ),
                           const SizedBox(height: 20),
                         ],
-                        
+
                         const SizedBox(height: 80),
                       ],
                     ),
@@ -417,11 +448,44 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           'HI ${name.toUpperCase()} 👋',
           style: theme.textTheme.displayMedium,
         ),
+        FutureBuilder<int?>(
+          future: treatService.getTreats(),
+          builder: (context, snapshot) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: const Color.fromARGB(0, 0, 0, 0),
+                      width: 2,
+                    ),
+                  ),
+                  child: Text(
+                    '🍪 ${snapshot.data ?? 0}',
+                    style: TextStyle(
+                      fontSize: 17.5,
+                      fontWeight: FontWeight.bold,
+                      color: const Color.fromARGB(229, 0, 0, 0),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
         Image.asset(
           'assets/frog.png',
           height: 60,
           errorBuilder: (context, error, stackTrace) {
-            return const Icon(Icons.sentiment_very_satisfied, size: 60, color: Colors.grey);
+            return const Icon(
+              Icons.sentiment_very_satisfied,
+              size: 60,
+              color: Colors.grey,
+            );
           },
         ),
       ],
@@ -429,29 +493,35 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   }
 
   Widget _buildHabitCard(int index, ThemeData theme) {
-    bool isSleepHabit = _habits[index]['title'].toString().toLowerCase().contains('sleep');
+    final TreatService treatService = TreatService();
+    bool isSleepHabit = _habits[index]['title']
+        .toString()
+        .toLowerCase()
+        .contains('sleep');
     bool isCompleted = _completed[index];
-    
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeInOut,
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
       decoration: BoxDecoration(
-        color: isCompleted 
-            ? const Color(0xFFE8F5E8).withOpacity(0.7)  // Light green for completed
-            : const Color(0xFFF0F4F2),                   // Original color for incomplete
+        color: isCompleted
+            ? const Color(0xFFE8F5E8).withOpacity(
+                0.7,
+              ) // Light green for completed
+            : const Color(0xFFF0F4F2), // Original color for incomplete
         borderRadius: BorderRadius.circular(16),
-        border: isCompleted 
+        border: isCompleted
             ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
             : null,
-        boxShadow: isCompleted 
+        boxShadow: isCompleted
             ? [
                 BoxShadow(
                   color: Colors.green.withOpacity(0.1),
                   blurRadius: 4,
                   offset: const Offset(0, 2),
-                )
+                ),
               ]
             : null,
       ),
@@ -474,8 +544,10 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                   _habits[index]['title'] ?? '',
                   style: theme.textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: isCompleted 
-                        ? Colors.green.shade700  // Green text for completed
+                    color: isCompleted
+                        ? Colors
+                              .green
+                              .shade700 // Green text for completed
                         : (isSleepHabit ? Colors.deepPurple : Colors.black),
                     decoration: isCompleted ? TextDecoration.lineThrough : null,
                   ),
@@ -483,8 +555,10 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
               ),
               if (isSleepHabit)
                 Icon(
-                  Icons.nightlight_round, 
-                  color: isCompleted ? Colors.green.shade700 : Colors.deepPurple
+                  Icons.nightlight_round,
+                  color: isCompleted
+                      ? Colors.green.shade700
+                      : Colors.deepPurple,
                 ),
             ],
           ),
@@ -503,7 +577,12 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     );
   }
 
-  Widget _buildSectionHeader(ThemeData theme, String title, IconData icon, Color color) {
+  Widget _buildSectionHeader(
+    ThemeData theme,
+    String title,
+    IconData icon,
+    Color color,
+  ) {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeInOut,
@@ -511,10 +590,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: color.withOpacity(0.2),
-          width: 1,
-        ),
+        border: Border.all(color: color.withOpacity(0.2), width: 1),
       ),
       child: Row(
         children: [
@@ -552,7 +628,10 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 4.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16.0,
+              vertical: 4.0,
+            ),
             decoration: BoxDecoration(
               color: theme.colorScheme.onSurface.withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),

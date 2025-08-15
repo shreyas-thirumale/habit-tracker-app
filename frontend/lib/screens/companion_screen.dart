@@ -1,11 +1,13 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:frontend/data/mock_data.dart';
+import 'package:frontend/services/treats_service.dart';
 import '../base.dart';
 import '../shared_components/bottom_nav_bar.dart';
 import '../services/navigation_service.dart';
 import '../routes/routes.dart';
 import '../shared_components/speech_bubble.dart';
+import '../shared_components/shimmer_text.dart';
 
 class CompanionScreen extends StatefulWidget {
   const CompanionScreen({super.key});
@@ -17,6 +19,7 @@ class CompanionScreen extends StatefulWidget {
 class _CompanionScreenState extends State<CompanionScreen> {
   bool _showBubble = false;
   String _currentMessage = '';
+  final TreatService treatService = TreatService();
 
   void _onBackToHome(BuildContext context) {
     Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
@@ -66,6 +69,48 @@ class _CompanionScreenState extends State<CompanionScreen> {
           Stack(
             alignment: Alignment.topCenter,
             children: [
+              Positioned(
+                left: 50,
+                child: FutureBuilder<int?>(
+                  future: treatService.getTreats(),
+                  builder: (context, snapshot) {
+                    if (snapshot.hasError) {
+                      return Text(
+                        "Error: ${snapshot.error}",
+                        style: theme.textTheme.titleLarge,
+                      );
+                    } else {
+                      final treatAmount = snapshot.data ?? 0;
+                      return Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'Treats:\n\n', // label
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 27,
+                                color: Color.fromRGBO(109, 93, 211, 1),
+                              ),
+                            ),
+                            WidgetSpan(
+                              child: ShimmerText(
+                                text: '🍪 $treatAmount',
+                                style: theme.textTheme.titleLarge?.copyWith(
+                                  fontSize: 36,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                                duration: const Duration(seconds: 3),
+                              ),
+                            ),
+                          ],
+                        ),
+                        textAlign: TextAlign.center,
+                      );
+                    }
+                  },
+                ),
+              ),
+
               Padding(
                 padding: const EdgeInsets.only(top: 15),
                 child: Center(
