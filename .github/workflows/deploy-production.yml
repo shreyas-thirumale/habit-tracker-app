@@ -44,7 +44,7 @@ jobs:
       
     - name: Deploy to Firebase Hosting
       run: |
-        firebase deploy --only hosting --project production-project-id --token "${{ secrets.FIREBASE_TOKEN }}"
+        firebase deploy --only hosting --project qpc-habit-tracker-app-2188c --token "${{ secrets.FIREBASE_TOKEN }}"
       env:
         FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
 
@@ -73,19 +73,19 @@ jobs:
       
     - name: Deploy Firebase Functions
       run: |
-        firebase deploy --only functions --project production-project-id --token "${{ secrets.FIREBASE_TOKEN }}"
+        firebase deploy --only functions --project qpc-habit-tracker-app-2188c --token "${{ secrets.FIREBASE_TOKEN }}"
       env:
         FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         
     - name: Deploy Firestore Rules
       run: |
-        firebase deploy --only firestore:rules --project production-project-id --token "${{ secrets.FIREBASE_TOKEN }}"
+        firebase deploy --only firestore:rules --project qpc-habit-tracker-app-2188c --token "${{ secrets.FIREBASE_TOKEN }}"
       env:
         FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         
     - name: Deploy Firestore Indexes
       run: |
-        firebase deploy --only firestore:indexes --project production-project-id --token "${{ secrets.FIREBASE_TOKEN }}"
+        firebase deploy --only firestore:indexes --project qpc-habit-tracker-app-2188c --token "${{ secrets.FIREBASE_TOKEN }}"
       env:
         FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
 
