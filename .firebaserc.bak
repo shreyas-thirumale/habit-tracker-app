@@ -1,0 +1,13 @@
+{
+  "projects": {
+    "default": "qpc-habit-tracker-app-2188c"
+  },
+  "targets": {
+    "qpc-habit-tracker-app-2188c": {
+      "hosting": {
+        "dev": ["qpc-habit-tracker-dev"],
+        "prod": ["qpc-habit-tracker-prod"]
+      }
+    }
+  }
+}
