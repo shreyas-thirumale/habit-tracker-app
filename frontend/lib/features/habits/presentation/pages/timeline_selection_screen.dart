@@ -15,7 +15,7 @@ class TimelineSelectionScreen extends StatefulWidget {
 class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
   String? selectedTimeline;
   String selectedGoal = '';
-  String selectedApproach = '';
+  List<String> selectedApproaches = []; // Changed to List for multiple approaches
   String customSelectedUnit = 'Weeks';
   String? customInputValue = '1';
   String? errorText;
@@ -26,7 +26,12 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is Map) {
       selectedGoal = args['goal'] as String? ?? '';
-      selectedApproach = args['approach'] as String? ?? '';
+      // Handle both single approach (backward compatibility) and multiple approaches
+      if (args['approaches'] != null) {
+        selectedApproaches = List<String>.from(args['approaches']);
+      } else if (args['approach'] != null) {
+        selectedApproaches = [args['approach'] as String];
+      }
     }
   }
 
@@ -52,6 +57,56 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
               style: AppStyles.subtitle,
               textAlign: TextAlign.center,
             ),
+            // Display selected approaches
+            if (selectedApproaches.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: theme.colorScheme.primary.withOpacity(0.3),
+                    width: 1,
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      'Selected Approaches:',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: theme.colorScheme.primary,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: selectedApproaches.map((approach) => 
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.primary,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            approach,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ).toList(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 32),
             Wrap(
               spacing: 16,
@@ -104,34 +159,34 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
                             customSelectedUnit = newValue!;
                           });
                         },
-                        decoration: InputDecoration(
-                          border: OutlineInputBorder(),
-                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-
             const SizedBox(height: 32),
-            Image.asset(
-              'assets/timelineavatar.png',
-              height: 200,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  height: 200,
-                  width: 200,
-                  decoration: BoxDecoration(
-                    color: Colors.grey[200],
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.schedule,
-                    size: 80,
-                    color: Colors.grey,
-                  ),
-                );
-              },
+            // Timeline avatar
+            Center(
+              child: Image.asset(
+                'assets/timelineavatar.png',
+                height: 120,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    height: 120,
+                    width: 120,
+                    decoration: BoxDecoration(
+                      color: Colors.grey[200],
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.schedule,
+                      size: 80,
+                      color: Colors.grey,
+                    ),
+                  );
+                },
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -180,7 +235,7 @@ class _TimelineSelectionScreenState extends State<TimelineSelectionScreen> {
                           '/habit_plan_preview',
                           arguments: {
                             'goal': selectedGoal,
-                            'approach': selectedApproach,
+                            'approaches': selectedApproaches, // Pass as list
                             'timeline': selectedTimeline,
                           },
                         );
