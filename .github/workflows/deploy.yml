@@ -3,7 +3,7 @@ name: Deploy to Firebase Hosting
 on:
   push:
     branches:
-      - main
+      - main   
   workflow_dispatch:
 
 jobs:
@@ -18,12 +18,6 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Set up Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.35.1'
-          channel: 'stable'
-
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
 
@@ -32,10 +26,18 @@ jobs:
           echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > $GITHUB_WORKSPACE/firebase.json
           echo "GOOGLE_APPLICATION_CREDENTIALS=$GITHUB_WORKSPACE/firebase.json" >> $GITHUB_ENV
 
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.35.1'   
+
       - name: Build Flutter Web
         run: |
           cd frontend
           flutter build web
 
-      - name: Deploy to Firebase
-        run: firebase deploy --only hosting --project qpc-habit-tracker-app-2188c
+      - name: Move build output
+        run: mv frontend/build/web build/
+
+      - name: Deploy to Firebase (Dev)
+        run: firebase deploy --only hosting:qpc-habit-tracker-dev --project qpc-habit-tracker-app-2188c
