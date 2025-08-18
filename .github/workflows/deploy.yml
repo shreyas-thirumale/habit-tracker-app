@@ -36,8 +36,11 @@ jobs:
           cd frontend
           flutter build web
 
-      - name: Move build output
-        run: mv frontend/build/web build/
+      - name: Prepare hosting folder
+        run: |
+          rm -rf build/web
+          mkdir -p build
+          mv frontend/build/web build/web
 
-      - name: Deploy to Firebase (Dev)
-        run: firebase deploy --only hosting:qpc-habit-tracker-dev --project qpc-habit-tracker-app-2188c
+      - name: Deploy to Firebase
+        run: firebase deploy --only hosting --project qpc-habit-tracker-app-2188c
