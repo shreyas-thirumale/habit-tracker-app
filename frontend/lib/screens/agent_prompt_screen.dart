@@ -12,7 +12,7 @@ class AgentPromptScreen extends StatefulWidget {
 }
 
 class _AgentPromptScreenState extends State<AgentPromptScreen> {
-  String? _selectedApproach;
+  Set<String> _selectedApproaches = {}; // Changed to Set for multiple selection
   late String selectedGoal;
   List<String> _approaches = [];
 
@@ -102,20 +102,20 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
                 width: double.infinity,
                 height: 56,
                 child: ElevatedButton(
-                  onPressed: _selectedApproach != null
+                  onPressed: _selectedApproaches.isNotEmpty
                       ? () {
                           Navigator.pushNamed(
                             context,
                             '/timeline',
                             arguments: {
                               'goal': selectedGoal,
-                              'approach': _selectedApproach,
+                              'approaches': _selectedApproaches.toList(), // Pass as list
                             },
                           );
                         }
                       : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _selectedApproach != null ? theme.colorScheme.primary : Colors.grey.shade300,
+                    backgroundColor: _selectedApproaches.isNotEmpty ? theme.colorScheme.primary : Colors.grey.shade300,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),
                     ),
@@ -136,7 +136,7 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
   }
 
   Widget _buildApproachChip(String approach, ThemeData theme) {
-    final bool selected = _selectedApproach == approach;
+    final bool selected = _selectedApproaches.contains(approach);
     return ChoiceChip(
       label: Row(
         mainAxisSize: MainAxisSize.min,
@@ -155,14 +155,27 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
               fontSize: 16,
             ),
           ),
+          // Add checkmark for selected approaches
+          if (selected) ...[
+            const SizedBox(width: 8),
+            Icon(
+              Icons.check_circle,
+              color: Colors.white,
+              size: 20,
+            ),
+          ],
         ],
       ),
       selected: selected,
       selectedColor: theme.colorScheme.primary,
       backgroundColor: Colors.grey.shade200,
-      onSelected: (_) {
+      onSelected: (isSelected) {
         setState(() {
-          _selectedApproach = approach;
+          if (isSelected) {
+            _selectedApproaches.add(approach);
+          } else {
+            _selectedApproaches.remove(approach);
+          }
         });
       },
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),

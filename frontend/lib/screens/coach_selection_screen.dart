@@ -140,7 +140,7 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                                   final selectedCoach = MockData.coaches.firstWhere((c) => c['id'] == _selectedCoachId);
                                   await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
                                     'goal': journeyData['goal'],
-                                    'approach': journeyData['approach'],
+                                    'approaches': journeyData['approaches'], // Store as list
                                     'timeline': journeyData['timeline'],
                                     'habits': journeyData['habits'],
                                     'coach': selectedCoach['name'],

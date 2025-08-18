@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 class AISuggestionService {
   static Future<List<Map<String, dynamic>>> getHabitSuggestions({
     required String goal,
-    String? approach,
+    List<String>? approaches, // Changed to List for multiple approaches
     String? timeline,
   }) async {
     try {
@@ -12,7 +12,7 @@ class AISuggestionService {
       const apiKey = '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';
       print('Using API key for habit suggestions');
       
-      final prompt = _buildPrompt(goal, approach, timeline);
+      final prompt = _buildPrompt(goal, approaches, timeline);
       final response = await http.post(
         Uri.parse('https://api.openai.com/v1/chat/completions'),
         headers: {
@@ -47,7 +47,7 @@ class AISuggestionService {
         } catch (e) {
           print('Error parsing AI response: $e');
           // Fallback to rules-based if parsing fails
-          return _rulesBasedSuggestions(goal: goal, approach: approach, timeline: timeline);
+          return _rulesBasedSuggestions(goal: goal, approaches: approaches, timeline: timeline);
         }
       } else {
         print('API Error: Status ${response.statusCode} - ${response.body}');
@@ -57,29 +57,31 @@ class AISuggestionService {
         }
       }
       // Fallback to rules-based if API fails
-      return _rulesBasedSuggestions(goal: goal, approach: approach, timeline: timeline);
+      return _rulesBasedSuggestions(goal: goal, approaches: approaches, timeline: timeline);
     } catch (e) {
       print('Error in getHabitSuggestions: $e');
-      return _rulesBasedSuggestions(goal: goal, approach: approach, timeline: timeline);
+      return _rulesBasedSuggestions(goal: goal, approaches: approaches, timeline: timeline);
     }
   }
 
-  static String _buildPrompt(String goal, String? approach, String? timeline) {
+  static String _buildPrompt(String goal, List<String>? approaches, String? timeline) {
     String prompt = 'My goal is: $goal.';
-    if (approach != null && approach.isNotEmpty) prompt += ' My approach: $approach.';
+    if (approaches != null && approaches.isNotEmpty) {
+      prompt += ' My approaches: ${approaches.join(', ')}.';
+    }
     if (timeline != null && timeline.isNotEmpty) prompt += ' Timeline: $timeline.';
     prompt += ' Suggest a habit plan.';
     return prompt;
   }
 
-  static List<Map<String, dynamic>> _rulesBasedSuggestions({required String goal, String? approach, String? timeline}) {
+  static List<Map<String, dynamic>> _rulesBasedSuggestions({required String goal, List<String>? approaches, String? timeline}) {
     // Enhanced rules-based fallback with more comprehensive suggestions
     final goalLower = goal.toLowerCase();
-    final approachLower = approach?.toLowerCase() ?? '';
+    final approachesLower = approaches?.map((a) => a.toLowerCase()).toList() ?? [];
     
     // Fitness and health goals
     if (goalLower.contains('shape') || goalLower.contains('fit') || goalLower.contains('weight') || 
-        approachLower.contains('gym') || approachLower.contains('exercise')) {
+        approachesLower.any((a) => a.contains('gym') || a.contains('exercise'))) {
       return [
         {'title': 'Go to gym', 'frequency': '3x/week', 'days': ['M', 'W', 'F']},
         {'title': 'Drink 8 glasses of water', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
@@ -120,12 +122,23 @@ class AISuggestionService {
     }
     
     // Sleep and routine goals
-    if (goalLower.contains('sleep') || goalLower.contains('routine') || goalLower.contains('schedule')) {
+    if (goalLower.contains('sleep') || goalLower.contains('routine') || goalLower.contains('schedule') ||
+        approachesLower.any((a) => a.contains('sleep') || a.contains('routine'))) {
       return [
         {'title': 'Go to bed by 10 PM', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
         {'title': 'Wake up at 7 AM', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
         {'title': 'No screens 1 hour before bed', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
         {'title': 'Morning routine (5 minutes)', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+      ];
+    }
+    
+    // Nutrition goals
+    if (approachesLower.any((a) => a.contains('nutrition'))) {
+      return [
+        {'title': 'Eat a healthy breakfast', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+        {'title': 'Drink 8 glasses of water', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
+        {'title': 'Plan meals for the week', 'frequency': 'Weekly', 'days': ['S']},
+        {'title': 'Eat vegetables with every meal', 'frequency': 'Daily', 'days': ['M', 'T', 'W', 'T', 'F', 'S', 'S']},
       ];
     }
     

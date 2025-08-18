@@ -141,11 +141,11 @@ class MyApp extends StatelessWidget {
             case '/agent_prompt':
               return {'goal': 'Get in shape'};
             case '/timeline':
-              return {'goal': 'Get in shape', 'approach': 'Gym'};
+              return {'goal': 'Get in shape', 'approaches': ['Gym']};
             case '/habit_plan_preview':
-              return {'goal': 'Get in shape', 'approach': 'Gym', 'timeline': '2 Weeks'};
+              return {'goal': 'Get in shape', 'approaches': ['Gym'], 'timeline': '2 Weeks'};
             case '/coach':
-              return {'goal': 'Get in shape', 'approach': 'Gym', 'timeline': '2 Weeks', 'habits': []};
+              return {'goal': 'Get in shape', 'approaches': ['Gym'], 'timeline': '2 Weeks', 'habits': []};
             case '/tracker':
               return {'habits': []};
             case '/chat':
@@ -169,7 +169,7 @@ class MyApp extends StatelessWidget {
             );
           case '/timeline':
             final args = settings.arguments;
-            final argVal = (args is Map && args['goal'] != null && args['approach'] != null)
+            final argVal = (args is Map && args['goal'] != null && (args['approach'] != null || args['approaches'] != null))
                 ? args
                 : _mockArgs('/timeline');
             return MaterialPageRoute(
@@ -183,7 +183,7 @@ class MyApp extends StatelessWidget {
             );
           case '/habit_plan_preview':
             final args = settings.arguments;
-            final argVal = (args is Map && args['goal'] != null && args['approach'] != null && args['timeline'] != null)
+            final argVal = (args is Map && args['goal'] != null && (args['approach'] != null || args['approaches'] != null) && args['timeline'] != null)
                 ? args
                 : _mockArgs('/habit_plan_preview');
             return MaterialPageRoute(
@@ -197,7 +197,7 @@ class MyApp extends StatelessWidget {
             );
           case '/coach':
             final args = settings.arguments;
-            final argVal = (args is Map && args['goal'] != null && args['approach'] != null && args['timeline'] != null && args['habits'] != null && args['coachType'] != null)
+            final argVal = (args is Map && args['goal'] != null && (args['approach'] != null || args['approaches'] != null) && args['timeline'] != null && args['habits'] != null && args['coachType'] != null)
                 ? args
                 : _mockArgs('/coach');
             return MaterialPageRoute(

@@ -15,7 +15,7 @@ class HabitPlanPreviewScreen extends StatefulWidget {
 class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
   bool _saving = false;
   String selectedGoal = '';
-  String selectedApproach = '';
+  List<String> selectedApproaches = []; // Changed to List for multiple approaches
   String selectedTimeline = '';
   List habits = [];
 
@@ -48,7 +48,12 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
     if (args != null && args is Map) {
       setState(() {
         selectedGoal = args['goal'] as String? ?? '';
-        selectedApproach = args['approach'] as String? ?? '';
+        // Handle both single approach (backward compatibility) and multiple approaches
+        if (args['approaches'] != null) {
+          selectedApproaches = List<String>.from(args['approaches']);
+        } else if (args['approach'] != null) {
+          selectedApproaches = [args['approach'] as String];
+        }
         selectedTimeline = args['timeline'] as String? ?? '';
         habits = args['habits'] as List? ?? [];
       });
@@ -58,7 +63,7 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
   @override
   Widget build(BuildContext context) {
     if (selectedGoal.isEmpty ||
-        selectedApproach.isEmpty ||
+        selectedApproaches.isEmpty ||
         selectedTimeline.isEmpty) {
       return const Scaffold(
         body: Center(
@@ -72,7 +77,7 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
     }
 
     Log.i(
-      'Plan Preview lookup: goal=$selectedGoal, approach=$selectedApproach',
+      'Plan Preview lookup: goal=$selectedGoal, approaches=${selectedApproaches.join(', ')}',
     );
 
     // Find the goal data
@@ -87,28 +92,37 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
     Log.i('Approaches found: ${approaches.length}');
 
     if (approaches.isNotEmpty) {
-      // Find the approach data
-      Map<String, dynamic> approachData;
-      try {
-        final foundApproach = approaches.where(
-          (a) => a['label'] == selectedApproach,
-        );
-        if (foundApproach.isNotEmpty) {
-          approachData = foundApproach.first;
-        } else {
-          approachData = approaches[0];
+      // Combine habits from all selected approaches
+      List<Map<String, dynamic>> combinedHabits = [];
+      Set<String> habitTitles = {}; // To avoid duplicates
+      
+      for (String approachName in selectedApproaches) {
+        try {
+          final foundApproach = approaches.where(
+            (a) => a['label'] == approachName,
+          );
+          if (foundApproach.isNotEmpty) {
+            final approachData = foundApproach.first;
+            final List approachHabits = approachData['habits'] as List;
+            
+            // Add habits from this approach, avoiding duplicates
+            for (var habit in approachHabits) {
+              if (!habitTitles.contains(habit['title'])) {
+                habitTitles.add(habit['title']);
+                combinedHabits.add(Map<String, dynamic>.from(habit));
+              }
+            }
+          }
+        } catch (e) {
+          Log.e('Error processing approach: $approachName', e);
         }
-      } catch (e) {
-        Log.e('Error finding approach', e);
-        approachData = approaches[0];
       }
 
-      final List currentHabits = approachData['habits'] as List;
-      Log.i('Habits found: ${currentHabits.length}');
+      Log.i('Combined habits from ${selectedApproaches.length} approaches: ${combinedHabits.length} total habits');
 
       // Ensure habits to be saved are not empty if previewing habits
-      if (habits.isEmpty && currentHabits.isNotEmpty) {
-        habits = List<Map<String, dynamic>>.from(currentHabits);
+      if (habits.isEmpty && combinedHabits.isNotEmpty) {
+        habits = combinedHabits;
       }
 
       return BaseScreen(
@@ -129,6 +143,56 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
                 style: AppStyles.subtitle,
                 textAlign: TextAlign.center,
               ),
+              // Display selected approaches
+              if (selectedApproaches.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+                      width: 1,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        'Combined from approaches:',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.primary,
+                          fontSize: 16,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: selectedApproaches.map((approach) => 
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context).colorScheme.primary,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              approach,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ),
+                        ).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               ...habits.map((habit) => _buildHabitCard(habit)).toList(),
               const SizedBox(height: 12),
@@ -663,7 +727,7 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
           '/coach',
           arguments: {
             'goal': selectedGoal,
-            'approach': selectedApproach,
+            'approaches': selectedApproaches,
             'timeline': selectedTimeline,
             'habits': habits,
             'coachType': coachType,
