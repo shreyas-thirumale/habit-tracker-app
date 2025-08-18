@@ -8,6 +8,8 @@ import 'package:frontend/services/navigation_service.dart';
 import 'package:frontend/routes/routes.dart';
 import 'package:frontend/services/logger.dart';
 import 'package:frontend/services/treats_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_slidable/flutter_slidable.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -144,9 +146,6 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         if ((_habits[index]['completedCount'] ?? 0) > 0) {
           await treatService.createUserDocument();
           await treatService.incrementTreats(-10);
-          Log.d('Take 10 away');
-          final x = await treatService.getTreats();
-          Log.d('Current treats: $x');
           _habits[index]['completedCount'] =
               (_habits[index]['completedCount'] ?? 1) - 1;
         }
@@ -492,85 +491,273 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   }
 
   Widget _buildHabitCard(int index, ThemeData theme) {
-    final TreatService treatService = TreatService();
     bool isSleepHabit = _habits[index]['title']
         .toString()
         .toLowerCase()
         .contains('sleep');
     bool isCompleted = _completed[index];
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeInOut,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-      decoration: BoxDecoration(
-        color: isCompleted
-            ? const Color(0xFFE8F5E8).withOpacity(
-                0.7,
-              ) // Light green for completed
-            : const Color(0xFFF0F4F2), // Original color for incomplete
-        borderRadius: BorderRadius.circular(16),
-        border: isCompleted
-            ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
-            : null,
-        boxShadow: isCompleted
-            ? [
-                BoxShadow(
-                  color: Colors.green.withOpacity(0.1),
-                  blurRadius: 4,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : null,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Slidable(
+      key: ValueKey(index),
+      endActionPane: ActionPane(
+        motion: const DrawerMotion(),
         children: [
-          Row(
+          SlidableAction(
+            onPressed: (_) => _editHabit(index),
+            backgroundColor: Colors.blue,
+            foregroundColor: Colors.white,
+            icon: Icons.edit,
+            label: 'Edit',
+          ),
+          SlidableAction(
+            onPressed: (_) => _addNoteToHabit(index),
+            backgroundColor: Colors.orange,
+            foregroundColor: Colors.white,
+            icon: Icons.note_add,
+            label: 'Add Note',
+          ),
+          SlidableAction(
+            onPressed: (_) => _deleteHabit(index),
+            backgroundColor: Colors.red,
+            foregroundColor: Colors.white,
+            icon: Icons.delete,
+            label: 'Delete',
+          ),
+        ],
+      ),
+      child: GestureDetector(
+        onTap: () => _showHabitDetails(context, _habits[index]),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+          decoration: BoxDecoration(
+            color: isCompleted
+                ? const Color(0xFFE8F5E8).withOpacity(0.7)
+                : const Color(0xFFF0F4F2),
+            borderRadius: BorderRadius.circular(16),
+            border: isCompleted
+                ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
+                : null,
+            boxShadow: isCompleted
+                ? [
+                    BoxShadow(
+                      color: Colors.green.withOpacity(0.1),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Checkbox(
-                value: isCompleted,
-                onChanged: (val) {
-                  if (val != null) {
-                    _updateHabitStatus(index, val);
-                  }
-                },
-                activeColor: Colors.green,
-              ),
-              Expanded(
-                child: Text(
-                  _habits[index]['title'] ?? '',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: isCompleted
-                        ? Colors
-                              .green
-                              .shade700 // Green text for completed
-                        : (isSleepHabit ? Colors.deepPurple : Colors.black),
-                    decoration: isCompleted ? TextDecoration.lineThrough : null,
+              Row(
+                children: [
+                  Checkbox(
+                    value: isCompleted,
+                    onChanged: (val) {
+                      if (val != null) {
+                        _updateHabitStatus(index, val);
+                      }
+                    },
+                    activeColor: Colors.green,
                   ),
-                ),
+                  Icon(
+                    _getHabitIcon(_habits[index]['category']),
+                    color: isCompleted ? Colors.green.shade700 : Colors.grey,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _habits[index]['title'] ?? '',
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: isCompleted
+                            ? Colors.green.shade700
+                            : (isSleepHabit ? Colors.deepPurple : Colors.black),
+                        decoration: isCompleted
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
+                    ),
+                  ),
+                  if (isSleepHabit)
+                    Icon(
+                      Icons.nightlight_round,
+                      color: isCompleted
+                          ? Colors.green.shade700
+                          : Colors.deepPurple,
+                    ),
+                ],
               ),
-              if (isSleepHabit)
-                Icon(
-                  Icons.nightlight_round,
-                  color: isCompleted
-                      ? Colors.green.shade700
-                      : Colors.deepPurple,
+              if (_habits[index]['completedCount'] != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8.0, top: 2.0),
+                  child: Text(
+                    'Completed: ${_habits[index]['completedCount']}x',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: isCompleted ? Colors.green.shade600 : null,
+                    ),
+                  ),
                 ),
             ],
           ),
-          if (_habits[index]['completedCount'] != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 8.0, top: 2.0),
-              child: Text(
-                'Completed: ${_habits[index]['completedCount']}x',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: isCompleted ? Colors.green.shade600 : null,
-                ),
+        ),
+      ),
+    );
+  }
+
+  /// Show full detail modal
+  void _showHabitDetails(BuildContext context, Map<String, dynamic> habit) {
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400), // keeps it neat
+              child: Column(
+                mainAxisSize: MainAxisSize.min, // makes it wrap content height
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    habit['title'] ?? '',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (habit['notes'] != null &&
+                      habit['notes'].toString().isNotEmpty)
+                    Text("📝 Notes: ${habit['notes']}"),
+                  const SizedBox(height: 8),
+                  Text("🔥 Streak: ${habit['streak'] ?? 0} days"),
+                  Text("📅 Created: ${habit['createdAt'] ?? 'Unknown'}"),
+                  const SizedBox(height: 20),
+                  Align(
+                    alignment: Alignment.bottomRight,
+                    child: ElevatedButton.icon(
+                      onPressed: () => Navigator.pop(ctx),
+                      icon: const Icon(Icons.close),
+                      label: const Text("Close"),
+                    ),
+                  ),
+                ],
               ),
             ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Icon helper
+  IconData _getHabitIcon(String? category) {
+    switch (category?.toLowerCase()) {
+      case 'exercise':
+        return Icons.fitness_center;
+      case 'reading':
+        return Icons.menu_book;
+      case 'sleep':
+        return Icons.nightlight_round;
+      case 'diet':
+        return Icons.local_dining;
+      default:
+        return Icons.check_circle_outline;
+    }
+  }
+
+  /// Edit habit (for simplicity, just renames)
+  void _editHabit(int index) {
+    final controller = TextEditingController(text: _habits[index]['title']);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Edit Habit"),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(labelText: "Habit title"),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              setState(() {
+                _habits[index]['title'] = controller.text;
+              });
+              Navigator.pop(ctx);
+            },
+            child: const Text("Save"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Add a note to a habit
+  void _addNoteToHabit(int index) {
+    final controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Add Note"),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(labelText: "Note"),
+          maxLines: 3,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              setState(() {
+                _habits[index]['notes'] = controller.text;
+              });
+              Navigator.pop(ctx);
+            },
+            child: const Text("Add"),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Delete habit
+  void _deleteHabit(int index) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Delete Habit"),
+        content: const Text("Are you sure you want to delete this habit?"),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text("Cancel"),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              setState(() {
+                _habits.removeAt(index);
+                _completed.removeAt(index);
+              });
+              Navigator.pop(ctx);
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            child: const Text("Delete"),
+          ),
         ],
       ),
     );

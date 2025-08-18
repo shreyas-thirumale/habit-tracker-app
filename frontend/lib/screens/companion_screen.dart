@@ -33,6 +33,7 @@ class _CompanionScreenState extends State<CompanionScreen>
   bool _showBubble = false;
   String _currentMessage = '';
   String? errMessage;
+  String? treatErrMessage;
 
   int _currentTreats = 0;
   int _currentXP = 0;
@@ -140,7 +141,7 @@ class _CompanionScreenState extends State<CompanionScreen>
 
   void _handleFeedTreat() async {
     if (_currentTreats <= 0) {
-      setState(() => errMessage = "Insufficient treats!");
+      setState(() => treatErrMessage = "Insufficient treats!");
       return;
     }
 
@@ -312,7 +313,6 @@ class _CompanionScreenState extends State<CompanionScreen>
 
           const SizedBox(height: 24),
 
-          // Level + XP
           // Level + XP + Animated bar
           AnimatedBuilder(
             animation: _levelUpController,
@@ -363,6 +363,12 @@ class _CompanionScreenState extends State<CompanionScreen>
 
           const SizedBox(height: 24),
 
+          if (treatErrMessage != null)
+            Text(
+              treatErrMessage!,
+              style: TextStyle(color: Colors.red, fontSize: 18),
+            ),
+          SizedBox(height: 6),
           // Feed Treat
           SizedBox(
             width: double.infinity,
