@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
+import '../shared_components/shared_components.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -99,62 +100,26 @@ class _LoginScreenState extends State<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const Spacer(),
-            const Text(
-              'Welcome back',
-              style: TextStyle(
-                fontFamily: 'Bungee',
-                fontSize: 28,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Log in to continue\nbuilding your habits.',
-              style: TextStyle(fontSize: 16, fontFamily: 'Inter'),
-              textAlign: TextAlign.center,
+            const AuthHeader(
+              title: 'Welcome back',
+              subtitle: 'Log in to continue\nbuilding your habits.',
             ),
             const SizedBox(height: 32),
             
-            TextField(
+            AuthTextField(
               controller: _emailController,
-              decoration: InputDecoration(
-                labelText: 'Email',
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
+              labelText: 'Email',
               keyboardType: TextInputType.emailAddress,
             ),
             const SizedBox(height: 16),
-            TextField(
+            AuthTextField(
               controller: _passwordController,
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: 'Password',
-                suffixIcon: const Icon(Icons.visibility_off),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-              ),
+              labelText: 'Password',
+              isPassword: true,
             ),
             const SizedBox(height: 12),
-            TextButton(
-              onPressed: () async {
-                final email = _emailController.text.trim();
-                if (email.isEmpty) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please enter your email address')),
-                  );
-                  return;
-                }
-                try {
-                  await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Password reset email sent')),
-                  );
-                } catch (e) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Error: ${e.toString()}')),
-                  );
-                }
-              },
-              child: const Text('Forgot password?'),
+            ForgotPasswordLink(
+              email: _emailController.text.trim(),
             ),
 
             if (_error != null)
@@ -165,66 +130,28 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 8),
             
             // Email/Password Login Button
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF9D84F7),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(32),
-                ),
-              ),
-              onPressed: _isLoading ? null : _login,
-              child: _isLoading
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text(
-                      'Log In',
-                      style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
+            AuthButton(
+              label: 'Log In',
+              onPressed: _login,
+              isLoading: _isLoading,
             ),
             
             const SizedBox(height: 16),
             
             // Google Sign-In Button
-            ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: Colors.black87,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(32),
-                  side: BorderSide(color: Colors.grey.shade300),
-                ),
-              ),
-              onPressed: _isGoogleLoading ? null : _signInWithGoogle,
-              icon: _isGoogleLoading 
-                ? const SizedBox(
-                    width: 20,
-                    height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Image.asset(
-                    'assets/google_logo.png',
-                    height: 20,
-                    width: 20,
-                  ),
-              label: _isGoogleLoading 
-                ? const Text('Signing in...')
-                : const Text('Continue with Google'),
+            SocialLoginButton(
+              label: 'Continue with Google',
+              onPressed: _signInWithGoogle,
+              isLoading: _isGoogleLoading,
+              assetPath: 'assets/google_logo.png',
             ),
             
             const SizedBox(height: 16),
-            const Center(child: Text("Don't have an account?")),
-            Center(
-              child: TextButton(
-                onPressed: () => Navigator.pushNamed(context, '/signup'),
-                child: const Text(
-                  'Create account',
-                  style: TextStyle(color: Color(0xFF7A63E3)),
-                ),
-              ),
+            AuthFooter(
+              questionText: "Don't have an account?",
+              actionText: 'Create account',
+              onActionPressed: () => Navigator.pushNamed(context, '/signup'),
             ),
-            const Spacer(),
-            Image.asset('assets/frog.png', height: 50),
           ],
         ),
       ),
