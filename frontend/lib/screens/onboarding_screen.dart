@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../shared_components/shared_components.dart';
 
 class OnboardingScreen extends StatelessWidget {
   const OnboardingScreen({super.key});
@@ -13,45 +14,20 @@ class OnboardingScreen extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Spacer(),
-            const Text(
-              'Build habits\nthat last.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Bungee',
-                fontSize: 32,
-                color: Colors.black,
-                height: 1.2,
-              ),
+            const HeroHeader(
+              title: 'Build habits\nthat last.',
+              titleSize: 32,
             ),
             const SizedBox(height: 32),
-            Image.asset(
-              'assets/frog.png',
+            const HeroImage(
+              imagePath: 'assets/frog.png',
               height: 200,
             ),
             const Spacer(),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF9D84F7),
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(32),
-                  ),
-                ),
-                onPressed: () {
-                  Navigator.pushNamed(context, '/login');
-                },
-                child: const Text(
-                  'Get Started',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
+            AuthButton(
+              label: 'Get Started',
+              onPressed: () => Navigator.pushNamed(context, '/login'),
+              isExpanded: true,
             ),
           ],
         ),

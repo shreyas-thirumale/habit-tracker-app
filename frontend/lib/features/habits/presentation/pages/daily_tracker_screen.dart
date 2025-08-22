@@ -1,4 +1,4 @@
-import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:frontend/base.dart';
@@ -9,6 +9,10 @@ import 'package:frontend/routes/routes.dart';
 import 'package:frontend/services/logger.dart';
 import 'package:frontend/services/treats_service.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:frontend/features/habits/domain/is_habit_overdue.dart';
+import 'package:frontend/features/habits/data/habits_service.dart';
+import 'package:frontend/features/habits/presentation/widgets/edit_habit_dialog.dart';
+import 'package:frontend/features/habits/presentation/widgets/confirm_delete_dialog.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -30,6 +34,9 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   // NEW: per-habit streaks + today's progress
   Map<String, int> _habitStreaks = {};
   double _todayProgress = 0.0;
+  
+  // Overdue tracking
+  Map<String, Set<String>> _completedDays = {};
 
   @override
   void initState() {
@@ -108,9 +115,39 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     }
   }
 
+  /// Load completed days for all habits (for overdue calculation)
+  Future<void> _loadCompletedDays() async {
+    final Map<String, Set<String>> result = {};
+    
+    for (final habit in _habits) {
+      final title = (habit['title'] as String?)?.trim();
+      if (title == null || title.isEmpty) continue;
+      
+      try {
+        final completedDays = await HabitsService.getCompletedDays(title);
+        result[title] = completedDays;
+      } catch (e) {
+        Log.e('Error loading completed days for habit: $title', e);
+        result[title] = {};
+      }
+    }
+    
+    if (mounted) {
+      setState(() {
+        _completedDays = result;
+      });
+    }
+  }
+
   String _todayMmDd() {
     final now = DateTime.now();
     return "${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}";
+  }
+
+  /// Get completed days for a habit (for overdue calculation)
+  Set<String> _getCompletedDays(int index) {
+    final habitTitle = _habits[index]['title'] as String? ?? '';
+    return _completedDays[habitTitle] ?? {};
   }
 
   Widget _buildTodayProgress(ThemeData theme) {
@@ -270,6 +307,9 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
       // NEW: compute per-habit streaks asynchronously
       await _populateAllHabitStreaks();
+      
+      // Load completed days for overdue calculation
+      await _loadCompletedDays();
     } catch (e) {
       Log.e('Error loading user data', e);
       setState(() {
@@ -388,14 +428,23 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return BaseScreen(
-      showAppBar: false,
-      bottomNav: BottomNavBar(currentIndex: 0, onTap: _onNavTap),
-      child: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage != null
-              ? _buildErrorState(theme, _errorMessage!)
-              : _buildHomeContent(theme),
+    return Scaffold(
+      backgroundColor: theme.colorScheme.background,
+      body: BaseScreen(
+        showAppBar: false,
+        bottomNav: BottomNavBar(currentIndex: 0, onTap: _onNavTap),
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _errorMessage != null
+                ? _buildErrorState(theme, _errorMessage!)
+                : _buildHomeContent(theme),
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addNewHabit,
+        backgroundColor: theme.colorScheme.primary,
+        foregroundColor: Colors.white,
+        child: const Icon(Icons.add),
+      ),
     );
   }
 
@@ -685,6 +734,12 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     bool isCompleted = _completed[index];
     final title = (_habits[index]['title'] as String?) ?? '';
     final streak = _habitStreaks[title.trim()] ?? 0;
+    
+    // Calculate overdue status
+    final overdueResult = IsHabitOverdue.isHabitOverdue(
+      _habits[index],
+      completedDays: _getCompletedDays(index),
+    );
 
     return Slidable(
       key: ValueKey(index),
@@ -697,13 +752,17 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             foregroundColor: Colors.white,
             icon: Icons.edit,
             label: 'Edit',
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(16),
+              bottomLeft: Radius.circular(16),
+            ),
           ),
           SlidableAction(
             onPressed: (_) => _addNoteToHabit(index),
             backgroundColor: Colors.orange,
             foregroundColor: Colors.white,
             icon: Icons.note_add,
-            label: 'Add Note',
+            label: 'Note',
           ),
           SlidableAction(
             onPressed: (_) => _deleteHabit(index),
@@ -711,6 +770,10 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             foregroundColor: Colors.white,
             icon: Icons.delete,
             label: 'Delete',
+            borderRadius: const BorderRadius.only(
+              topRight: Radius.circular(16),
+              bottomRight: Radius.circular(16),
+            ),
           ),
         ],
       ),
@@ -724,11 +787,15 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           decoration: BoxDecoration(
             color: isCompleted
                 ? const Color(0xFFE8F5E8).withOpacity(0.7)
-                : const Color(0xFFF0F4F2),
+                : overdueResult.overdue
+                    ? const Color(0xFFFFF3E0) // Light amber background for overdue
+                    : const Color(0xFFF0F4F2),
             borderRadius: BorderRadius.circular(16),
             border: isCompleted
                 ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
-                : null,
+                : overdueResult.overdue
+                    ? Border.all(color: Colors.orange.withOpacity(0.5), width: 2) // Orange border for overdue
+                    : null,
             boxShadow: isCompleted
                 ? [
                     BoxShadow(
@@ -737,7 +804,15 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                       offset: const Offset(0, 2),
                     ),
                   ]
-                : null,
+                : overdueResult.overdue
+                    ? [
+                        BoxShadow(
+                          color: Colors.orange.withOpacity(0.2),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ]
+                    : null,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -784,13 +859,47 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                         border:
                             Border.all(color: Colors.orange.withOpacity(0.3)),
                       ),
-                      child: Text(
-                        '🔥 $streak',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: Colors.orange,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '🔥 $streak',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Colors.orange,
+                            ),
+                          ),
+                          // Show "at risk" pill if overdue and has streak
+                          if (overdueResult.atRisk) ...[
+                            const SizedBox(width: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.red.withOpacity(0.8),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'at risk',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
+                    ),
+                  ],
+                  
+                  // Overdue warning icon
+                  if (overdueResult.overdue) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: Colors.orange,
+                      size: 20,
                     ),
                   ],
 
@@ -810,6 +919,29 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: isCompleted ? Colors.green.shade600 : null,
                     ),
+                  ),
+                ),
+              
+              // Overdue hint text
+              if (overdueResult.overdue && !isCompleted)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        size: 14,
+                        color: Colors.orange.shade700,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Complete now to keep your streak',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.orange.shade700,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],
@@ -887,34 +1019,43 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     }
   }
 
-  /// Edit habit (for simplicity, just renames)
+  /// Edit habit with enhanced dialog
   void _editHabit(int index) {
-    final controller = TextEditingController(text: _habits[index]['title']);
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Edit Habit"),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(labelText: "Habit title"),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text("Cancel"),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              setState(() {
-                _habits[index]['title'] = controller.text;
+      builder: (ctx) => EditHabitDialog(
+        habit: _habits[index],
+        onSave: (updatedHabit) async {
+          try {
+            // Update local state
+            setState(() {
+              _habits[index] = updatedHabit;
+            });
+            
+            // Update Firestore
+            final habitId = updatedHabit['id'] as String?;
+            if (habitId != null) {
+              await HabitsService.updateHabit(habitId, updatedHabit);
+            } else {
+              // Fallback: update the entire habits array
+              await AuthService.userDoc.update({
+                'habits': _habits,
               });
-              Navigator.pop(ctx);
-              // Also refresh streak cache for renamed habit next frame
-              _populateAllHabitStreaks();
-            },
-            child: const Text("Save"),
-          ),
-        ],
+            }
+            
+            // Refresh streak cache for renamed habit
+            _populateAllHabitStreaks();
+            
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Habit updated successfully')),
+            );
+          } catch (e) {
+            Log.e('Error updating habit', e);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Error updating habit: ${e.toString()}')),
+            );
+          }
+        },
       ),
     );
   }
@@ -950,35 +1091,97 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     );
   }
 
-  /// Delete habit
+  /// Delete habit with confirmation dialog
   void _deleteHabit(int index) {
+    final habitName = _habits[index]['title'] as String? ?? 'this habit';
+    
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text("Delete Habit"),
-        content: const Text("Are you sure you want to delete this habit?"),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text("Cancel"),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              setState(() {
-                final removed = (_habits[index]['title'] as String?)?.trim();
-                _habits.removeAt(index);
-                _completed.removeAt(index);
-                if (removed != null) {
-                  _habitStreaks.remove(removed);
-                }
-                _recalcTodayProgress();
+      builder: (ctx) => ConfirmDeleteDialog(
+        habitName: habitName,
+        onConfirm: () async {
+          try {
+            // Remove from local state
+            setState(() {
+              final removed = (_habits[index]['title'] as String?)?.trim();
+              _habits.removeAt(index);
+              _completed.removeAt(index);
+              if (removed != null) {
+                _habitStreaks.remove(removed);
+                _completedDays.remove(removed);
+              }
+              _recalcTodayProgress();
+            });
+            
+            // Delete from Firestore
+            final habitId = _habits[index]['id'] as String?;
+            if (habitId != null) {
+              await HabitsService.deleteHabit(habitId);
+            } else {
+              // Fallback: update the entire habits array
+              await AuthService.userDoc.update({
+                'habits': _habits,
               });
-              Navigator.pop(ctx);
-            },
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text("Delete"),
-          ),
-        ],
+            }
+            
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Habit deleted successfully')),
+            );
+          } catch (e) {
+            Log.e('Error deleting habit', e);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Error deleting habit: ${e.toString()}')),
+            );
+          }
+        },
+      ),
+    );
+  }
+
+  /// Add a new habit
+  void _addNewHabit() {
+    final newHabit = {
+      'title': '',
+      'frequency': 'daily',
+      'category': 'general',
+      'completedToday': false,
+      'completedCount': 0,
+      'createdAt': DateTime.now().toIso8601String(),
+      'updatedAt': DateTime.now().toIso8601String(),
+    };
+
+    showDialog(
+      context: context,
+      builder: (ctx) => EditHabitDialog(
+        habit: newHabit,
+        onSave: (habitData) async {
+          try {
+            // Add to local state
+            setState(() {
+              _habits.add(habitData);
+              _completed.add(false);
+            });
+            
+            // Save to Firestore
+            await AuthService.userDoc.update({
+              'habits': _habits,
+            });
+            
+            // Refresh data
+            _recalcTodayProgress();
+            await _populateAllHabitStreaks();
+            await _loadCompletedDays();
+            
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Habit added successfully')),
+            );
+          } catch (e) {
+            Log.e('Error adding habit', e);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Error adding habit: ${e.toString()}')),
+            );
+          }
+        },
       ),
     );
   }
