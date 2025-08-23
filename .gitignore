@@ -1,1 +1,4 @@
 .DS_Store
+
+# Monitoring deps
+monitoring/node_modules/
