@@ -1,76 +1,80 @@
-name: Synthetic Monitoring
+name: Synthetic monitoring
 
 on:
+  push:
+    branches: [ "hk/feat-synthetic-monitoring-v2" ]  # or your branch
+  pull_request:
   workflow_dispatch:
-    inputs:
-      STAGING_URL:
-        description: "Staging base URL (e.g., https://your-staging.web.app)"
-        required: false
-      PROD_URL:
-        description: "Prod base URL (e.g., https://your-prod.web.app)"
-        required: false
-  schedule:
-    - cron: "*/30 * * * *"
+  # schedule:                       # enable after merge to main if you want
+  #   - cron: "*/30 * * * *"
+
+env:
+  STAGING_URL: ${{ secrets.STAGING_URL }}
+  PROD_URL:    ${{ secrets.PROD_URL }}
+  TEST_EMAIL:  ${{ secrets.TEST_EMAIL }}
+  TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+  SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}  # may be blank; that's fine
 
 jobs:
-  smoke-staging:
+  synthetic:
     runs-on: ubuntu-latest
-    env:
-      BASE_URL: ${{ inputs.STAGING_URL || vars.STAGING_URL || secrets.STAGING_URL }}
-      TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
-      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
-    defaults:
-      run:
-        working-directory: monitoring
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: "20" }
-      - run: npm ci
-      - run: npx playwright install --with-deps
-      - name: Run tests (staging)
-        run: BASE_URL="${{ env.BASE_URL }}" npm test
-      - name: Upload HTML report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report-staging
-          path: monitoring/playwright-report
-          retention-days: 7
-      - name: Slack alert on failure (staging)
-        if: failure() && secrets.SLACK_WEBHOOK_URL != ''
-        run: |
-          curl -X POST -H 'Content-type: application/json' \
-            --data "{\"text\":\"❌ Synthetic failed on *staging*. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
-            "${{ secrets.SLACK_WEBHOOK_URL }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [staging, prod]
+        include:
+          - target: staging
+            base_url: ${{ secrets.STAGING_URL }}
+          - target: prod
+            base_url: ${{ secrets.PROD_URL }}
 
-  smoke-prod:
-    runs-on: ubuntu-latest
-    env:
-      BASE_URL: ${{ inputs.PROD_URL || vars.PROD_URL || secrets.PROD_URL }}
-      TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
-      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
-    defaults:
-      run:
-        working-directory: monitoring
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
-        with: { node-version: "20" }
-      - run: npm ci
-      - run: npx playwright install --with-deps
-      - name: Run tests (prod)
-        run: BASE_URL="${{ env.BASE_URL }}" npm test
-      - name: Upload HTML report
+        with:
+          node-version: 20
+
+      - name: Install deps
+        working-directory: monitoring
+        run: |
+          npm ci
+          npx playwright install --with-deps
+
+      - name: Run smoke on ${{ matrix.target }}
+        working-directory: monitoring
+        env:
+          BASE_URL: ${{ matrix.base_url }}
+        run: npm test -- --grep="smoke"
+
+      - name: Run happy path on ${{ matrix.target }} (only if creds exist)
+        if: env.TEST_EMAIL != '' && env.TEST_PASSWORD != ''
+        working-directory: monitoring
+        env:
+          BASE_URL: ${{ matrix.base_url }}
+          TEST_EMAIL: ${{ env.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ env.TEST_PASSWORD }}
+        run: npm test -- --grep="happy"
+
+      - name: Upload HTML report (${{ matrix.target }})
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-prod
+          name: playwright-report-${{ matrix.target }}
           path: monitoring/playwright-report
           retention-days: 7
-      - name: Slack alert on failure (prod)
-        if: failure() && secrets.SLACK_WEBHOOK_URL != ''
+
+      # Slack steps are SAFE to keep; they'll be SKIPPED if the secret is missing
+      - name: Slack alert on failure
+        if: failure() && env.SLACK_WEBHOOK_URL != ''
         run: |
           curl -X POST -H 'Content-type: application/json' \
-            --data "{\"text\":\"❌ Synthetic failed on *prod*. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
-            "${{ secrets.SLACK_WEBHOOK_URL }}"
+            --data "{\"text\":\"❌ Synthetic failed on *${{ matrix.target }}* ($GITHUB_REF_NAME) — run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" \
+            "$SLACK_WEBHOOK_URL"
+
+      - name: Slack note on success
+        if: success() && env.SLACK_WEBHOOK_URL != ''
+        run: |
+          curl -X POST -H 'Content-type: application/json' \
+            --data "{\"text\":\"✅ Synthetic passed on *${{ matrix.target }}* ($GITHUB_REF_NAME) — run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" \
+            "$SLACK_WEBHOOK_URL"
