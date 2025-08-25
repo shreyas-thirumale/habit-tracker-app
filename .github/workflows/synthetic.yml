@@ -1,0 +1,76 @@
+name: Synthetic Monitoring
+
+on:
+  workflow_dispatch:
+    inputs:
+      STAGING_URL:
+        description: "Staging base URL (e.g., https://your-staging.web.app)"
+        required: false
+      PROD_URL:
+        description: "Prod base URL (e.g., https://your-prod.web.app)"
+        required: false
+  schedule:
+    - cron: "*/30 * * * *"
+
+jobs:
+  smoke-staging:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ inputs.STAGING_URL || vars.STAGING_URL || secrets.STAGING_URL }}
+      TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+    defaults:
+      run:
+        working-directory: monitoring
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - name: Run tests (staging)
+        run: BASE_URL="${{ env.BASE_URL }}" npm test
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-staging
+          path: monitoring/playwright-report
+          retention-days: 7
+      - name: Slack alert on failure (staging)
+        if: failure() && secrets.SLACK_WEBHOOK_URL != ''
+        run: |
+          curl -X POST -H 'Content-type: application/json' \
+            --data "{\"text\":\"❌ Synthetic failed on *staging*. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
+            "${{ secrets.SLACK_WEBHOOK_URL }}"
+
+  smoke-prod:
+    runs-on: ubuntu-latest
+    env:
+      BASE_URL: ${{ inputs.PROD_URL || vars.PROD_URL || secrets.PROD_URL }}
+      TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+    defaults:
+      run:
+        working-directory: monitoring
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - name: Run tests (prod)
+        run: BASE_URL="${{ env.BASE_URL }}" npm test
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-prod
+          path: monitoring/playwright-report
+          retention-days: 7
+      - name: Slack alert on failure (prod)
+        if: failure() && secrets.SLACK_WEBHOOK_URL != ''
+        run: |
+          curl -X POST -H 'Content-type: application/json' \
+            --data "{\"text\":\"❌ Synthetic failed on *prod*. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
+            "${{ secrets.SLACK_WEBHOOK_URL }}"
