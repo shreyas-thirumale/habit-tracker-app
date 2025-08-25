@@ -2,56 +2,61 @@ name: Synthetic monitoring
 
 on:
   push:
-    branches: [ "hk/feat-synthetic-monitoring-v2" ]  # or your branch
+    branches: [ "hk/feat-synthetic-monitoring-v2" ]   # or your branch
   pull_request:
   workflow_dispatch:
-  # schedule:                       # enable after merge to main if you want
-  #   - cron: "*/30 * * * *"
-
-env:
-  STAGING_URL: ${{ secrets.STAGING_URL }}
-  PROD_URL:    ${{ secrets.PROD_URL }}
-  TEST_EMAIL:  ${{ secrets.TEST_EMAIL }}
-  TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
-  SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}  # may be blank; that's fine
 
 jobs:
   synthetic:
     runs-on: ubuntu-latest
+
+    # secrets are allowed here:
+    env:
+      STAGING_URL: ${{ secrets.STAGING_URL }}
+      PROD_URL: ${{ secrets.PROD_URL }}
+      TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
+      TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}   # may be empty; that's fine
+
     strategy:
       fail-fast: false
       matrix:
         target: [staging, prod]
-        include:
-          - target: staging
-            base_url: ${{ secrets.STAGING_URL }}
-          - target: prod
-            base_url: ${{ secrets.PROD_URL }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
           node-version: 20
 
       - name: Install deps
         working-directory: monitoring
-        run: |
-          npm ci
-          npx playwright install --with-deps
+        run: npm ci
 
-      - name: Run smoke on ${{ matrix.target }}
+      # Pick the right base URL for this matrix target and export as $BASE_URL
+      - name: Select base URL
+        run: |
+          if [ "${{ matrix.target }}" = "staging" ]; then
+            echo "BASE_URL=${{ env.STAGING_URL }}" >> $GITHUB_ENV
+          else
+            echo "BASE_URL=${{ env.PROD_URL }}" >> $GITHUB_ENV
+          fi
+
+      - name: Smoke on ${{ matrix.target }}
         working-directory: monitoring
         env:
-          BASE_URL: ${{ matrix.base_url }}
+          BASE_URL: ${{ env.BASE_URL }}      # provided by previous step
         run: npm test -- --grep="smoke"
 
-      - name: Run happy path on ${{ matrix.target }} (only if creds exist)
+      # Happy-path login only if creds exist
+      - name: Happy path on ${{ matrix.target }} (if creds)
         if: env.TEST_EMAIL != '' && env.TEST_PASSWORD != ''
         working-directory: monitoring
         env:
-          BASE_URL: ${{ matrix.base_url }}
+          BASE_URL: ${{ env.BASE_URL }}
           TEST_EMAIL: ${{ env.TEST_EMAIL }}
           TEST_PASSWORD: ${{ env.TEST_PASSWORD }}
         run: npm test -- --grep="happy"
@@ -62,19 +67,17 @@ jobs:
         with:
           name: playwright-report-${{ matrix.target }}
           path: monitoring/playwright-report
+          if-no-files-found: ignore
           retention-days: 7
 
-      # Slack steps are SAFE to keep; they'll be SKIPPED if the secret is missing
       - name: Slack alert on failure
         if: failure() && env.SLACK_WEBHOOK_URL != ''
         run: |
-          curl -X POST -H 'Content-type: application/json' \
-            --data "{\"text\":\"❌ Synthetic failed on *${{ matrix.target }}* ($GITHUB_REF_NAME) — run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" \
-            "$SLACK_WEBHOOK_URL"
+          payload=$(jq -n --arg t "❌ Synthetic failed on *${{ matrix.target }}* (run: $GITHUB_RUN_NUMBER)" '{text:$t}')
+          curl -X POST -H 'Content-type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL"
 
       - name: Slack note on success
         if: success() && env.SLACK_WEBHOOK_URL != ''
         run: |
-          curl -X POST -H 'Content-type: application/json' \
-            --data "{\"text\":\"✅ Synthetic passed on *${{ matrix.target }}* ($GITHUB_REF_NAME) — run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID\"}" \
-            "$SLACK_WEBHOOK_URL"
+          payload=$(jq -n --arg t "✅ Synthetic passed on *${{ matrix.target }}* (run: $GITHUB_RUN_NUMBER)" '{text:$t}')
+          curl -X POST -H 'Content-type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL"
