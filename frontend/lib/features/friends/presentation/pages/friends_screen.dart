@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../base.dart';
-import '../shared_components/bottom_nav_bar.dart';
-import '../services/friends_service.dart';
-import '../services/navigation_service.dart';
-import '../routes/routes.dart';
+import 'package:frontend/base.dart';
+import 'package:frontend/shared_components/bottom_nav_bar.dart';
+import 'package:frontend/features/friends/services/friends_service.dart';
+import 'package:frontend/services/navigation_service.dart';
+import 'package:frontend/routes/routes.dart';
 
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});
@@ -79,9 +79,9 @@ class _FriendsScreenState extends State<FriendsScreen>
   Future<void> _sendFriendRequest(String userId) async {
     final success = await _friendsService.sendFriendRequest(userId);
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Friend request sent!')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Friend request sent!')));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Failed to send friend request')),
@@ -92,26 +92,26 @@ class _FriendsScreenState extends State<FriendsScreen>
   Future<void> _acceptRequest(String requestId) async {
     final success = await _friendsService.acceptFriendRequest(requestId);
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Friend request accepted!')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Friend request accepted!')));
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to accept request')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to accept request')));
     }
   }
 
   Future<void> _denyRequest(String requestId) async {
     final success = await _friendsService.denyFriendRequest(requestId);
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Friend request denied')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Friend request denied')));
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to deny request')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to deny request')));
     }
   }
 
@@ -137,9 +137,9 @@ class _FriendsScreenState extends State<FriendsScreen>
     if (confirmed == true) {
       final success = await _friendsService.removeFriend(friendUserId);
       if (success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Friend removed')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Friend removed')));
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Failed to remove friend')),
@@ -153,10 +153,7 @@ class _FriendsScreenState extends State<FriendsScreen>
     return BaseScreen(
       showAppBar: true,
       title: 'Friends',
-      bottomNav: BottomNavBar(
-        currentIndex: 3,
-        onTap: _onNavTap,
-      ),
+      bottomNav: BottomNavBar(currentIndex: 3, onTap: _onNavTap),
       child: Column(
         children: [
           Container(
@@ -220,60 +217,72 @@ class _FriendsScreenState extends State<FriendsScreen>
             child: _isSearching
                 ? const Center(child: CircularProgressIndicator())
                 : _searchResults.isEmpty
-                    ? const Center(
-                        child: Text(
-                          'Search for users to add as friends',
-                          style: TextStyle(color: Colors.grey),
-                        ),
-                      )
-                    : ListView.builder(
-                        itemCount: _searchResults.length,
-                        itemBuilder: (context, index) {
-                          final user = _searchResults[index];
+                ? const Center(
+                    child: Text(
+                      'Search for users to add as friends',
+                      style: TextStyle(color: Colors.grey),
+                    ),
+                  )
+                : ListView.builder(
+                    itemCount: _searchResults.length,
+                    itemBuilder: (context, index) {
+                      final user = _searchResults[index];
+                      return FutureBuilder<bool>(
+                        future: _friendsService.areFriends(user['uid']),
+                        builder: (context, snapshot) {
+                          final isFriend = snapshot.data ?? false;
                           return FutureBuilder<bool>(
-                            future: _friendsService.areFriends(user['uid']),
-                            builder: (context, snapshot) {
-                              final isFriend = snapshot.data ?? false;
-                              return FutureBuilder<bool>(
-                                future: _friendsService.isRequestPending(user['uid']),
-                                builder: (context, requestSnapshot) {
-                                  final isRequestPending = requestSnapshot.data ?? false;
-                                  return Card(
-                                    margin: const EdgeInsets.only(bottom: 8),
-                                    child: ListTile(
-                                      leading: CircleAvatar(
-                                        backgroundColor: Theme.of(context).colorScheme.primary,
-                                        child: Text(
-                                          user['username'][0].toUpperCase(),
-                                          style: const TextStyle(color: Colors.white),
-                                        ),
+                            future: _friendsService.isRequestPending(
+                              user['uid'],
+                            ),
+                            builder: (context, requestSnapshot) {
+                              final isRequestPending =
+                                  requestSnapshot.data ?? false;
+                              return Card(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                child: ListTile(
+                                  leading: CircleAvatar(
+                                    backgroundColor: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
+                                    child: Text(
+                                      user['username'][0].toUpperCase(),
+                                      style: const TextStyle(
+                                        color: Colors.white,
                                       ),
-                                      title: Text(user['username']),
-                                      subtitle: Text(user['displayName'] ?? ''),
-                                      trailing: isFriend
-                                          ? const Chip(
-                                              label: Text('Friends'),
-                                              backgroundColor: Colors.green,
-                                              labelStyle: TextStyle(color: Colors.white),
-                                            )
-                                          : isRequestPending
-                                              ? const Chip(
-                                                  label: Text('Request Sent'),
-                                                  backgroundColor: Colors.orange,
-                                                  labelStyle: TextStyle(color: Colors.white),
-                                                )
-                                              : ElevatedButton(
-                                                  onPressed: () => _sendFriendRequest(user['uid']),
-                                                  child: const Text('Add Friend'),
-                                                ),
                                     ),
-                                  );
-                                },
+                                  ),
+                                  title: Text(user['username']),
+                                  subtitle: Text(user['displayName'] ?? ''),
+                                  trailing: isFriend
+                                      ? const Chip(
+                                          label: Text('Friends'),
+                                          backgroundColor: Colors.green,
+                                          labelStyle: TextStyle(
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : isRequestPending
+                                      ? const Chip(
+                                          label: Text('Request Sent'),
+                                          backgroundColor: Colors.orange,
+                                          labelStyle: TextStyle(
+                                            color: Colors.white,
+                                          ),
+                                        )
+                                      : ElevatedButton(
+                                          onPressed: () =>
+                                              _sendFriendRequest(user['uid']),
+                                          child: const Text('Add Friend'),
+                                        ),
+                                ),
                               );
                             },
                           );
                         },
-                      ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -399,4 +408,4 @@ class _FriendsScreenState extends State<FriendsScreen>
       ),
     );
   }
-} 
+}

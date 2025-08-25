@@ -14,15 +14,9 @@ class OnboardingScreen extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Spacer(),
-            const HeroHeader(
-              title: 'Build habits\nthat last.',
-              titleSize: 32,
-            ),
+            const HeroHeader(title: 'Build habits\nthat last.', titleSize: 32),
             const SizedBox(height: 32),
-            const HeroImage(
-              imagePath: 'assets/frog.png',
-              height: 200,
-            ),
+            const HeroImage(imagePath: 'assets/frog.png', height: 200),
             const Spacer(),
             AuthButton(
               label: 'Get Started',
@@ -34,4 +28,4 @@ class OnboardingScreen extends StatelessWidget {
       ),
     );
   }
-} 
+}

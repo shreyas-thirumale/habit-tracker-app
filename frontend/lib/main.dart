@@ -2,23 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'screens/goal_screen.dart';
-import 'screens/agent_prompt_screen.dart';
+import 'package:frontend/features/agent/presentation/pages/agent_prompt_screen.dart';
 import 'features/habits/habits.dart';
-import 'screens/coach_selection_screen.dart';
-import 'screens/agent_chat_screen.dart';
+import 'package:frontend/features/agent/presentation/pages/coach_selection_screen.dart';
+import 'package:frontend/features/agent/presentation/pages/agent_chat_screen.dart';
 import 'screens/onboarding_screen.dart';
-import 'screens/login_screen.dart';
-import 'screens/signup_screen.dart';
+import 'package:frontend/features/auth/presentation/pages/login_screen.dart';
+import 'package:frontend/features/auth/presentation/pages/signup_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'package:flutter/widgets.dart';
 import 'screens/personality_test_screen.dart';
-import 'screens/companion_screen.dart';
+import 'package:frontend/features/companion/presentation/pages/companion_screen.dart';
 import 'screens/settings_screen.dart';
-import 'screens/progress_screen.dart';
-import 'screens/friends_screen.dart';
-
-
+import 'package:frontend/features/habits/presentation/pages/progress_screen.dart';
+import 'package:frontend/features/friends/presentation/pages/friends_screen.dart';
 
 // Apply a consistent global theme to the app using Bungee for headings and Inter for body text.
 // Include color scheme based on mockups (main purple, accent orange, light background).
@@ -27,11 +25,23 @@ final ThemeData habitTheme = ThemeData(
 
   fontFamily: 'Inter',
   textTheme: const TextTheme(
-    displayLarge: TextStyle(fontSize: 28, color: Color(0xFF3C3C3C), fontWeight: FontWeight.bold),
-    displayMedium: TextStyle(fontSize: 22, color: Color(0xFF3C3C3C), fontWeight: FontWeight.bold),
+    displayLarge: TextStyle(
+      fontSize: 28,
+      color: Color(0xFF3C3C3C),
+      fontWeight: FontWeight.bold,
+    ),
+    displayMedium: TextStyle(
+      fontSize: 22,
+      color: Color(0xFF3C3C3C),
+      fontWeight: FontWeight.bold,
+    ),
     bodyLarge: TextStyle(fontSize: 16, color: Color(0xFF4F4F4F)),
     bodyMedium: TextStyle(fontSize: 14, color: Color(0xFF757575)),
-    labelLarge: TextStyle(fontSize: 16, color: Colors.white, fontWeight: FontWeight.bold),
+    labelLarge: TextStyle(
+      fontSize: 16,
+      color: Colors.white,
+      fontWeight: FontWeight.bold,
+    ),
   ),
 
   colorScheme: ColorScheme.fromSwatch().copyWith(
@@ -43,7 +53,8 @@ final ThemeData habitTheme = ThemeData(
 
   checkboxTheme: CheckboxThemeData(
     fillColor: MaterialStateProperty.resolveWith<Color>((states) {
-      if (states.contains(MaterialState.selected)) return const Color(0xFF6D5DD3);
+      if (states.contains(MaterialState.selected))
+        return const Color(0xFF6D5DD3);
       return const Color(0xFFDADADA);
     }),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
@@ -53,34 +64,25 @@ final ThemeData habitTheme = ThemeData(
     style: ElevatedButton.styleFrom(
       backgroundColor: const Color(0xFF6D5DD3),
       foregroundColor: Colors.white,
-      textStyle: const TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.bold,
-      ),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-      ),
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
     ),
   ),
 );
 
 // Add a global RouteObserver
-final RouteObserver<ModalRoute<void>> routeObserver = RouteObserver<ModalRoute<void>>();
+final RouteObserver<ModalRoute<void>> routeObserver =
+    RouteObserver<ModalRoute<void>>();
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   print('AI features enabled with API key!');
-  
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AuthProvider(),
-      child: const MyApp(),
-    ),
+    ChangeNotifierProvider(create: (_) => AuthProvider(), child: const MyApp()),
   );
 }
 
@@ -105,14 +107,26 @@ class MyApp extends StatelessWidget {
         if (!auth.isAuthenticated) {
           switch (settings.name) {
             case '/signup':
-              return MaterialPageRoute(builder: (context) => const SignUpScreen(), settings: settings);
+              return MaterialPageRoute(
+                builder: (context) => const SignUpScreen(),
+                settings: settings,
+              );
             case '/login':
-              return MaterialPageRoute(builder: (context) => const LoginScreen(), settings: settings);
+              return MaterialPageRoute(
+                builder: (context) => const LoginScreen(),
+                settings: settings,
+              );
             case '/onboarding':
-              return MaterialPageRoute(builder: (context) => const OnboardingScreen(), settings: settings);
+              return MaterialPageRoute(
+                builder: (context) => const OnboardingScreen(),
+                settings: settings,
+              );
             case '/':
             default:
-              return MaterialPageRoute(builder: (context) => const OnboardingScreen(), settings: settings);
+              return MaterialPageRoute(
+                builder: (context) => const OnboardingScreen(),
+                settings: settings,
+              );
           }
         }
         // Authenticated routes
@@ -125,12 +139,14 @@ class MyApp extends StatelessWidget {
           '/personality_test',
           '/coach',
         ];
-        if (!auth.onboardingComplete && !onboardingRoutes.contains(settings.name)) {
+        if (!auth.onboardingComplete &&
+            !onboardingRoutes.contains(settings.name)) {
           // Force onboarding flow for non-onboarding routes
           return MaterialPageRoute(builder: (context) => const GoalScreen());
         }
         // If onboarding is complete, always send '/' or unknown routes to /home
-        if (auth.onboardingComplete && (settings.name == '/' || settings.name == null)) {
+        if (auth.onboardingComplete &&
+            (settings.name == '/' || settings.name == null)) {
           return MaterialPageRoute(
             builder: (context) => const DailyTrackerScreen(),
             settings: RouteSettings(name: '/home'),
@@ -141,19 +157,34 @@ class MyApp extends StatelessWidget {
             case '/agent_prompt':
               return {'goal': 'Get in shape'};
             case '/timeline':
-              return {'goal': 'Get in shape', 'approaches': ['Gym']};
+              return {
+                'goal': 'Get in shape',
+                'approaches': ['Gym'],
+              };
             case '/habit_plan_preview':
-              return {'goal': 'Get in shape', 'approaches': ['Gym'], 'timeline': '2 Weeks'};
+              return {
+                'goal': 'Get in shape',
+                'approaches': ['Gym'],
+                'timeline': '2 Weeks',
+              };
             case '/coach':
-              return {'goal': 'Get in shape', 'approaches': ['Gym'], 'timeline': '2 Weeks', 'habits': []};
+              return {
+                'goal': 'Get in shape',
+                'approaches': ['Gym'],
+                'timeline': '2 Weeks',
+                'habits': [],
+              };
             case '/tracker':
               return {'habits': []};
             case '/chat':
-              return {'coach': {'name': 'Coach'}};
+              return {
+                'coach': {'name': 'Coach'},
+              };
             default:
               return {};
           }
         }
+
         switch (settings.name) {
           case '/goal':
             return MaterialPageRoute(
@@ -162,14 +193,19 @@ class MyApp extends StatelessWidget {
             );
           case '/agent_prompt':
             final args = settings.arguments;
-            final argVal = (args is String && args.isNotEmpty) ? args : _mockArgs('/agent_prompt')['goal'];
+            final argVal = (args is String && args.isNotEmpty)
+                ? args
+                : _mockArgs('/agent_prompt')['goal'];
             return MaterialPageRoute(
               builder: (context) => AgentPromptScreen(),
               settings: RouteSettings(arguments: argVal),
             );
           case '/timeline':
             final args = settings.arguments;
-            final argVal = (args is Map && args['goal'] != null && (args['approach'] != null || args['approaches'] != null))
+            final argVal =
+                (args is Map &&
+                    args['goal'] != null &&
+                    (args['approach'] != null || args['approaches'] != null))
                 ? args
                 : _mockArgs('/timeline');
             return MaterialPageRoute(
@@ -183,7 +219,11 @@ class MyApp extends StatelessWidget {
             );
           case '/habit_plan_preview':
             final args = settings.arguments;
-            final argVal = (args is Map && args['goal'] != null && (args['approach'] != null || args['approaches'] != null) && args['timeline'] != null)
+            final argVal =
+                (args is Map &&
+                    args['goal'] != null &&
+                    (args['approach'] != null || args['approaches'] != null) &&
+                    args['timeline'] != null)
                 ? args
                 : _mockArgs('/habit_plan_preview');
             return MaterialPageRoute(
@@ -197,7 +237,13 @@ class MyApp extends StatelessWidget {
             );
           case '/coach':
             final args = settings.arguments;
-            final argVal = (args is Map && args['goal'] != null && (args['approach'] != null || args['approaches'] != null) && args['timeline'] != null && args['habits'] != null && args['coachType'] != null)
+            final argVal =
+                (args is Map &&
+                    args['goal'] != null &&
+                    (args['approach'] != null || args['approaches'] != null) &&
+                    args['timeline'] != null &&
+                    args['habits'] != null &&
+                    args['coachType'] != null)
                 ? args
                 : _mockArgs('/coach');
             return MaterialPageRoute(
@@ -211,14 +257,18 @@ class MyApp extends StatelessWidget {
             );
           case '/tracker':
             final args = settings.arguments;
-            final argVal = (args is Map && args['habits'] != null) ? args : _mockArgs('/tracker');
+            final argVal = (args is Map && args['habits'] != null)
+                ? args
+                : _mockArgs('/tracker');
             return MaterialPageRoute(
               builder: (context) => const ProgressScreen(),
               settings: RouteSettings(arguments: argVal),
             );
           case '/chat':
             final args = settings.arguments;
-            final argVal = (args is Map && args['coach'] != null) ? args : _mockArgs('/chat');
+            final argVal = (args is Map && args['coach'] != null)
+                ? args
+                : _mockArgs('/chat');
             return MaterialPageRoute(
               builder: (context) => AgentChatScreen(),
               settings: RouteSettings(arguments: argVal),

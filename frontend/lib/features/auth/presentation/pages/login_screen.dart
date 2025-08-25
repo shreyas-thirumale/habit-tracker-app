@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../services/auth_service.dart';
-import '../shared_components/shared_components.dart';
+import '../../../../services/auth_service.dart';
+import '../../../../shared_components/shared_components.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -24,10 +24,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = true;
       _error = null;
     });
-    
+
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
-    
+
     if (email.isEmpty || password.isEmpty) {
       setState(() {
         _error = 'Please enter email and password.';
@@ -35,10 +35,10 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       return;
     }
-    
+
     final auth = AuthService();
     final result = await auth.signInWithEmailAndPassword(email, password);
-    
+
     if (result == null) {
       setState(() {
         _error = 'Login failed. Please check your credentials.';
@@ -57,7 +57,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     final auth = AuthService();
     final result = await auth.signInWithGoogle();
-    
+
     if (result == null) {
       setState(() {
         _error = 'Google sign-in failed. Please try again.';
@@ -70,7 +70,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleSuccessfulLogin(User user) async {
     try {
-      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final doc = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
       final hasOnboarded = doc.data()?['onboardingComplete'] ?? false;
 
       if (hasOnboarded) {
@@ -98,14 +101,14 @@ class _LoginScreenState extends State<LoginScreen> {
         padding: const EdgeInsets.all(32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Spacer(),
             const AuthHeader(
               title: 'Welcome back',
               subtitle: 'Log in to continue\nbuilding your habits.',
             ),
             const SizedBox(height: 32),
-            
+
             AuthTextField(
               controller: _emailController,
               labelText: 'Email',
@@ -118,9 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
               isPassword: true,
             ),
             const SizedBox(height: 12),
-            ForgotPasswordLink(
-              email: _emailController.text.trim(),
-            ),
+            ForgotPasswordLink(email: _emailController.text.trim()),
 
             if (_error != null)
               Padding(
@@ -128,16 +129,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Text(_error!, style: const TextStyle(color: Colors.red)),
               ),
             const SizedBox(height: 8),
-            
+
             // Email/Password Login Button
             AuthButton(
               label: 'Log In',
               onPressed: _login,
               isLoading: _isLoading,
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             // Google Sign-In Button
             SocialLoginButton(
               label: 'Continue with Google',
@@ -145,7 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
               isLoading: _isGoogleLoading,
               assetPath: 'assets/google_logo.png',
             ),
-            
+
             const SizedBox(height: 16),
             AuthFooter(
               questionText: "Don't have an account?",
@@ -157,4 +158,4 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
-} 
+}
