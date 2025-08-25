@@ -1,13 +1,7 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:frontend/base.dart';
 import 'package:frontend/shared_components/bottom_nav_bar.dart';
-import 'package:frontend/features/companion/services/treats_service.dart';
-import 'package:frontend/shared_components/habit_card.dart';
-import 'package:frontend/features/habits/services/user_service.dart';
-import 'package:frontend/controller/navigation_controller.dart';
-import 'package:frontend/shared_components/section_header.dart';
 import 'package:frontend/services/auth_service.dart';
 import 'package:frontend/services/navigation_service.dart';
 import 'package:frontend/routes/routes.dart';
@@ -27,12 +21,14 @@ class DailyTrackerScreen extends StatefulWidget {
 }
 
 class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
+  late List<Map<String, dynamic>> _habits;
+  late List<bool> _completed;
+  bool _dataLoaded = false;
   int _selectedIndex = 0;
-  final TreatService _treatService = TreatService();
-  final UserService _userService = UserService();
-  Map<String, dynamic>? _userData;
   String? _errorMessage;
   bool _isLoading = true;
+  Map<String, dynamic>? _userData;
+  final TreatService treatService = TreatService();
 
   // NEW: per-habit streaks + today's progress
   Map<String, int> _habitStreaks = {};
@@ -44,7 +40,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   @override
   void initState() {
     super.initState();
-    _fetchUserData();
+    _loadUserData();
   }
 
   // ---------- NEW HELPERS (streaks + progress + date) ----------
@@ -52,11 +48,11 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       "${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
 
   void _recalcTodayProgress() {
-    if (_isLoading || !_userService.isDataLoaded() || _userService.getHabits().isEmpty) {
+    if (_isLoading || !_dataLoaded || _habits.isEmpty) {
       _todayProgress = 0;
     } else {
-      final done = _userService.getCompleted().where((c) => c).length;
-      _todayProgress = (done / _userService.getHabits().length).clamp(0.0, 1.0);
+      final done = _completed.where((c) => c).length;
+      _todayProgress = (done / _habits.length).clamp(0.0, 1.0);
     }
   }
 
@@ -106,7 +102,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
   Future<void> _populateAllHabitStreaks() async {
     final Map<String, int> result = {};
-    for (final h in _userService.getHabits()) {
+    for (final h in _habits) {
       final title = (h['title'] as String?)?.trim();
       if (title == null || title.isEmpty) continue;
       result[title] = await _computeStreakForHabit(title);
@@ -122,15 +118,26 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   Future<void> _loadCompletedDays() async {
     final Map<String, Set<String>> result = {};
 
-    for (final habit in _userService.getHabits()) {
+    for (final habit in _habits) {
       final title = (habit['title'] as String?)?.trim();
       if (title == null || title.isEmpty) continue;
 
       try {
-        final completedDays = await HabitsService.getCompletedDays(title);
+        // Wrap Firestore query in try-catch to handle missing index
+        Set<String> completedDays = {};
+        try {
+          completedDays = await HabitsService.getCompletedDays(title);
+        } catch (e) {
+          Log.e(
+            'Error getting completed days for habit: $title. Possibly missing Firestore index.',
+            e,
+          );
+          completedDays = {}; // default to empty if query fails
+        }
+
         result[title] = completedDays;
       } catch (e) {
-        Log.e('Error loading completed days for habit: $title', e);
+        Log.e('Unexpected error loading completed days for habit: $title', e);
         result[title] = {};
       }
     }
@@ -149,7 +156,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
   /// Get completed days for a habit (for overdue calculation)
   Set<String> _getCompletedDays(int index) {
-    final habitTitle = _userService.getHabits()[index]['title'] as String? ?? '';
+    final habitTitle = _habits[index]['title'] as String? ?? '';
     return _completedDays[habitTitle] ?? {};
   }
 
@@ -223,18 +230,217 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   }
   // -------------------------------------------------------------
 
-  Future<void> _fetchUserData() async {
-    setState(() => _isLoading = true);
+  Future<void> _loadUserData() async {
     try {
-      await _userService.loadUserData();
+      final user = AuthService.user;
+      if (user == null) {
+        setState(() {
+          _errorMessage = 'User not authenticated. Please log in again.';
+          _isLoading = false;
+        });
+        return;
+      }
+
+      Log.i('Current user: ${user.uid}');
+
+      final docRef = AuthService.userDoc;
+      final doc = await docRef.get();
+
+      if (!doc.exists) {
+        setState(() {
+          _errorMessage = 'User data not found. Please complete onboarding.';
+          _isLoading = false;
+        });
+        return;
+      }
+
+      final data = doc.data() as Map<String, dynamic>? ?? {};
+      Log.i('Firestore doc exists: ${doc.exists}');
+      Log.i('Firestore user doc: $data');
+
+      final String? lastCompleted = data['lastCompletedDate'] as String?;
+      final today = DateTime.now();
+      final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
+
+      bool needsReset = false;
+
+      if (lastCompleted == null) {
+        needsReset = true;
+      } else {
+        try {
+          final lastDate = DateTime.parse(lastCompleted);
+          needsReset =
+              today.year != lastDate.year ||
+              today.month != lastDate.month ||
+              today.day != lastDate.day;
+        } catch (e) {
+          Log.e('Error parsing lastCompletedDate', e);
+          needsReset = true;
+        }
+      }
+
+      if (needsReset) {
+        // Reset all checkboxes
+        for (var habit in habits) {
+          habit['completedToday'] = false;
+        }
+
+        // Save updated data back to Firestore
+        try {
+          await docRef.update({
+            'habits': habits,
+            'lastCompletedDate': today.toIso8601String(),
+          });
+        } catch (e) {
+          Log.e('Error updating Firestore', e);
+          // Continue with local data even if update fails
+        }
+      }
+
+      // Initialize the data
+      _habits = List<Map<String, dynamic>>.from(habits);
+
+      // Initialize completedCount if missing
+      for (var habit in _habits) {
+        if (!habit.containsKey('completedCount')) {
+          habit['completedCount'] = 0;
+        }
+      }
+
+      _completed = _habits
+          .map<bool>((h) => h['completedToday'] == true)
+          .toList();
+      _dataLoaded = true;
+
+      // NEW: compute today's progress
+      _recalcTodayProgress();
+
       setState(() {
-        _userData = _userService.getUserData();
-        _errorMessage = null;
+        _userData =
+            {
+                  ...data,
+                  'habits': habits,
+                  'lastCompletedDate': today.toIso8601String(),
+                }
+                as Map<String, dynamic>;
+        _isLoading = false;
       });
+
+      // NEW: compute per-habit streaks asynchronously
+      await _populateAllHabitStreaks();
+
+      // Load completed days for overdue calculation
+      await _loadCompletedDays();
     } catch (e) {
-      setState(() => _errorMessage = e.toString());
-    } finally {
-      setState(() => _isLoading = false);
+      Log.e('Error loading user data', e);
+      setState(() {
+        _errorMessage =
+            'Failed to load data. Please check your connection and try again.';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _updateHabitStatus(int index, bool value) async {
+    try {
+      // Handle treats logic before setState
+      if (value == true && _habits[index]['completedToday'] != true) {
+        await treatService.createUserDocument();
+        await treatService.incrementTreats(10);
+        _habits[index]['completedCount'] =
+            (_habits[index]['completedCount'] ?? 0) + 1;
+      } else if (value == false && _habits[index]['completedToday'] == true) {
+        if ((_habits[index]['completedCount'] ?? 0) > 0) {
+          await treatService.createUserDocument();
+          await treatService.incrementTreats(-10);
+          _habits[index]['completedCount'] =
+              (_habits[index]['completedCount'] ?? 1) - 1;
+        }
+      }
+
+      setState(() {
+        _completed[index] = value;
+        _habits[index]['completedToday'] = value;
+        _recalcTodayProgress(); // NEW: refresh top progress bar
+      });
+
+      final user = AuthService.user;
+      if (user != null) {
+        try {
+          await AuthService.userDoc.update({
+            'habits': _habits,
+            'lastCompletedDate': DateTime.now().toIso8601String(),
+          });
+
+          // Try to add checkin record
+          try {
+            final checkinsRef = AuthService.userDoc.collection('checkins');
+            await checkinsRef.add({
+              'habit': _habits[index]['title'],
+              'completed': value,
+              'timestamp': DateTime.now(),
+            });
+
+            // NEW: recompute just this habit's streak
+            final title = (_habits[index]['title'] as String?)?.trim();
+            if (title != null && title.isNotEmpty) {
+              final streak = await _computeStreakForHabit(title);
+              if (mounted) {
+                setState(() => _habitStreaks[title] = streak);
+              }
+            }
+          } catch (e) {
+            Log.e('Error adding checkin record', e);
+            // Continue even if checkin fails
+          }
+        } catch (e) {
+          Log.e('Error updating Firestore', e);
+          // Show a snackbar to inform user but don't block the UI
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Habit updated locally. Sync will retry later.'),
+                duration: Duration(seconds: 2),
+              ),
+            );
+          }
+        }
+      }
+    } catch (e) {
+      Log.e('Error updating habit status', e);
+      // Revert the change if there was an error
+      setState(() {
+        _completed[index] = !value;
+        _habits[index]['completedToday'] = !value;
+        _recalcTodayProgress();
+      });
+    }
+  }
+
+  void _onNavTap(int index) {
+    if (index == _selectedIndex) return;
+    setState(() {
+      _selectedIndex = index;
+    });
+    switch (index) {
+      case 0:
+        Nav.replace(context, Routes.home);
+        break;
+      case 1:
+        Nav.replace(context, Routes.companion);
+        break;
+      case 2:
+        Nav.replace(context, Routes.tracker);
+        break;
+      case 3:
+        Nav.replace(context, Routes.friends);
+        break;
+      case 4:
+        Nav.replace(context, Routes.settings);
+        break;
+      case 5:
+        Nav.replace(context, Routes.chat);
+        break;
     }
   }
 
@@ -242,21 +448,23 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
-    return BaseScreen(
-      showAppBar: false,
-      bottomNav: BottomNavBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) {
-          if (index == _selectedIndex) return;
-          setState(() => _selectedIndex = index);
-          NavigationController.goToTab(context, index);
-        },
+    return Scaffold(
+      backgroundColor: theme.colorScheme.background,
+      body: BaseScreen(
+        showAppBar: false,
+        bottomNav: BottomNavBar(currentIndex: 0, onTap: _onNavTap),
+        child: _isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : _errorMessage != null
+            ? _buildErrorState(theme, _errorMessage!)
+            : _buildHomeContent(theme),
       ),
-      child: _userService.isLoading()
-          ? const Center(child: CircularProgressIndicator())
-          : _errorMessage != null
-          ? _buildErrorState(theme, _errorMessage!)
-          : _buildHomeContent(theme),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _addNewHabit,
+        backgroundColor: theme.colorScheme.primary,
+        foregroundColor: Colors.white,
+        child: const Icon(Icons.add),
+      ),
     );
   }
 
@@ -279,12 +487,12 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
               onPressed: () {
                 setState(() {
                   _errorMessage = null;
-                  _userService.setIsLoading(true);
-                  _userService.setDataLoaded(false);
+                  _isLoading = true;
+                  _dataLoaded = false;
                 });
-                _fetchUserData();
+                _loadUserData();
               },
-              child: Text('Retry'),
+              child: const Text('Retry'),
             ),
           ],
         ),
@@ -293,28 +501,38 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   }
 
   Widget _buildHomeContent(ThemeData theme) {
-    if (!_userService.isDataLoaded()) {
+    final name = _userData?['name'] ?? 'Friend';
+    final List habits = _userData?['habits'] ?? [];
+
+    if (!_dataLoaded) {
       return const Center(child: CircularProgressIndicator());
     }
 
-    final _completed = _userService.getCompleted();
     int remaining = _completed.where((c) => !c).length;
 
     // Separate habits into completed and incomplete
     List<int> incompleteHabitIndices = [];
     List<int> completedHabitIndices = [];
-    _userService.organizeHabits(completedHabitIndices, incompleteHabitIndices);
 
-    final habits = _userService.getHabits();
+    for (int i = 0; i < _habits.length; i++) {
+      if (_completed[i]) {
+        completedHabitIndices.add(i);
+      } else {
+        incompleteHabitIndices.add(i);
+      }
+    }
 
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
         child: Column(
           children: [
-            _buildGreetingHeader(theme, _userService.getUserName()),
+            _buildGreetingHeader(theme, name),
             const SizedBox(height: 16),
+
+            // NEW: Top progress bar for today's completion %
             _buildTodayProgress(theme),
+
             const SizedBox(height: 16),
             Text(
               remaining == 0
@@ -328,169 +546,132 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             ),
             const SizedBox(height: 16),
             Expanded(
-              child: _userService.isHabitsEmpty()
+              child: _habits.isEmpty
                   ? _buildEmptyState(theme)
                   : ListView(
-                physics: const BouncingScrollPhysics(),
-                children: [
-                  // 🔹 Incomplete Habits Section
-                  if (incompleteHabitIndices.isNotEmpty) ...[
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withOpacity(0.08),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: theme.colorScheme.primary.withOpacity(0.2),
-                            width: 1,
+                      physics: const BouncingScrollPhysics(),
+                      children: [
+                        // Today's Habits Section
+                        if (incompleteHabitIndices.isNotEmpty) ...[
+                          // NEW: show today's date (MM/DD) above active list
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: theme.colorScheme.primary.withOpacity(
+                                  0.08,
+                                ),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: theme.colorScheme.primary.withOpacity(
+                                    0.2,
+                                  ),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Text(
+                                _todayMmDd(),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                        child: Text(
-                          _todayMmDd(),
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
+                          const SizedBox(height: 8),
+
+                          _buildSectionHeader(
+                            theme,
+                            "Today's Habits",
+                            Icons.today,
+                            theme.colorScheme.primary,
                           ),
-                        ),
-                      ),
+                          const SizedBox(height: 12),
+                          ...incompleteHabitIndices.map(
+                            (index) => AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              transitionBuilder:
+                                  (Widget child, Animation<double> animation) {
+                                    return SlideTransition(
+                                      position:
+                                          Tween<Offset>(
+                                            begin: const Offset(0, -0.5),
+                                            end: Offset.zero,
+                                          ).animate(
+                                            CurvedAnimation(
+                                              parent: animation,
+                                              curve: Curves.easeInOut,
+                                            ),
+                                          ),
+                                      child: FadeTransition(
+                                        opacity: animation,
+                                        child: child,
+                                      ),
+                                    );
+                                  },
+                              child: _buildHabitCard(index, theme),
+                              key: ValueKey('incomplete_$index'),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+
+                        // Divider between sections
+                        if (incompleteHabitIndices.isNotEmpty &&
+                            completedHabitIndices.isNotEmpty)
+                          _buildSectionDivider(theme),
+
+                        // Finished Habits Section
+                        if (completedHabitIndices.isNotEmpty) ...[
+                          _buildSectionHeader(
+                            theme,
+                            "Finished Habits",
+                            Icons.check_circle,
+                            Colors.green,
+                          ),
+                          const SizedBox(height: 12),
+                          ...completedHabitIndices.map(
+                            (index) => AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 300),
+                              transitionBuilder:
+                                  (Widget child, Animation<double> animation) {
+                                    return SlideTransition(
+                                      position:
+                                          Tween<Offset>(
+                                            begin: const Offset(0, 0.5),
+                                            end: Offset.zero,
+                                          ).animate(
+                                            CurvedAnimation(
+                                              parent: animation,
+                                              curve: Curves.easeInOut,
+                                            ),
+                                          ),
+                                      child: FadeTransition(
+                                        opacity: animation,
+                                        child: child,
+                                      ),
+                                    );
+                                  },
+                              child: _buildHabitCard(index, theme),
+                              key: ValueKey('completed_$index'),
+                            ),
+                          ),
+                          const SizedBox(height: 20),
+                        ],
+
+                        const SizedBox(height: 80),
+                      ],
                     ),
-                    const SizedBox(height: 8),
-                  SectionHeader(
-                    title: "Today's Habits",
-                    icon: Icons.today,
-                    color: theme.colorScheme.primary,
-                  ),
-
-                    const SizedBox(height: 12),
-
-                    ...incompleteHabitIndices.map((index) {
-                      final habit = habits[index];
-                      final title = (habit['title'] as String?) ?? '';
-                      final streak = _habitStreaks[title.trim()] ?? 0;
-                      final overdueResult = IsHabitOverdue.isHabitOverdue(
-                        habit,
-                        completedDays: _getCompletedDays(index),
-                      );
-
-                      return AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        transitionBuilder: (child, animation) {
-                          return SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0, -0.5),
-                              end: Offset.zero,
-                            ).animate(
-                              CurvedAnimation(
-                                parent: animation,
-                                curve: Curves.easeInOut,
-                              ),
-                            ),
-                            child: FadeTransition(
-                              opacity: animation,
-                              child: child,
-                            ),
-                          );
-                        },
-                        key: ValueKey('incomplete_$index'),
-                        child: HabitCard(
-                          habit: habit,
-                          isCompleted: _completed[index],
-                          isOverdue: overdueResult.overdue,
-                          isAtRisk: overdueResult.atRisk,
-                          streak: streak,
-                          onDelete: () => _deleteHabit(index),
-                          onEdit: () => _editHabit(index),
-                          onAddNote: () => _addNoteToHabit(index),
-                          onToggleCompleted: (val) async {
-                            await _userService.updateHabitStatus(index, val);
-                            setState(() {});
-                          },
-                          onTap: () => _showHabitDetails(context, habit),
-                        ),
-                      );
-                    }),
-                    const SizedBox(height: 20),
-                  ],
-
-                  // 🔹 Divider between sections
-                  if (incompleteHabitIndices.isNotEmpty &&
-                      completedHabitIndices.isNotEmpty)
-                    _buildSectionDivider(theme),
-
-                  // 🔹 Completed Habits Section
-                  if (completedHabitIndices.isNotEmpty) ...[
-    SectionHeader(
-    title: "Finished Habits",
-    icon: Icons.check_circle,
-    color: Colors.green,
-    ),
-
-                    const SizedBox(height: 12),
-
-                    ...completedHabitIndices.map((index) {
-                      final habit = habits[index];
-                      final title = (habit['title'] as String?) ?? '';
-                      final streak = _habitStreaks[title.trim()] ?? 0;
-                      final overdueResult = IsHabitOverdue.isHabitOverdue(
-                        habit,
-                        completedDays: _getCompletedDays(index),
-                      );
-
-                      return AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 300),
-                        transitionBuilder: (child, animation) {
-                          return SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0, 0.5),
-                              end: Offset.zero,
-                            ).animate(
-                              CurvedAnimation(
-                                parent: animation,
-                                curve: Curves.easeInOut,
-                              ),
-                            ),
-                            child: FadeTransition(
-                              opacity: animation,
-                              child: child,
-                            ),
-                          );
-                        },
-                        key: ValueKey('completed_$index'),
-                        child: HabitCard(
-                          habit: habit,
-                          isCompleted: _completed[index],
-                          isOverdue: overdueResult.overdue,
-                          isAtRisk: overdueResult.atRisk,
-                          streak: streak,
-                          onDelete: () => _deleteHabit(index),
-                          onEdit: () => _editHabit(index),
-                          onAddNote: () => _addNoteToHabit(index),
-                          onToggleCompleted: (val) async {
-                            await _userService.updateHabitStatus(index, val);
-                            setState(() {});
-                          },
-                          onTap: () => _showHabitDetails(context, habit),
-                        ),
-                      );
-                    }),
-                    const SizedBox(height: 20),
-                  ],
-
-                  const SizedBox(height: 80),
-                ],
-              ),
             ),
           ],
         ),
       ),
     );
   }
-
 
   Widget _buildEmptyState(ThemeData theme) {
     return Center(
@@ -529,7 +710,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           style: theme.textTheme.displayMedium,
         ),
         FutureBuilder<int?>(
-          future: _treatService.getTreats(),
+          future: treatService.getTreats(),
           builder: (context, snapshot) {
             return Column(
               mainAxisSize: MainAxisSize.min,
@@ -549,10 +730,10 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                   ),
                   child: Text(
                     '🍪 ${snapshot.data ?? 0}',
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 17.5,
                       fontWeight: FontWeight.bold,
-                      color: const Color.fromARGB(229, 0, 0, 0),
+                      color: Color.fromARGB(229, 0, 0, 0),
                     ),
                   ),
                 ),
@@ -572,6 +753,242 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           },
         ),
       ],
+    );
+  }
+
+  Widget _buildHabitCard(int index, ThemeData theme) {
+    bool isSleepHabit = _habits[index]['title']
+        .toString()
+        .toLowerCase()
+        .contains('sleep');
+    bool isCompleted = _completed[index];
+    final title = (_habits[index]['title'] as String?) ?? '';
+    final streak = _habitStreaks[title.trim()] ?? 0;
+
+    // Calculate overdue status
+    final overdueResult = IsHabitOverdue.isHabitOverdue(
+      _habits[index],
+      completedDays: _getCompletedDays(index),
+    );
+
+    return Slidable(
+      key: ValueKey(index),
+      endActionPane: ActionPane(
+        motion: const DrawerMotion(),
+        children: [
+          SlidableAction(
+            onPressed: (_) => _editHabit(index),
+            backgroundColor: Colors.blue,
+            foregroundColor: Colors.white,
+            icon: Icons.edit,
+            label: 'Edit',
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(16),
+              bottomLeft: Radius.circular(16),
+            ),
+          ),
+          SlidableAction(
+            onPressed: (_) => _addNoteToHabit(index),
+            backgroundColor: Colors.orange,
+            foregroundColor: Colors.white,
+            icon: Icons.note_add,
+            label: 'Note',
+          ),
+          SlidableAction(
+            onPressed: (_) => _deleteHabit(index),
+            backgroundColor: Colors.red,
+            foregroundColor: Colors.white,
+            icon: Icons.delete,
+            label: 'Delete',
+            borderRadius: const BorderRadius.only(
+              topRight: Radius.circular(16),
+              bottomRight: Radius.circular(16),
+            ),
+          ),
+        ],
+      ),
+      child: GestureDetector(
+        onTap: () => _showHabitDetails(context, _habits[index]),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeInOut,
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+          decoration: BoxDecoration(
+            color: isCompleted
+                ? const Color(0xFFE8F5E8).withOpacity(0.7)
+                : overdueResult.overdue
+                ? const Color(0xFFFFF3E0) // Light amber background for overdue
+                : const Color(0xFFF0F4F2),
+            borderRadius: BorderRadius.circular(16),
+            border: isCompleted
+                ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
+                : overdueResult.overdue
+                ? Border.all(
+                    color: Colors.orange.withOpacity(0.5),
+                    width: 2,
+                  ) // Orange border for overdue
+                : null,
+            boxShadow: isCompleted
+                ? [
+                    BoxShadow(
+                      color: Colors.green.withOpacity(0.1),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : overdueResult.overdue
+                ? [
+                    BoxShadow(
+                      color: Colors.orange.withOpacity(0.2),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Checkbox(
+                    value: isCompleted,
+                    onChanged: (val) {
+                      if (val != null) {
+                        _updateHabitStatus(index, val);
+                      }
+                    },
+                    activeColor: Colors.green,
+                  ),
+                  Icon(
+                    _getHabitIcon(_habits[index]['category']),
+                    color: isCompleted ? Colors.green.shade700 : Colors.grey,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: isCompleted
+                            ? Colors.green.shade700
+                            : (isSleepHabit ? Colors.deepPurple : Colors.black),
+                        decoration: isCompleted
+                            ? TextDecoration.lineThrough
+                            : null,
+                      ),
+                    ),
+                  ),
+
+                  // NEW: 🔥 streak badge if ongoing
+                  if (streak > 0) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.orange.withOpacity(0.3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '🔥 $streak',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Colors.orange,
+                            ),
+                          ),
+                          // Show "at risk" pill if overdue and has streak
+                          if (overdueResult.atRisk) ...[
+                            const SizedBox(width: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.red.withOpacity(0.8),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'at risk',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  // Overdue warning icon
+                  if (overdueResult.overdue) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: Colors.orange,
+                      size: 20,
+                    ),
+                  ],
+
+                  if (isSleepHabit)
+                    Icon(
+                      Icons.nightlight_round,
+                      color: isCompleted
+                          ? Colors.green.shade700
+                          : Colors.deepPurple,
+                    ),
+                ],
+              ),
+              if (_habits[index]['completedCount'] != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8.0, top: 2.0),
+                  child: Text(
+                    'Completed: ${_habits[index]['completedCount']}x',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: isCompleted ? Colors.green.shade600 : null,
+                    ),
+                  ),
+                ),
+
+              // Overdue hint text
+              if (overdueResult.overdue && !isCompleted)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        size: 14,
+                        color: Colors.orange.shade700,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Complete now to keep your streak',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.orange.shade700,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -645,8 +1062,6 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
   /// Edit habit with enhanced dialog
   void _editHabit(int index) {
-    final _habits = _userService.getHabits();
-    final controller = TextEditingController(text: _habits[index]['title']);
     showDialog(
       context: context,
       builder: (ctx) => EditHabitDialog(
@@ -686,7 +1101,6 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
   /// Add a note to a habit
   void _addNoteToHabit(int index) {
-    final _habits = _userService.getHabits();
     final controller = TextEditingController();
     showDialog(
       context: context,
@@ -718,7 +1132,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
   /// Delete habit with confirmation dialog
   void _deleteHabit(int index) {
-    final habitName = _userService.getHabits()[index]['title'] as String? ?? 'this habit';
+    final habitName = _habits[index]['title'] as String? ?? 'this habit';
 
     showDialog(
       context: context,
@@ -728,9 +1142,9 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           try {
             // Remove from local state
             setState(() {
-              final removed = (_userService.getHabits()[index]['title'] as String?)?.trim();
-              _userService.getHabits().removeAt(index);
-              _userService.getCompleted().removeAt(index);
+              final removed = (_habits[index]['title'] as String?)?.trim();
+              _habits.removeAt(index);
+              _completed.removeAt(index);
               if (removed != null) {
                 _habitStreaks.remove(removed);
                 _completedDays.remove(removed);
@@ -739,12 +1153,12 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             });
 
             // Delete from Firestore
-            final habitId = _userService.getHabits()[index]['id'] as String?;
+            final habitId = _habits[index]['id'] as String?;
             if (habitId != null) {
               await HabitsService.deleteHabit(habitId);
             } else {
               // Fallback: update the entire habits array
-              await AuthService.userDoc.update({'habits': _userService.getHabits()});
+              await AuthService.userDoc.update({'habits': _habits});
             }
 
             ScaffoldMessenger.of(context).showSnackBar(
@@ -761,11 +1175,8 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     );
   }
 
-
   /// Add a new habit
   void _addNewHabit() {
-    final _habits = _userService.getHabits();
-    final _completed = _userService.getCompleted();
     final newHabit = {
       'title': '',
       'frequency': 'daily',
@@ -782,13 +1193,16 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         habit: newHabit,
         onSave: (habitData) async {
           try {
+            // Add to local state
             setState(() {
               _habits.add(habitData);
               _completed.add(false);
             });
 
+            // Save to Firestore
             await AuthService.userDoc.update({'habits': _habits});
 
+            // Refresh data
             _recalcTodayProgress();
             await _populateAllHabitStreaks();
             await _loadCompletedDays();
@@ -807,7 +1221,36 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     );
   }
 
-
+  Widget _buildSectionHeader(
+    ThemeData theme,
+    String title,
+    IconData icon,
+    Color color,
+  ) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeInOut,
+      padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.2), width: 1),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: color, size: 24),
+          const SizedBox(width: 8),
+          Text(
+            title,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _buildSectionDivider(ThemeData theme) {
     return Padding(
