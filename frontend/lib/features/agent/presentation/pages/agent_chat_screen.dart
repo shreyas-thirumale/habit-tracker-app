@@ -5,14 +5,14 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../base.dart';
-import '../shared_components/bottom_nav_bar.dart';
-import '../data/ai_suggestion_service.dart';
-import '../services/auth_service.dart';
-import '../services/navigation_service.dart';
-import '../routes/routes.dart';
-import '../services/logger.dart';
-import '../utils/timestamp_formatter.dart';
+import '../../../../base.dart';
+import '../../../../shared_components/bottom_nav_bar.dart';
+import '../../data/ai_suggestion_service.dart';
+import '../../../../services/auth_service.dart';
+import '../../../../services/navigation_service.dart';
+import '../../../../routes/routes.dart';
+import '../../../../services/logger.dart';
+import '../../../../utils/timestamp_formatter.dart';
 
 class AgentChatScreen extends StatefulWidget {
   const AgentChatScreen({super.key});

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../base.dart';
-import '../../data/mock_data.dart';
+import '../base.dart';
+import '../data/mock_data.dart';
 
 class GoalScreen extends StatefulWidget {
   const GoalScreen({super.key});

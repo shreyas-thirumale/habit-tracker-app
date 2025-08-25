@@ -1,22 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
-import 'screens/onboard/goal_screen.dart';
-import 'screens/onboard/agent_prompt_screen.dart';
-import 'screens/habits.dart';
-import 'screens/onboard/coach_selection_screen.dart';
-import 'screens/agent_chat_screen.dart';
-import 'screens/onboard/onboarding_screen.dart';
-import 'screens/login_screen.dart';
-import 'screens/signup_screen.dart';
+import 'screens/goal_screen.dart';
+import 'features/agent/presentation/pages/agent_prompt_screen.dart';
+import 'features/habits/presentation/pages/habits.dart';
+import 'features/agent/presentation/pages/coach_selection_screen.dart';
+import 'features/agent/presentation/pages/agent_chat_screen.dart';
+import 'screens/onboarding_screen.dart';
+import 'features/auth/presentation/pages/login_screen.dart';
+import 'features/auth/presentation/pages/signup_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'package:flutter/widgets.dart';
-import 'screens/onboard/personality_test_screen.dart';
-import 'screens/companion_screen.dart';
+import 'screens/personality_test_screen.dart';
+import 'features/companion/presentation/pages/companion_screen.dart';
 import 'screens/settings_screen.dart';
-import 'screens/progress_screen.dart';
-import 'screens/friends_screen.dart';
+import 'features/habits/presentation/pages/progress_screen.dart';
+import 'features/friends/presentation/pages/friends_screen.dart';
 
 // Apply a consistent global theme to the app using Bungee for headings and Inter for body text.
 // Include color scheme based on mockups (main purple, accent orange, light background).

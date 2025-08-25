@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/base.dart';
 import 'package:frontend/shared_components/bottom_nav_bar.dart';
-import 'package:frontend/services/treats_service.dart';
+import 'package:frontend/features/companion/services/treats_service.dart';
 import 'package:frontend/shared_components/habit_card.dart';
-import 'package:frontend/services/user_service.dart';
+import 'package:frontend/features/habits/services/user_service.dart';
 import 'package:frontend/controller/navigation_controller.dart';
 import 'package:frontend/shared_components/section_header.dart';
 

@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import '../../base.dart';
-import '../agent_chat_screen.dart';
-import '../../data/mock_data.dart';
-import 'package:frontend/screens/habits.dart';
-import '../coach_chat_screen.dart';
+import '../../../../base.dart';
+import 'agent_chat_screen.dart';
+import '../../../../data/mock_data.dart';
+import 'package:frontend/features/habits/presentation/pages/habits.dart';
+import 'coach_chat_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
-import '../../providers/auth_provider.dart' as my_auth;
+import '../../../../providers/auth_provider.dart' as my_auth;
 
 class CoachSelectionScreen extends StatefulWidget {
   const CoachSelectionScreen({super.key});

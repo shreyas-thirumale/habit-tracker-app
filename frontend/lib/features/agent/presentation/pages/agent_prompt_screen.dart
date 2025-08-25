@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../../data/mock_data.dart';
-import '../../base.dart';
-import 'goal_screen.dart';
-import 'package:frontend/screens/habits.dart';
+import '../../../../data/mock_data.dart';
+import '../../../../base.dart';
+import '../../../../screens/goal_screen.dart';
+import 'package:frontend/features/habits/presentation/pages/habits.dart';
 
 class AgentPromptScreen extends StatefulWidget {
   const AgentPromptScreen({super.key});

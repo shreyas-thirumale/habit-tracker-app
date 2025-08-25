@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../base.dart';
-import '../shared_components/bottom_nav_bar.dart';
-import '../services/auth_service.dart';
-import '../services/navigation_service.dart';
-import '../routes/routes.dart';
+import '../../../../base.dart';
+import '../../../../shared_components/bottom_nav_bar.dart';
+import '../../../../services/auth_service.dart';
+import '../../../../services/navigation_service.dart';
+import '../../../../routes/routes.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
