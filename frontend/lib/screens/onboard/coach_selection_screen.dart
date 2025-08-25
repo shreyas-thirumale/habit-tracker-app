@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
-import '../base.dart';
-import 'agent_chat_screen.dart';
-import '../data/mock_data.dart';
-import 'package:frontend/features/habits/habits.dart';
-import 'coach_chat_screen.dart';
+import '../../base.dart';
+import '../agent_chat_screen.dart';
+import '../../data/mock_data.dart';
+import 'package:frontend/screens/habits.dart';
+import '../coach_chat_screen.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart' as my_auth;
-
+import '../../providers/auth_provider.dart' as my_auth;
 
 class CoachSelectionScreen extends StatefulWidget {
   const CoachSelectionScreen({super.key});
@@ -125,7 +124,9 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(color: Colors.grey.shade300),
                         ),
-                        contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -134,35 +135,48 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                       child: ElevatedButton(
                         onPressed: _selectedCoachId != null
                             ? () async {
-                                final selectedCoach = MockData.coaches.firstWhere((c) => c['id'] == _selectedCoachId);
+                                final selectedCoach = MockData.coaches
+                                    .firstWhere(
+                                      (c) => c['id'] == _selectedCoachId,
+                                    );
                                 final user = FirebaseAuth.instance.currentUser;
                                 if (user != null) {
-                                  final selectedCoach = MockData.coaches.firstWhere((c) => c['id'] == _selectedCoachId);
-                                  await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-                                    'goal': journeyData['goal'],
-                                    'approach': journeyData['approach'],
-                                    'timeline': journeyData['timeline'],
-                                    'habits': journeyData['habits'],
-                                    'coach': selectedCoach['name'],
-                                    'coachType': journeyData['coachType'] ?? selectedCoach['name'],
-                                    'onboardingComplete': true,
-                                  });
+                                  final selectedCoach = MockData.coaches
+                                      .firstWhere(
+                                        (c) => c['id'] == _selectedCoachId,
+                                      );
+                                  await FirebaseFirestore.instance
+                                      .collection('users')
+                                      .doc(user.uid)
+                                      .update({
+                                        'goal': journeyData['goal'],
+                                        'approach': journeyData['approach'],
+                                        'timeline': journeyData['timeline'],
+                                        'habits': journeyData['habits'],
+                                        'coach': selectedCoach['name'],
+                                        'coachType':
+                                            journeyData['coachType'] ??
+                                            selectedCoach['name'],
+                                        'onboardingComplete': true,
+                                      });
                                   // Refresh onboarding state in provider
-                                  final authProvider = Provider.of<my_auth.AuthProvider>(context, listen: false);
+                                  final authProvider =
+                                      Provider.of<my_auth.AuthProvider>(
+                                        context,
+                                        listen: false,
+                                      );
                                   await authProvider.refreshOnboardingState();
 
-                                 Navigator.push(
-                                   context,
-                                   MaterialPageRoute(
-                                    builder: (context) => AgentChatScreen(),
-                                    settings: RouteSettings(arguments: {'coach': selectedCoach}),
-                                   ),
-                                );
-
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => AgentChatScreen(),
+                                      settings: RouteSettings(
+                                        arguments: {'coach': selectedCoach},
+                                      ),
+                                    ),
+                                  );
                                 }
-
-
-
                               }
                             : null,
                         style: AppStyles.primaryButton,
@@ -182,8 +196,6 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
       ),
     );
   }
-  
-
 
   Widget _buildCoachCard({
     required int id,
@@ -206,11 +218,15 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
             });
           },
           child: Container(
-            width: (MediaQuery.of(context).size.width - 48 - 16) / 2, // (Screen width - horizontal padding - spacing) / 2
+            width:
+                (MediaQuery.of(context).size.width - 48 - 16) /
+                2, // (Screen width - horizontal padding - spacing) / 2
             height: 150,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isSelected ? selectedColor.withOpacity(0.05) : Colors.white,
+              color: isSelected
+                  ? selectedColor.withOpacity(0.05)
+                  : Colors.white,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: isSelected ? selectedColor : unselectedColor,
@@ -222,7 +238,7 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                         color: selectedColor.withOpacity(0.2),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
-                      )
+                      ),
                     ]
                   : [],
             ),
@@ -243,7 +259,11 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                 const SizedBox(height: 6),
                 Text(
                   quote,
-                  style: const TextStyle(fontSize: 13, color: Colors.black54, fontStyle: FontStyle.italic),
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Colors.black54,
+                    fontStyle: FontStyle.italic,
+                  ),
                   textAlign: TextAlign.center,
                 ),
               ],
@@ -262,7 +282,11 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
               ),
               child: const Text(
                 'Recommended',
-                style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ),

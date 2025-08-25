@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import '../data/mock_data.dart';
-import '../base.dart';
+import '../../data/mock_data.dart';
+import '../../base.dart';
 import 'goal_screen.dart';
-import 'package:frontend/features/habits/habits.dart';
+import 'package:frontend/screens/habits.dart';
 
 class AgentPromptScreen extends StatefulWidget {
   const AgentPromptScreen({super.key});
@@ -33,11 +33,18 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
     if (args is String) {
       selectedGoal = args;
       final foundGoal = MockData.goals.where((g) => g['label'] == selectedGoal);
-      final goalData = foundGoal.isNotEmpty ? foundGoal.first : MockData.goals.isNotEmpty ? MockData.goals[0] : {'label': '', 'approaches': []};
-      _approaches = (goalData['approaches'] as List).map((a) => a['label'] as String).toList();
+      final goalData = foundGoal.isNotEmpty
+          ? foundGoal.first
+          : MockData.goals.isNotEmpty
+          ? MockData.goals[0]
+          : {'label': '', 'approaches': []};
+      _approaches = (goalData['approaches'] as List)
+          .map((a) => a['label'] as String)
+          .toList();
       // Add extra approaches if not present
       if (!_approaches.contains('Nutrition')) _approaches.add('Nutrition');
-      if (!_approaches.contains('Sleep Routine')) _approaches.add('Sleep Routine');
+      if (!_approaches.contains('Sleep Routine'))
+        _approaches.add('Sleep Routine');
     }
   }
 
@@ -55,13 +62,17 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
               const SizedBox(height: 12),
               Text(
                 'How do you want to approach this?',
-                style: theme.textTheme.displayLarge?.copyWith(fontWeight: FontWeight.w900),
+                style: theme.textTheme.displayLarge?.copyWith(
+                  fontWeight: FontWeight.w900,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               Text(
                 "Choose one or more ways you'd like to make progress",
-                style: theme.textTheme.bodyLarge?.copyWith(color: Colors.grey[700]),
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: Colors.grey[700],
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
@@ -70,7 +81,9 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
                 spacing: 16,
                 runSpacing: 16,
                 alignment: WrapAlignment.center,
-                children: _approaches.map((approach) => _buildApproachChip(approach, theme)).toList(),
+                children: _approaches
+                    .map((approach) => _buildApproachChip(approach, theme))
+                    .toList(),
               ),
               const SizedBox(height: 32),
               // Cat image
@@ -115,7 +128,9 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
                         }
                       : null,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _selectedApproach != null ? theme.colorScheme.primary : Colors.grey.shade300,
+                    backgroundColor: _selectedApproach != null
+                        ? theme.colorScheme.primary
+                        : Colors.grey.shade300,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),
                     ),
@@ -151,7 +166,9 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
             approach,
             style: TextStyle(
               fontWeight: FontWeight.w600,
-              color: selected ? Colors.white : theme.textTheme.bodyLarge?.color ?? Colors.black,
+              color: selected
+                  ? Colors.white
+                  : theme.textTheme.bodyLarge?.color ?? Colors.black,
               fontSize: 16,
             ),
           ),
@@ -169,4 +186,4 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
       labelStyle: const TextStyle(fontSize: 16),
     );
   }
-} 
+}
