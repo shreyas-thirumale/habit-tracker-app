@@ -36,6 +36,10 @@ jobs:
         working-directory: monitoring
         run: npm ci
 
+      - name: Install Playwright browsers (Chromium + deps)
+        working-directory: monitoring
+        run: npx playwright install --with-deps chromium
+
       # Pick the right base URL for this matrix target and export as $BASE_URL
       - name: Select base URL
         run: |
