@@ -1,12 +1,11 @@
+import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../base.dart';
 import '../../../../shared_components/bottom_nav_bar.dart';
 import '../../../../services/auth_service.dart';
 import '../../../../services/navigation_service.dart';
 import '../../../../routes/routes.dart';
-import '../widgets/action_button.dart';
-import '../widgets/info_card.dart';
-import '../widgets/profile_card.dart';
-import '../widgets/toggle_card.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -36,15 +35,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (user != null) {
         final doc = await AuthService.userDoc.get();
         setState(() {
-          final data = doc.data() as Map<String, dynamic>?;
           name = doc.exists
-              ? (data?['name'] ?? data?['displayName'] ?? '')
+              ? ((doc.data() as Map<String, dynamic>?)?['name'] as String? ??
+                    (doc.data() as Map<String, dynamic>?)?['displayName']
+                        as String? ??
+                    '')
               : '';
           email = user.email;
           isLoading = false;
         });
       }
     } catch (e) {
+      print('Error fetching profile: $e');
       setState(() {
         name = '';
         email = AuthService.user?.email ?? '';
@@ -53,11 +55,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  void _onBackToHome(BuildContext context) =>
-      Nav.clearAndGo(context, Routes.home);
+  void _onBackToHome(BuildContext context) {
+    Nav.clearAndGo(context, Routes.home);
+  }
 
   void _onNavTap(int index) {
-    if (index == 4) return;
+    if (index == 4) return; // Already on Profile
     switch (index) {
       case 0:
         Nav.replace(context, Routes.home);
@@ -113,10 +116,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
-                    ProfileCard(
-                      title: 'Name: ${name ?? ""}',
-                      subtitle: 'Email: ${email ?? ""}',
-                      icon: Icons.person,
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 14,
+                        horizontal: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.grey.shade200,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 26,
+                            backgroundColor: Colors.grey[200],
+                            child: const Icon(
+                              Icons.person,
+                              size: 36,
+                              color: Colors.black54,
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Name: ${name ?? ''}',
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  'Email: ${email ?? ''}',
+                                  style: theme.textTheme.bodyMedium,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(
+                            Icons.chevron_right,
+                            color: Colors.grey,
+                            size: 28,
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 16),
                     StreamBuilder<DocumentSnapshot>(
@@ -125,18 +174,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           .doc(FirebaseAuth.instance.currentUser!.uid)
                           .snapshots(),
                       builder: (context, snapshot) {
-                        if (!snapshot.hasData)
+                        if (!snapshot.hasData) {
                           return const Center(
                             child: CircularProgressIndicator(),
                           );
+                        }
+
                         final coachName =
                             snapshot.data?.get('coach') ?? 'No coach selected';
-                        return InfoCard(
-                          label: 'Coach Persona',
-                          value: coachName,
+
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 16,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.grey.shade200,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Coach Persona',
+                                style: Theme.of(context).textTheme.bodyLarge,
+                              ),
+                              Text(
+                                coachName,
+                                style: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
                         );
                       },
                     ),
+
                     const SizedBox(height: 18),
                     Align(
                       alignment: Alignment.centerLeft,
@@ -148,28 +226,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    ToggleCard(
-                      label: 'Daily Notifications',
-                      value: dailyNotifications,
-                      onChanged: (val) =>
-                          setState(() => dailyNotifications = val),
-                    ),
-                    const Divider(),
-                    ToggleCard(
-                      label: 'Habit Reminders',
-                      value: habitReminders,
-                      onChanged: (val) => setState(() => habitReminders = val),
-                      trailing: Row(
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 10,
+                        horizontal: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.grey.shade200,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Column(
                         children: [
-                          Text(
-                            '${habitReminderTime.format(context)}',
-                            style: theme.textTheme.bodyLarge,
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Daily Notifications',
+                                style: theme.textTheme.bodyLarge,
+                              ),
+                              Switch(
+                                value: dailyNotifications,
+                                onChanged: (val) =>
+                                    setState(() => dailyNotifications = val),
+                                activeColor: theme.colorScheme.primary,
+                              ),
+                            ],
                           ),
-                          Switch(
-                            value: habitReminders,
-                            onChanged: (val) =>
-                                setState(() => habitReminders = val),
-                            activeColor: theme.colorScheme.primary,
+                          const Divider(),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Habit Reminders',
+                                style: theme.textTheme.bodyLarge,
+                              ),
+                              Row(
+                                children: [
+                                  Text(
+                                    '${habitReminderTime.format(context)}',
+                                    style: theme.textTheme.bodyLarge,
+                                  ),
+                                  Switch(
+                                    value: habitReminders,
+                                    onChanged: (val) =>
+                                        setState(() => habitReminders = val),
+                                    activeColor: theme.colorScheme.primary,
+                                  ),
+                                ],
+                              ),
+                            ],
                           ),
                         ],
                       ),
@@ -185,10 +295,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    ToggleCard(
-                      label: 'Dark Mode',
-                      value: darkMode,
-                      onChanged: (val) => setState(() => darkMode = val),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 10,
+                        horizontal: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.grey.shade200,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text('Dark Mode', style: theme.textTheme.bodyLarge),
+                          Switch(
+                            value: darkMode,
+                            onChanged: (val) => setState(() => darkMode = val),
+                            activeColor: theme.colorScheme.primary,
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 18),
                     Align(
@@ -201,29 +332,216 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    ActionButton(
-                      label: 'Reset Progress and Data',
-                      icon: Icons.refresh,
-                      onPressed: () async {
-                        // Your original reset confirmation logic here
-                      },
-                      backgroundColor: Colors.red[50]!,
-                      foregroundColor: Colors.red[700]!,
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          // First confirmation dialog
+                          final confirmed = await showDialog<bool>(
+                            context: context,
+                            builder: (BuildContext context) {
+                              return AlertDialog(
+                                title: const Text('Reset Progress'),
+                                content: const Text(
+                                  'Are you sure you want to reset all your progress and data? This action cannot be undone.',
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(false),
+                                    child: const Text('Cancel'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(true),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Colors.red,
+                                    ),
+                                    child: const Text('Reset'),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+
+                          if (confirmed == true) {
+                            // Second confirmation dialog
+                            final finalConfirmed = await showDialog<bool>(
+                              context: context,
+                              builder: (BuildContext context) {
+                                return AlertDialog(
+                                  title: const Text('Final Confirmation'),
+                                  content: const Text(
+                                    'This will reset all your data and sign you out. Are you absolutely sure?',
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(false),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(true),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: Colors.red,
+                                      ),
+                                      child: const Text(
+                                        'Yes, Reset & Sign Out',
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+
+                            if (finalConfirmed == true) {
+                              try {
+                                // Show loading indicator
+                                showDialog(
+                                  context: context,
+                                  barrierDismissible: false,
+                                  builder: (BuildContext context) {
+                                    return const AlertDialog(
+                                      content: Row(
+                                        children: [
+                                          CircularProgressIndicator(),
+                                          SizedBox(width: 16),
+                                          Text(
+                                            'Resetting data and signing out...',
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                );
+
+                                // Get current user
+                                final user = FirebaseAuth.instance.currentUser;
+                                if (user != null) {
+                                  // Reset user data in Firestore
+                                  await FirebaseFirestore.instance
+                                      .collection('users')
+                                      .doc(user.uid)
+                                      .update({
+                                        'habits': [],
+                                        'lastCompletedDate': null,
+                                        'onboardingComplete': false,
+                                        'hasOnboarded': false,
+                                        'goal': null,
+                                        'approach': null,
+                                        'timeline': null,
+                                        'coach': null,
+                                        'coachType': null,
+                                        'resetAt': FieldValue.serverTimestamp(),
+                                      });
+                                }
+
+                                // Close loading dialog
+                                if (mounted) {
+                                  Navigator.of(context).pop();
+
+                                  // Show success message briefly
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Data reset successfully. Signing out...',
+                                      ),
+                                      backgroundColor: Colors.green,
+                                      duration: Duration(seconds: 2),
+                                    ),
+                                  );
+
+                                  // Wait a moment then sign out
+                                  await Future.delayed(
+                                    const Duration(seconds: 2),
+                                  );
+
+                                  if (mounted) {
+                                    // Sign out and navigate to login
+                                    await FirebaseAuth.instance.signOut();
+                                    Navigator.pushNamedAndRemoveUntil(
+                                      context,
+                                      '/login',
+                                      (route) => false,
+                                    );
+                                  }
+                                }
+                              } catch (e) {
+                                // Close loading dialog
+                                if (mounted) {
+                                  Navigator.of(context).pop();
+
+                                  // Show error message
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Error resetting data: ${e.toString()}',
+                                      ),
+                                      backgroundColor: Colors.red,
+                                      duration: Duration(seconds: 3),
+                                    ),
+                                  );
+                                }
+                              }
+                            }
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red[50],
+                          foregroundColor: Colors.red[700],
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: BorderSide(
+                              color: Colors.red[300]!,
+                              width: 1.5,
+                            ),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          textStyle: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          elevation: 0,
+                        ),
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.refresh, size: 20),
+                            SizedBox(width: 8),
+                            Text('Reset Progress and Data'),
+                          ],
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 28),
-                    ActionButton(
-                      label: 'Sign Out',
-                      onPressed: () async {
-                        await FirebaseAuth.instance.signOut();
-                        if (!mounted) return;
-                        Navigator.pushNamedAndRemoveUntil(
-                          context,
-                          '/login',
-                          (route) => false,
-                        );
-                      },
-                      backgroundColor: theme.colorScheme.primary,
-                      foregroundColor: Colors.white,
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          await FirebaseAuth.instance.signOut();
+                          if (!mounted) return;
+                          Navigator.pushNamedAndRemoveUntil(
+                            context,
+                            '/login',
+                            (route) => false,
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.colorScheme.primary,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(28),
+                          ),
+                          padding: const EdgeInsets.symmetric(vertical: 18),
+                          textStyle: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          elevation: 0,
+                        ),
+                        child: const Text('Sign Out'),
+                      ),
                     ),
                   ],
                 ),
@@ -232,4 +550,3 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
-
