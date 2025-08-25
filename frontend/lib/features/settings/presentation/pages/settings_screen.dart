@@ -1,6 +1,3 @@
-import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../base.dart';
 import '../../../../shared_components/bottom_nav_bar.dart';
 import '../../../../services/auth_service.dart';
@@ -235,3 +232,4 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 }
+
