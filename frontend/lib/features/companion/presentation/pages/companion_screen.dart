@@ -1,23 +1,13 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:frontend/data/mock_data.dart';
+import 'package:frontend/base.dart';
+import 'package:frontend/shared_components/bottom_nav_bar.dart';
+import 'package:frontend/shared_components/speech_bubble.dart';
+import 'package:frontend/shared_components/shimmer_text.dart';
+import 'package:frontend/services/navigation_service.dart';
 import 'package:frontend/features/companion/services/treats_service.dart';
-import '../../../../base.dart';
-import '../../../../shared_components/bottom_nav_bar.dart';
-import '../../../../services/navigation_service.dart';
-import '../../../../routes/routes.dart';
-import '../../../../shared_components/speech_bubble.dart';
-import '../../../../shared_components/shimmer_text.dart';
-import 'dart:math';
-import 'package:flutter/material.dart';
-import 'package:frontend/data/mock_data.dart';
-import 'package:frontend/features/companion/services/treats_service.dart';
-import '../../../../base.dart';
-import '../../../../shared_components/bottom_nav_bar.dart';
-import '../../../../services/navigation_service.dart';
-import '../../../../routes/routes.dart';
-import '../../../../shared_components/speech_bubble.dart';
-import '../../../../shared_components/shimmer_text.dart';
+import 'package:frontend/routes/routes.dart';
 
 class CompanionScreen extends StatefulWidget {
   const CompanionScreen({super.key});

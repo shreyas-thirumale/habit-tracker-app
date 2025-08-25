@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../../../base.dart';
+import 'package:frontend/base.dart';
 import 'agent_chat_screen.dart';
-import '../../../../data/mock_data.dart';
-import 'package:frontend/features/habits/presentation/pages/habits.dart';
-import 'coach_chat_screen.dart';
+import 'package:frontend/data/mock_data.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
-import '../../../../providers/auth_provider.dart' as my_auth;
+import 'package:frontend/providers/auth_provider.dart' as my_auth;
 
 class CoachSelectionScreen extends StatefulWidget {
   const CoachSelectionScreen({super.key});
@@ -150,7 +148,8 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                                       .doc(user.uid)
                                       .update({
                                         'goal': journeyData['goal'],
-                                        'approach': journeyData['approach'],
+                                        'approaches':
+                                            journeyData['approaches'], // Store as list
                                         'timeline': journeyData['timeline'],
                                         'habits': journeyData['habits'],
                                         'coach': selectedCoach['name'],

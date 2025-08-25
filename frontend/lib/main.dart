@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
 import 'screens/goal_screen.dart';
-import 'features/agent/presentation/pages/agent_prompt_screen.dart';
-import 'features/habits/presentation/pages/habits.dart';
-import 'features/agent/presentation/pages/coach_selection_screen.dart';
-import 'features/agent/presentation/pages/agent_chat_screen.dart';
+import 'package:frontend/features/agent/presentation/pages/agent_prompt_screen.dart';
+import 'features/habits/habits.dart';
+import 'package:frontend/features/agent/presentation/pages/coach_selection_screen.dart';
+import 'package:frontend/features/agent/presentation/pages/agent_chat_screen.dart';
 import 'screens/onboarding_screen.dart';
-import 'features/auth/presentation/pages/login_screen.dart';
-import 'features/auth/presentation/pages/signup_screen.dart';
+import 'package:frontend/features/auth/presentation/pages/login_screen.dart';
+import 'package:frontend/features/auth/presentation/pages/signup_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'package:flutter/widgets.dart';
 import 'screens/personality_test_screen.dart';
-import 'features/companion/presentation/pages/companion_screen.dart';
+import 'package:frontend/features/companion/presentation/pages/companion_screen.dart';
 import 'screens/settings_screen.dart';
-import 'features/habits/presentation/pages/progress_screen.dart';
-import 'features/friends/presentation/pages/friends_screen.dart';
+import 'package:frontend/features/habits/presentation/pages/progress_screen.dart';
+import 'package:frontend/features/friends/presentation/pages/friends_screen.dart';
 
 // Apply a consistent global theme to the app using Bungee for headings and Inter for body text.
 // Include color scheme based on mockups (main purple, accent orange, light background).
@@ -157,17 +157,20 @@ class MyApp extends StatelessWidget {
             case '/agent_prompt':
               return {'goal': 'Get in shape'};
             case '/timeline':
-              return {'goal': 'Get in shape', 'approach': 'Gym'};
+              return {
+                'goal': 'Get in shape',
+                'approaches': ['Gym'],
+              };
             case '/habit_plan_preview':
               return {
                 'goal': 'Get in shape',
-                'approach': 'Gym',
+                'approaches': ['Gym'],
                 'timeline': '2 Weeks',
               };
             case '/coach':
               return {
                 'goal': 'Get in shape',
-                'approach': 'Gym',
+                'approaches': ['Gym'],
                 'timeline': '2 Weeks',
                 'habits': [],
               };
@@ -202,7 +205,7 @@ class MyApp extends StatelessWidget {
             final argVal =
                 (args is Map &&
                     args['goal'] != null &&
-                    args['approach'] != null)
+                    (args['approach'] != null || args['approaches'] != null))
                 ? args
                 : _mockArgs('/timeline');
             return MaterialPageRoute(
@@ -219,7 +222,7 @@ class MyApp extends StatelessWidget {
             final argVal =
                 (args is Map &&
                     args['goal'] != null &&
-                    args['approach'] != null &&
+                    (args['approach'] != null || args['approaches'] != null) &&
                     args['timeline'] != null)
                 ? args
                 : _mockArgs('/habit_plan_preview');
@@ -237,7 +240,7 @@ class MyApp extends StatelessWidget {
             final argVal =
                 (args is Map &&
                     args['goal'] != null &&
-                    args['approach'] != null &&
+                    (args['approach'] != null || args['approaches'] != null) &&
                     args['timeline'] != null &&
                     args['habits'] != null &&
                     args['coachType'] != null)

@@ -4,6 +4,9 @@ import 'package:flutter_slidable/flutter_slidable.dart';
 class HabitCard extends StatelessWidget {
   final Map<String, dynamic> habit;
   final bool isCompleted;
+  final bool isOverdue;
+  final bool isAtRisk;
+  final int streak;
   final VoidCallback onDelete;
   final VoidCallback onEdit;
   final VoidCallback onAddNote;
@@ -14,6 +17,9 @@ class HabitCard extends StatelessWidget {
     super.key,
     required this.habit,
     required this.isCompleted,
+    required this.isOverdue,
+    required this.isAtRisk,
+    required this.streak,
     required this.onDelete,
     required this.onEdit,
     required this.onAddNote,
@@ -25,8 +31,8 @@ class HabitCard extends StatelessWidget {
       habit['title']?.toString().toLowerCase().contains('sleep') ?? false;
 
   IconData _getHabitIcon(String? category) {
-    // Keep your icon mapping logic
-    return Icons.check_circle; // placeholder
+    // Replace with your actual icon mapping logic
+    return Icons.check_circle;
   }
 
   @override
@@ -71,19 +77,34 @@ class HabitCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: isCompleted
                 ? const Color(0xFFE8F5E8).withOpacity(0.7)
+                : isOverdue
+                ? const Color(0xFFFFF3E0) // amber background
                 : const Color(0xFFF0F4F2),
             borderRadius: BorderRadius.circular(16),
             border: isCompleted
                 ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
+                : isOverdue
+                ? Border.all(
+              color: Colors.orange.withOpacity(0.5),
+              width: 2,
+            )
                 : null,
             boxShadow: isCompleted
                 ? [
-                    BoxShadow(
-                      color: Colors.green.withOpacity(0.1),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
+              BoxShadow(
+                color: Colors.green.withOpacity(0.1),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ]
+                : isOverdue
+                ? [
+              BoxShadow(
+                color: Colors.orange.withOpacity(0.2),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ]
                 : null,
           ),
           child: Column(
@@ -117,6 +138,68 @@ class HabitCard extends StatelessWidget {
                       ),
                     ),
                   ),
+
+                  // 🔥 Streak badge
+                  if (streak > 0) ...[
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withOpacity(0.12),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.orange.withOpacity(0.3),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '🔥 $streak',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Colors.orange,
+                            ),
+                          ),
+                          if (isAtRisk) ...[
+                            const SizedBox(width: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.red.withOpacity(0.8),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'at risk',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  // ⚠️ overdue warning
+                  if (isOverdue) ...[
+                    const SizedBox(width: 6),
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      color: Colors.orange,
+                      size: 20,
+                    ),
+                  ],
+
                   if (isSleepHabit)
                     Icon(
                       Icons.nightlight_round,
@@ -134,6 +217,29 @@ class HabitCard extends StatelessWidget {
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: isCompleted ? Colors.green.shade600 : null,
                     ),
+                  ),
+                ),
+
+              // ℹ️ overdue hint
+              if (isOverdue && !isCompleted)
+                Padding(
+                  padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        size: 14,
+                        color: Colors.orange.shade700,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Complete now to keep your streak',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.orange.shade700,
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
             ],

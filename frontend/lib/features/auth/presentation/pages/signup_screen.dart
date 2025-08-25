@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../../../services/auth_service.dart';
+import 'package:frontend/services/auth_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class SignUpScreen extends StatefulWidget {

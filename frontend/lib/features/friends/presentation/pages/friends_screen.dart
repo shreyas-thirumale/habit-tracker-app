@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../../../../base.dart';
-import '../../../../shared_components/bottom_nav_bar.dart';
-import '../../services/friends_service.dart';
-import '../../../../services/navigation_service.dart';
-import '../../../../routes/routes.dart';
+import 'package:frontend/base.dart';
+import 'package:frontend/shared_components/bottom_nav_bar.dart';
+import 'package:frontend/features/friends/services/friends_service.dart';
+import 'package:frontend/services/navigation_service.dart';
+import 'package:frontend/routes/routes.dart';
 
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});

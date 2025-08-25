@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
-
 class SectionHeader extends StatelessWidget {
-  final ThemeData theme;
   final String title;
   final IconData icon;
   final Color color;
 
   const SectionHeader({
     Key? key,
-    required this.theme,
     required this.title,
     required this.icon,
     required this.color,
@@ -16,6 +13,8 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context); // 👈 get theme here
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeInOut,
