@@ -8,7 +8,7 @@ class FriendsService {
   // Search for users by name
   Future<List<Map<String, dynamic>>> searchUsers(String query) async {
     if (query.isEmpty) return [];
-    
+
     try {
       final currentUser = _auth.currentUser;
       if (currentUser == null) return [];
@@ -83,28 +83,31 @@ class FriendsService {
         .where('status', isEqualTo: 'pending')
         .snapshots()
         .asyncMap((snapshot) async {
-      List<Map<String, dynamic>> requests = [];
-      for (var doc in snapshot.docs) {
-        final data = doc.data();
-        final fromUserDoc = await _firestore
-            .collection('users')
-            .doc(data['fromUserId'])
-            .get();
-        
-        if (fromUserDoc.exists) {
-          final userData = fromUserDoc.data()!;
-          final name = userData['name'] ?? userData['email']?.split('@')[0] ?? 'User';
-          requests.add({
-            'requestId': doc.id,
-            'fromUserId': data['fromUserId'],
-            'username': name,
-            'displayName': userData['name'] ?? name,
-            'timestamp': data['timestamp'],
-          });
-        }
-      }
-      return requests;
-    });
+          List<Map<String, dynamic>> requests = [];
+          for (var doc in snapshot.docs) {
+            final data = doc.data();
+            final fromUserDoc = await _firestore
+                .collection('users')
+                .doc(data['fromUserId'])
+                .get();
+
+            if (fromUserDoc.exists) {
+              final userData = fromUserDoc.data()!;
+              final name =
+                  userData['name'] ??
+                  userData['email']?.split('@')[0] ??
+                  'User';
+              requests.add({
+                'requestId': doc.id,
+                'fromUserId': data['fromUserId'],
+                'username': name,
+                'displayName': userData['name'] ?? name,
+                'timestamp': data['timestamp'],
+              });
+            }
+          }
+          return requests;
+        });
   }
 
   // Accept friend request
@@ -125,21 +128,20 @@ class FriendsService {
       final toUserId = requestData['toUserId'];
 
       // Update request status
-      await _firestore
-          .collection('friendRequests')
-          .doc(requestId)
-          .update({'status': 'accepted'});
+      await _firestore.collection('friendRequests').doc(requestId).update({
+        'status': 'accepted',
+      });
 
       // Add to friends collection - only create one document per friendship
       await _firestore
           .collection('friends')
           .doc('${fromUserId}_${toUserId}')
           .set({
-        'user1Id': fromUserId,
-        'user2Id': toUserId,
-        'timestamp': FieldValue.serverTimestamp(),
-        'acceptedAt': FieldValue.serverTimestamp(),
-      });
+            'user1Id': fromUserId,
+            'user2Id': toUserId,
+            'timestamp': FieldValue.serverTimestamp(),
+            'acceptedAt': FieldValue.serverTimestamp(),
+          });
 
       return true;
     } catch (e) {
@@ -151,10 +153,9 @@ class FriendsService {
   // Deny friend request
   Future<bool> denyFriendRequest(String requestId) async {
     try {
-      await _firestore
-          .collection('friendRequests')
-          .doc(requestId)
-          .update({'status': 'denied'});
+      await _firestore.collection('friendRequests').doc(requestId).update({
+        'status': 'denied',
+      });
 
       return true;
     } catch (e) {
@@ -173,61 +174,67 @@ class FriendsService {
         .where('user1Id', isEqualTo: currentUser.uid)
         .snapshots()
         .asyncMap((snapshot) async {
-      List<Map<String, dynamic>> friends = [];
-      
-      // Get friends where current user is user1
-      for (var doc in snapshot.docs) {
-        final data = doc.data();
-        final friendDoc = await _firestore
-            .collection('users')
-            .doc(data['user2Id'])
-            .get();
-        
-        if (friendDoc.exists) {
-          final friendData = friendDoc.data()!;
-          final name = friendData['name'] ?? friendData['email']?.split('@')[0] ?? 'User';
-          friends.add({
-            'uid': data['user2Id'],
-            'username': name,
-            'displayName': friendData['name'] ?? name,
-            'email': friendData['email'] ?? '',
-          });
-        }
-      }
+          List<Map<String, dynamic>> friends = [];
 
-      // Get friends where current user is user2
-      final snapshot2 = await _firestore
-          .collection('friends')
-          .where('user2Id', isEqualTo: currentUser.uid)
-          .get();
+          // Get friends where current user is user1
+          for (var doc in snapshot.docs) {
+            final data = doc.data();
+            final friendDoc = await _firestore
+                .collection('users')
+                .doc(data['user2Id'])
+                .get();
 
-      for (var doc in snapshot2.docs) {
-        final data = doc.data();
-        final friendDoc = await _firestore
-            .collection('users')
-            .doc(data['user1Id'])
-            .get();
-        
-        if (friendDoc.exists) {
-          final friendData = friendDoc.data()!;
-          final name = friendData['name'] ?? friendData['email']?.split('@')[0] ?? 'User';
-          friends.add({
-            'uid': data['user1Id'],
-            'username': name,
-            'displayName': friendData['name'] ?? name,
-            'email': friendData['email'] ?? '',
-          });
-        }
-      }
+            if (friendDoc.exists) {
+              final friendData = friendDoc.data()!;
+              final name =
+                  friendData['name'] ??
+                  friendData['email']?.split('@')[0] ??
+                  'User';
+              friends.add({
+                'uid': data['user2Id'],
+                'username': name,
+                'displayName': friendData['name'] ?? name,
+                'email': friendData['email'] ?? '',
+              });
+            }
+          }
 
-      // Remove duplicates based on uid
-      final uniqueFriends = <String, Map<String, dynamic>>{};
-      for (var friend in friends) {
-        uniqueFriends[friend['uid']] = friend;
-      }
+          // Get friends where current user is user2
+          final snapshot2 = await _firestore
+              .collection('friends')
+              .where('user2Id', isEqualTo: currentUser.uid)
+              .get();
 
-      return uniqueFriends.values.toList();
-    });
+          for (var doc in snapshot2.docs) {
+            final data = doc.data();
+            final friendDoc = await _firestore
+                .collection('users')
+                .doc(data['user1Id'])
+                .get();
+
+            if (friendDoc.exists) {
+              final friendData = friendDoc.data()!;
+              final name =
+                  friendData['name'] ??
+                  friendData['email']?.split('@')[0] ??
+                  'User';
+              friends.add({
+                'uid': data['user1Id'],
+                'username': name,
+                'displayName': friendData['name'] ?? name,
+                'email': friendData['email'] ?? '',
+              });
+            }
+          }
+
+          // Remove duplicates based on uid
+          final uniqueFriends = <String, Map<String, dynamic>>{};
+          for (var friend in friends) {
+            uniqueFriends[friend['uid']] = friend;
+          }
+
+          return uniqueFriends.values.toList();
+        });
   }
 
   // Remove friend
@@ -313,17 +320,17 @@ class FriendsService {
       for (var doc in friendsSnapshot.docs) {
         final data = doc.data();
         final friendUserId = data['user2Id'];
-        
+
         // Ensure the reverse relationship exists
         await _firestore
             .collection('friends')
             .doc('${friendUserId}_${currentUser.uid}')
             .set({
-          'user1Id': friendUserId,
-          'user2Id': currentUser.uid,
-          'timestamp': data['timestamp'],
-          'acceptedAt': data['acceptedAt'],
-        });
+              'user1Id': friendUserId,
+              'user2Id': currentUser.uid,
+              'timestamp': data['timestamp'],
+              'acceptedAt': data['acceptedAt'],
+            });
       }
     } catch (e) {
       print('Error syncing friend data: $e');
@@ -352,4 +359,4 @@ class FriendsService {
       return 0;
     }
   }
-} 
+}

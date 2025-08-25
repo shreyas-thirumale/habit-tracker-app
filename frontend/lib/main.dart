@@ -14,7 +14,7 @@ import 'providers/auth_provider.dart';
 import 'package:flutter/widgets.dart';
 import 'screens/personality_test_screen.dart';
 import 'package:frontend/features/companion/presentation/pages/companion_screen.dart';
-import 'screens/settings_screen.dart';
+import 'features/settings/presentation/pages/settings_screen.dart';
 import 'package:frontend/features/habits/presentation/pages/progress_screen.dart';
 import 'package:frontend/features/friends/presentation/pages/friends_screen.dart';
 
