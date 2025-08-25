@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:frontend/services/auth_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:frontend/services/auth_service.dart';
+import '../widgets/custom_textfield.dart';
+import '../widgets/error_text.dart';
+import '../widgets/password_hint.dart';
+import '../widgets/primary_button.dart';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -10,61 +14,41 @@ class SignUpScreen extends StatefulWidget {
 }
 
 class _SignUpScreenState extends State<SignUpScreen> {
-  final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
   final _aiNameController = TextEditingController();
   bool _isLoading = false;
-  bool _passwordTooShort = false;
   String? _error;
-  String? _passwordError; // Add password-specific error state
+  String? _passwordError;
 
-  // Add password validation function
   String? _validatePassword(String? password) {
-    if (password == null || password.isEmpty) {
-      return 'Password is required';
-    }
-
-    if (password.length < 8) {
+    if (password == null || password.isEmpty) return 'Password is required';
+    if (password.length < 8)
       return 'Password must be at least 8 characters long';
-    }
-
-    if (!password.contains(RegExp(r'[A-Z]'))) {
+    if (!password.contains(RegExp(r'[A-Z]')))
       return 'Password must contain at least one uppercase letter';
-    }
-
-    if (!password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>_\-+=;:\[\]\\|`~]'))) {
+    if (!password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>_\-+=;:\[\]\\|`~]')))
       return 'Password must contain at least one special character';
-    }
-
     return null;
   }
 
   void _signUp() async {
-    // Clear previous errors
     setState(() {
       _error = null;
       _passwordError = null;
     });
 
-    // Validate password first
     final passwordValidation = _validatePassword(
       _passwordController.text.trim(),
     );
-    // if password is not valid, show error
     if (passwordValidation != null) {
-      setState(() {
-        _passwordError = passwordValidation;
-      });
-      return; // Stop signup if password is not valid
+      setState(() => _passwordError = passwordValidation);
+      return;
     }
 
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
+    setState(() => _isLoading = true);
 
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
@@ -95,7 +79,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
         _isLoading = false;
       });
     } else {
-      // Save user profile to Firestore
       final user = result.user;
       if (user != null) {
         await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
@@ -105,9 +88,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
           'createdAt': FieldValue.serverTimestamp(),
         });
       }
-      setState(() {
-        _isLoading = false;
-      });
+      setState(() => _isLoading = false);
       Navigator.pushReplacementNamed(context, '/goal');
     }
   }
@@ -133,85 +114,35 @@ class _SignUpScreenState extends State<SignUpScreen> {
               style: TextStyle(fontFamily: 'Inter'),
             ),
             const SizedBox(height: 32),
-            TextField(
-              controller: _nameController,
-              decoration: InputDecoration(
-                labelText: 'Full name',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
+            CustomTextField(controller: _nameController, label: 'Full name'),
             const SizedBox(height: 16),
-            TextField(
+            CustomTextField(
               controller: _emailController,
-              decoration: InputDecoration(
-                labelText: 'Email address',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
+              label: 'Email address',
               keyboardType: TextInputType.emailAddress,
             ),
-            if (_error == 'Please enter a valid email address.')
-              Padding(
-                padding: const EdgeInsets.only(top: 6, left: 6),
-                child: Text(
-                  'Please enter a valid email address.',
-                  style: TextStyle(fontSize: 12, color: Colors.red),
-                ),
-              ),
             const SizedBox(height: 16),
-            TextField(
+            CustomTextField(
               controller: _passwordController,
+              label: 'Password',
               obscureText: true,
-              onChanged: (value) {
-                // Clear password error when user starts typing
-                if (_passwordError != null) {
-                  setState(() {
-                    _passwordError = null;
-                  });
-                }
+              errorText: _passwordError,
+              onChanged: (_) {
+                if (_passwordError != null)
+                  setState(() => _passwordError = null);
               },
-              decoration: InputDecoration(
-                labelText: 'Password',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                errorText:
-                    _passwordError, // Add error text for password validation
-              ),
             ),
-            // Add password requirements hint
-            if (_passwordError == null)
-              const Padding(
-                padding: EdgeInsets.only(top: 6, left: 6),
-                child: Text(
-                  'Password must be at least 8 characters with 1 uppercase letter and 1 special character',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-              ),
+            if (_passwordError == null) const PasswordHint(),
             const SizedBox(height: 16),
-            TextField(
+            CustomTextField(
               controller: _confirmController,
+              label: 'Confirm password',
               obscureText: true,
-              decoration: InputDecoration(
-                labelText: 'Confirm password',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
             ),
-
             const SizedBox(height: 16),
-            TextField(
+            CustomTextField(
               controller: _aiNameController,
-              decoration: InputDecoration(
-                labelText: 'Choose your AI name (optional)',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
+              label: 'Choose your AI name (optional)',
             ),
             const Padding(
               padding: EdgeInsets.only(top: 6, left: 6),
@@ -221,30 +152,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
               ),
             ),
             const SizedBox(height: 24),
-            if (_error != null &&
-                _error != 'Please enter a valid email address.')
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(_error!, style: const TextStyle(color: Colors.red)),
-              ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF9D84F7),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(32),
-                ),
-              ),
-              onPressed: _isLoading ? null : _signUp,
-              child: _isLoading
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text(
-                      'Sign Up',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
+            if (_error != null) ErrorText(_error!),
+            PrimaryButton(
+              text: 'Sign Up',
+              isLoading: _isLoading,
+              onPressed: _signUp,
             ),
             const SizedBox(height: 12),
             Center(
