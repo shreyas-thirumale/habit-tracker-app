@@ -12,6 +12,7 @@ import 'package:frontend/features/habits/data/habits_service.dart';
 import 'package:frontend/features/habits/presentation/widgets/edit_habit_dialog.dart';
 import 'package:frontend/features/habits/presentation/widgets/confirm_delete_dialog.dart';
 import 'package:frontend/controller/navigation_controller.dart';
+import '../widgets/overdue_timer.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -133,7 +134,29 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
   String _todayMmDd() {
     final now = DateTime.now();
-    return "${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}";
+
+    const monthNames = [
+      '', // placeholder for 0 index
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+
+    const weekDays = [
+      '', // placeholder for 0 index
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+
+    final monthStr = monthNames[now.month];
+    final dayStr = now.day.toString().padLeft(2, '0');
+    final weekDayStr = weekDays[now.weekday];
+
+    return "$weekDayStr, $monthStr $dayStr";
   }
 
   Set<String> _getCompletedDays(int index) {
@@ -450,35 +473,17 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                                 horizontal: 12,
                                 vertical: 6,
                               ),
-                              decoration: BoxDecoration(
-                                color: theme.colorScheme.primary.withOpacity(
-                                  0.08,
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: theme.colorScheme.primary.withOpacity(
-                                    0.2,
-                                  ),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Text(
-                                _todayMmDd(),
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
                             ),
                           ),
                           const SizedBox(height: 8),
 
                           _buildSectionHeader(
-                            theme,
-                            "Today's Habits",
-                            Icons.today,
-                            theme.colorScheme.primary,
+                            theme, // ThemeData
+                            _todayMmDd(), // String title
+                            Icons.today, // IconData
+                            theme.colorScheme.primary, // Color
                           ),
+
                           const SizedBox(height: 12),
                           ...incompleteHabitIndices.map(
                             (index) => AnimatedSwitcher(
@@ -819,15 +824,6 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                     ),
                   ],
                   SizedBox(height: 10),
-                  // Overdue warning icon
-                  if (overdueResult.overdue) ...[
-                    const SizedBox(width: 6),
-                    Icon(
-                      Icons.warning_amber_rounded,
-                      color: Colors.red,
-                      size: 20,
-                    ),
-                  ],
                   if (isSleepHabit)
                     Icon(
                       Icons.nightlight_round,
@@ -841,7 +837,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                 Padding(
                   padding: const EdgeInsets.only(left: 8.0, top: 2.0),
                   child: Text(
-                    'Completed: ${_habits[index]['completedCount']}x',
+                    'Days Completed: ${_habits[index]['completedCount']}x',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: isCompleted ? Colors.green.shade600 : null,
                     ),
@@ -850,25 +846,34 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
               // Overdue hint text
               if (overdueResult.overdue && !isCompleted)
+                Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.info_outline,
+                            size: 14,
+                            color: Colors.orange.shade700,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Complete now to keep your streak',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: Colors.orange.shade700,
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              if (overdueResult.overdue && !isCompleted)
                 Padding(
-                  padding: const EdgeInsets.only(left: 8.0, top: 4.0),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.info_outline,
-                        size: 14,
-                        color: Colors.orange.shade700,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Complete now to keep your streak',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.orange.shade700,
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ],
-                  ),
+                  padding: const EdgeInsets.only(left: 7.0, top: 4.0),
+                  child: OverdueTimer(),
                 ),
             ],
           ),
