@@ -123,21 +123,10 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       if (title == null || title.isEmpty) continue;
 
       try {
-        // Wrap Firestore query in try-catch to handle missing index
-        Set<String> completedDays = {};
-        try {
-          completedDays = await HabitsService.getCompletedDays(title);
-        } catch (e) {
-          Log.e(
-            'Error getting completed days for habit: $title. Possibly missing Firestore index.',
-            e,
-          );
-          completedDays = {}; // default to empty if query fails
-        }
-
+        final completedDays = await HabitsService.getCompletedDays(title);
         result[title] = completedDays;
       } catch (e) {
-        Log.e('Unexpected error loading completed days for habit: $title', e);
+        Log.e('Error loading completed days for habit: $title', e);
         result[title] = {};
       }
     }
