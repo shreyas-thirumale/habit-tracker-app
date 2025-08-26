@@ -5,9 +5,8 @@ import 'package:frontend/base.dart';
 import 'package:frontend/shared_components/bottom_nav_bar.dart';
 import 'package:frontend/shared_components/speech_bubble.dart';
 import 'package:frontend/shared_components/shimmer_text.dart';
-import 'package:frontend/services/navigation_service.dart';
 import 'package:frontend/features/companion/services/treats_service.dart';
-import 'package:frontend/routes/routes.dart';
+import 'package:frontend/controller/navigation_controller.dart';
 
 class CompanionScreen extends StatefulWidget {
   const CompanionScreen({super.key});
@@ -183,25 +182,9 @@ class _CompanionScreenState extends State<CompanionScreen>
     Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
   }
 
-  void _onNavTap(BuildContext context, int index) {
-    if (index == 1) return;
-    switch (index) {
-      case 0:
-        Nav.replace(context, Routes.home);
-        break;
-      case 2:
-        Nav.replace(context, Routes.tracker);
-        break;
-      case 3:
-        Nav.replace(context, Routes.friends);
-        break;
-      case 4:
-        Nav.replace(context, Routes.settings);
-        break;
-      case 5:
-        Nav.replace(context, Routes.chat);
-        break;
-    }
+  void _onNavTap(int index) {
+    if (index == 3) return; // Already on Friends
+    NavigationController.goToTab(context, index);
   }
 
   @override
