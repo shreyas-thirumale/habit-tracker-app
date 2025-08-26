@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:frontend/base.dart';
+import 'package:frontend/features/habits/service/user_service.dart';
 import 'package:frontend/shared_components/bottom_nav_bar.dart';
 import 'package:frontend/services/auth_service.dart';
-import 'package:frontend/services/navigation_service.dart';
-import 'package:frontend/routes/routes.dart';
 import 'package:frontend/services/logger.dart';
 import 'package:frontend/features/companion/services/treats_service.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
@@ -12,6 +11,7 @@ import 'package:frontend/features/habits/domain/is_habit_overdue.dart';
 import 'package:frontend/features/habits/data/habits_service.dart';
 import 'package:frontend/features/habits/presentation/widgets/edit_habit_dialog.dart';
 import 'package:frontend/features/habits/presentation/widgets/confirm_delete_dialog.dart';
+import 'package:frontend/controller/navigation_controller.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -23,18 +23,12 @@ class DailyTrackerScreen extends StatefulWidget {
 class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   late List<Map<String, dynamic>> _habits;
   late List<bool> _completed;
-  bool _dataLoaded = false;
   int _selectedIndex = 0;
   String? _errorMessage;
-  bool _isLoading = true;
   Map<String, dynamic>? _userData;
   final TreatService treatService = TreatService();
-
-  // NEW: per-habit streaks + today's progress
+  final UserService userService = UserService();
   Map<String, int> _habitStreaks = {};
-  double _todayProgress = 0.0;
-
-  // Overdue tracking
   Map<String, Set<String>> _completedDays = {};
 
   @override
@@ -43,25 +37,25 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     _loadUserData();
   }
 
-  // ---------- NEW HELPERS (streaks + progress + date) ----------
   String _dayKey(DateTime d) =>
       "${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}";
 
   void _recalcTodayProgress() {
-    if (_isLoading || !_dataLoaded || _habits.isEmpty) {
-      _todayProgress = 0;
+    if (userService.getIsLoading() ||
+        !userService.getDataLoaded() ||
+        _habits.isEmpty) {
+      userService.setTodayProgressBar(0);
     } else {
       final done = _completed.where((c) => c).length;
-      _todayProgress = (done / _habits.length).clamp(0.0, 1.0);
+      userService.setTodayProgressBar((done / _habits.length).clamp(0.0, 1.0));
     }
   }
 
   Future<int> _computeStreakForHabit(String title) async {
-    // "Ongoing" streak = consecutive days ending today with a completed check-in
     try {
       final checkinsRef = AuthService.userDoc.collection('checkins');
       final now = DateTime.now();
-      final since = now.subtract(const Duration(days: 60)); // lookback window
+      final since = now.subtract(const Duration(days: 60));
       final snap = await checkinsRef
           .where('habit', isEqualTo: title)
           .where('completed', isEqualTo: true)
@@ -114,7 +108,6 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     }
   }
 
-  /// Load completed days for all habits (for overdue calculation)
   Future<void> _loadCompletedDays() async {
     final Map<String, Set<String>> result = {};
 
@@ -143,14 +136,15 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     return "${now.month.toString().padLeft(2, '0')}/${now.day.toString().padLeft(2, '0')}";
   }
 
-  /// Get completed days for a habit (for overdue calculation)
   Set<String> _getCompletedDays(int index) {
     final habitTitle = _habits[index]['title'] as String? ?? '';
     return _completedDays[habitTitle] ?? {};
   }
 
   Widget _buildTodayProgress(ThemeData theme) {
-    final pct = (_todayProgress * 100).round();
+    final progress = userService.getTodayProgress();
+    final pct = (progress * 100).round();
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -206,7 +200,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           ),
           const SizedBox(height: 8),
           LinearProgressIndicator(
-            value: _todayProgress,
+            value: progress,
             minHeight: 8,
             backgroundColor: Colors.grey[300],
             valueColor: AlwaysStoppedAnimation<Color>(
@@ -217,131 +211,56 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       ),
     );
   }
-  // -------------------------------------------------------------
 
   Future<void> _loadUserData() async {
+    setState(() {
+      userService.setIsLoading(true);
+      userService.setErrorMessage(null);
+    });
+
     try {
-      final user = AuthService.user;
-      if (user == null) {
+      await userService.loadUserData();
+
+      if (mounted) {
         setState(() {
-          _errorMessage = 'User not authenticated. Please log in again.';
-          _isLoading = false;
+          _habits = userService.getHabits();
+          _completed = userService.getCompleted();
+          _errorMessage = userService.getErrorMessage();
+          _recalcTodayProgress();
+          userService.setIsLoading(false);
+          _habitStreaks = {};
+          for (var habit in _habits) {
+            final title = (habit['title'] as String?)?.trim();
+            if (title != null && title.isNotEmpty) {
+              _habitStreaks[title] = habit['streak'] ?? 0;
+              // Or asynchronously compute streak if needed
+              _computeStreakForHabit(title).then((streak) {
+                if (mounted) setState(() => _habitStreaks[title] = streak);
+              });
+            }
+          }
         });
-        return;
       }
-
-      Log.i('Current user: ${user.uid}');
-
-      final docRef = AuthService.userDoc;
-      final doc = await docRef.get();
-
-      if (!doc.exists) {
-        setState(() {
-          _errorMessage = 'User data not found. Please complete onboarding.';
-          _isLoading = false;
-        });
-        return;
-      }
-
-      final data = doc.data() as Map<String, dynamic>? ?? {};
-      Log.i('Firestore doc exists: ${doc.exists}');
-      Log.i('Firestore user doc: $data');
-
-      final String? lastCompleted = data['lastCompletedDate'] as String?;
-      final today = DateTime.now();
-      final habits = List<Map<String, dynamic>>.from(data['habits'] ?? []);
-
-      bool needsReset = false;
-
-      if (lastCompleted == null) {
-        needsReset = true;
-      } else {
-        try {
-          final lastDate = DateTime.parse(lastCompleted);
-          needsReset =
-              today.year != lastDate.year ||
-              today.month != lastDate.month ||
-              today.day != lastDate.day;
-        } catch (e) {
-          Log.e('Error parsing lastCompletedDate', e);
-          needsReset = true;
-        }
-      }
-
-      if (needsReset) {
-        // Reset all checkboxes
-        for (var habit in habits) {
-          habit['completedToday'] = false;
-        }
-
-        // Save updated data back to Firestore
-        try {
-          await docRef.update({
-            'habits': habits,
-            'lastCompletedDate': today.toIso8601String(),
-          });
-        } catch (e) {
-          Log.e('Error updating Firestore', e);
-          // Continue with local data even if update fails
-        }
-      }
-
-      // Initialize the data
-      _habits = List<Map<String, dynamic>>.from(habits);
-
-      // Initialize completedCount if missing
-      for (var habit in _habits) {
-        if (!habit.containsKey('completedCount')) {
-          habit['completedCount'] = 0;
-        }
-      }
-
-      _completed = _habits
-          .map<bool>((h) => h['completedToday'] == true)
-          .toList();
-      _dataLoaded = true;
-
-      // NEW: compute today's progress
-      _recalcTodayProgress();
-
-      setState(() {
-        _userData =
-            {
-                  ...data,
-                  'habits': habits,
-                  'lastCompletedDate': today.toIso8601String(),
-                }
-                as Map<String, dynamic>;
-        _isLoading = false;
-      });
-
-      // NEW: compute per-habit streaks asynchronously
-      await _populateAllHabitStreaks();
-
-      // Load completed days for overdue calculation
-      await _loadCompletedDays();
     } catch (e) {
-      Log.e('Error loading user data', e);
-      setState(() {
-        _errorMessage =
-            'Failed to load data. Please check your connection and try again.';
-        _isLoading = false;
-      });
+      Log.e('Error in screen _loadUserData', e);
+      if (mounted) {
+        setState(() {
+          userService.setErrorMessage(
+            'Failed to load data. Please check your connection.',
+          );
+          userService.setIsLoading(false);
+        });
+      }
     }
   }
 
   Future<void> _updateHabitStatus(int index, bool value) async {
     try {
-      // Handle treats logic before setState
       if (value == true && _habits[index]['completedToday'] != true) {
-        await treatService.createUserDocument();
-        await treatService.incrementTreats(10);
         _habits[index]['completedCount'] =
             (_habits[index]['completedCount'] ?? 0) + 1;
       } else if (value == false && _habits[index]['completedToday'] == true) {
         if ((_habits[index]['completedCount'] ?? 0) > 0) {
-          await treatService.createUserDocument();
-          await treatService.incrementTreats(-10);
           _habits[index]['completedCount'] =
               (_habits[index]['completedCount'] ?? 1) - 1;
         }
@@ -350,7 +269,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       setState(() {
         _completed[index] = value;
         _habits[index]['completedToday'] = value;
-        _recalcTodayProgress(); // NEW: refresh top progress bar
+        _recalcTodayProgress();
       });
 
       final user = AuthService.user;
@@ -408,29 +327,12 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
   void _onNavTap(int index) {
     if (index == _selectedIndex) return;
+
     setState(() {
       _selectedIndex = index;
     });
-    switch (index) {
-      case 0:
-        Nav.replace(context, Routes.home);
-        break;
-      case 1:
-        Nav.replace(context, Routes.companion);
-        break;
-      case 2:
-        Nav.replace(context, Routes.tracker);
-        break;
-      case 3:
-        Nav.replace(context, Routes.friends);
-        break;
-      case 4:
-        Nav.replace(context, Routes.settings);
-        break;
-      case 5:
-        Nav.replace(context, Routes.chat);
-        break;
-    }
+
+    NavigationController.goToTab(context, index);
   }
 
   @override
@@ -442,7 +344,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       body: BaseScreen(
         showAppBar: false,
         bottomNav: BottomNavBar(currentIndex: 0, onTap: _onNavTap),
-        child: _isLoading
+        child: userService.getIsLoading()
             ? const Center(child: CircularProgressIndicator())
             : _errorMessage != null
             ? _buildErrorState(theme, _errorMessage!)
@@ -476,8 +378,8 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
               onPressed: () {
                 setState(() {
                   _errorMessage = null;
-                  _isLoading = true;
-                  _dataLoaded = false;
+                  userService.setIsLoading(true);
+                  userService.setIsDataLoaded(false);
                 });
                 _loadUserData();
               },
@@ -493,7 +395,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     final name = _userData?['name'] ?? 'Friend';
     final List habits = _userData?['habits'] ?? [];
 
-    if (!_dataLoaded) {
+    if (!userService.getDataLoaded()) {
       return const Center(child: CircularProgressIndicator());
     }
 
@@ -540,9 +442,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                   : ListView(
                       physics: const BouncingScrollPhysics(),
                       children: [
-                        // Today's Habits Section
                         if (incompleteHabitIndices.isNotEmpty) ...[
-                          // NEW: show today's date (MM/DD) above active list
                           Align(
                             alignment: Alignment.centerLeft,
                             child: Container(
@@ -807,16 +707,13 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             color: isCompleted
                 ? const Color(0xFFE8F5E8).withOpacity(0.7)
                 : overdueResult.overdue
-                ? const Color(0xFFFFF3E0) // Light amber background for overdue
+                ? const Color(0xFFFFF3E0)
                 : const Color(0xFFF0F4F2),
             borderRadius: BorderRadius.circular(16),
             border: isCompleted
                 ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
                 : overdueResult.overdue
-                ? Border.all(
-                    color: Colors.orange.withOpacity(0.5),
-                    width: 2,
-                  ) // Orange border for overdue
+                ? Border.all(color: Colors.orange.withOpacity(0.5), width: 2)
                 : null,
             boxShadow: isCompleted
                 ? [
@@ -921,17 +818,16 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                       ),
                     ),
                   ],
-
+                  SizedBox(height: 10),
                   // Overdue warning icon
                   if (overdueResult.overdue) ...[
                     const SizedBox(width: 6),
                     Icon(
                       Icons.warning_amber_rounded,
-                      color: Colors.orange,
+                      color: Colors.red,
                       size: 20,
                     ),
                   ],
-
                   if (isSleepHabit)
                     Icon(
                       Icons.nightlight_round,
