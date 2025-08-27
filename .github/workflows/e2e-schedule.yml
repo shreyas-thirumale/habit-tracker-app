@@ -1,0 +1,51 @@
+name: E2E Scheduled Tests
+
+on:
+  schedule:
+    # Runs at 02:00 UTC on Tuesday and Friday
+    - cron: '0 2 * * TUE'
+    - cron: '0 2 * * FRI'
+  workflow_dispatch: {}
+
+jobs:
+  e2e-scheduled:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Run Playwright E2E tests
+        run: npm run test:e2e
+        env:
+          PLAYWRIGHT_BASE_URL: ${{ secrets.PLAYWRIGHT_BASE_URL }}
+          # AUTH_TOKEN: ${{ secrets.AUTH_TOKEN }} # Optional, if your app requires authentication
+
+      - name: Compute metrics and generate report
+        run: npm run metrics
+        # policy check not failing the job on scheduled runs, just print warnings
+        continue-on-error: true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ github.sha }}-${{ github.run_number }}
+          path: |
+            ./artifacts/html-report/**
+            ./artifacts/junit/**
+            ./artifacts/results.json
+            ./artifacts/traces/**
+            ./artifacts/videos/**
+            ./artifacts/screenshots/**
+            ./artifacts/metrics/**
