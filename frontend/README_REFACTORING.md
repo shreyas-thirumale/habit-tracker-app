@@ -29,7 +29,7 @@ Successfully refactored 3 main screens into **modular, reusable components**:
 ### 🧪 **Testing**
 - Individual components can be tested in isolation
 - Better test coverage and organization
-- Easier to write unit tests
+- Easier to write unit tests.
 
 ### 👨‍💻 **Developer Experience**
 - Clear component APIs with well-defined props
