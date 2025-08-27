@@ -1,7 +1,7 @@
 import 'package:frontend/services/logger.dart';
 import 'package:frontend/services/auth_service.dart';
 
-class UserService {
+class HabitService {
   late List<Map<String, dynamic>> _habits;
   late List<bool> _completed;
 
@@ -93,6 +93,7 @@ class UserService {
     for (var habit in habits) {
       habit['completedCount'] ??= 0;
       habit['redeemed'] ??= false;
+      habit['optional'] ??= false;
     }
 
     _habits = habits;
@@ -107,7 +108,6 @@ class UserService {
   Future<void> updateHabitRedeemed(int index, bool redeemed) async {
     if (index < 0 || index >= _habits.length) return;
     _habits[index]['redeemed'] = redeemed;
-
     await AuthService.userDoc.update({'habits': _habits});
   }
 

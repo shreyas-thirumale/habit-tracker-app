@@ -4,11 +4,7 @@ class EditHabitDialog extends StatefulWidget {
   final Map<String, dynamic> habit;
   final Function(Map<String, dynamic>) onSave;
 
-  const EditHabitDialog({
-    super.key,
-    required this.habit,
-    required this.onSave,
-  });
+  const EditHabitDialog({super.key, required this.habit, required this.onSave});
 
   @override
   State<EditHabitDialog> createState() => _EditHabitDialogState();
@@ -21,15 +17,19 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
   late String _selectedCategory;
   late TimeOfDay _reminderTime;
   bool _hasReminder = false;
+  bool _isOptional = false;
 
   @override
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.habit['title'] ?? '');
-    _descriptionController = TextEditingController(text: widget.habit['description'] ?? '');
+    _descriptionController = TextEditingController(
+      text: widget.habit['description'] ?? '',
+    );
     _selectedFrequency = widget.habit['frequency'] ?? 'daily';
     _selectedCategory = widget.habit['category'] ?? 'general';
-    
+    _isOptional = widget.habit['optional'] ?? false;
+
     // Parse reminder time if it exists
     final reminderTimeStr = widget.habit['reminderTime'];
     if (reminderTimeStr != null) {
@@ -87,7 +87,10 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
                 DropdownMenuItem(value: 'general', child: Text('General')),
                 DropdownMenuItem(value: 'health', child: Text('Health')),
                 DropdownMenuItem(value: 'fitness', child: Text('Fitness')),
-                DropdownMenuItem(value: 'productivity', child: Text('Productivity')),
+                DropdownMenuItem(
+                  value: 'productivity',
+                  child: Text('Productivity'),
+                ),
                 DropdownMenuItem(value: 'learning', child: Text('Learning')),
                 DropdownMenuItem(value: 'sleep', child: Text('Sleep')),
               ],
@@ -130,6 +133,20 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
                 const Text('Set daily reminder'),
               ],
             ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Checkbox(
+                  value: _isOptional,
+                  onChanged: (value) {
+                    setState(() {
+                      _isOptional = value ?? false;
+                    });
+                  },
+                ),
+                const Text('Optional habit'),
+              ],
+            ),
             if (_hasReminder) ...[
               const SizedBox(height: 8),
               ListTile(
@@ -157,10 +174,7 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
-        ElevatedButton(
-          onPressed: _saveHabit,
-          child: const Text('Save'),
-        ),
+        ElevatedButton(onPressed: _saveHabit, child: const Text('Save')),
       ],
     );
   }
@@ -178,9 +192,11 @@ class _EditHabitDialogState extends State<EditHabitDialog> {
     updatedHabit['description'] = _descriptionController.text.trim();
     updatedHabit['category'] = _selectedCategory;
     updatedHabit['frequency'] = _selectedFrequency;
-    
+    updatedHabit['optional'] = _isOptional;
+
     if (_hasReminder) {
-      updatedHabit['reminderTime'] = '${_reminderTime.hour.toString().padLeft(2, '0')}:${_reminderTime.minute.toString().padLeft(2, '0')}';
+      updatedHabit['reminderTime'] =
+          '${_reminderTime.hour.toString().padLeft(2, '0')}:${_reminderTime.minute.toString().padLeft(2, '0')}';
     } else {
       updatedHabit.remove('reminderTime');
     }

@@ -249,7 +249,7 @@ class _CompanionScreenState extends State<CompanionScreen>
                             fontSize: 36,
                             fontWeight: FontWeight.bold,
                           ),
-                          duration: const Duration(seconds: 3),
+                          duration: const Duration(seconds: 7),
                         ),
                       ),
                     ],
@@ -259,8 +259,8 @@ class _CompanionScreenState extends State<CompanionScreen>
               ),
               if (_showMinusOne)
                 Positioned(
-                  left: 90,
-                  top: 50,
+                  left: 100,
+                  top: 80,
                   child: SlideTransition(
                     position: _minusOneOffset,
                     child: FadeTransition(
@@ -268,9 +268,9 @@ class _CompanionScreenState extends State<CompanionScreen>
                       child: Text(
                         '-1',
                         style: theme.textTheme.titleLarge?.copyWith(
-                          color: Colors.redAccent,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 20,
+                          color: const Color.fromARGB(255, 83, 52, 169),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 25,
                         ),
                       ),
                     ),
@@ -281,7 +281,7 @@ class _CompanionScreenState extends State<CompanionScreen>
                 child: Center(
                   child: Image.asset(
                     'assets/frog.png',
-                    height: 120,
+                    height: 200,
                     fit: BoxFit.contain,
                   ),
                 ),
@@ -336,7 +336,6 @@ class _CompanionScreenState extends State<CompanionScreen>
             },
           ),
           const SizedBox(height: 12),
-
           const SizedBox(height: 24),
 
           // Next Evolution / Paw
