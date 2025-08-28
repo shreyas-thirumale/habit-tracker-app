@@ -1,0 +1,24 @@
+{
+  "name": "habit-tracker-e2e",
+  "version": "1.0.0",
+  "description": "Playwright E2E tests for Habit Tracker App",
+  "main": "index.js",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:report": "playwright show-report",
+    "metrics": "ts-node tools/metrics/compute-metrics.ts",
+    "policy:check": "ts-node tools/policy/check-gates.ts",
+    "kr:proof": "ts-node tools/metrics/prepare-proof.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@playwright/test": "^1.40.0",
+    "@types/node": "^20.10.0",
+    "ts-node": "^10.9.1",
+    "typescript": "^5.3.2",
+    "xml2js": "^0.6.2",
+    "glob": "^10.3.10"
+  }
+}

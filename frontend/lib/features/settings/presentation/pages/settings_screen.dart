@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import '../base.dart';
-import '../shared_components/bottom_nav_bar.dart';
-import '../services/auth_service.dart';
-import '../services/navigation_service.dart';
-import '../routes/routes.dart';
+import '../../../../base.dart';
+import '../../../../shared_components/bottom_nav_bar.dart';
+import '../../../../services/auth_service.dart';
+import '../../../../services/navigation_service.dart';
+import '../../../../routes/routes.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -35,7 +35,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       if (user != null) {
         final doc = await AuthService.userDoc.get();
         setState(() {
-          name = doc.exists ? ((doc.data() as Map<String, dynamic>?)?['name'] as String? ?? (doc.data() as Map<String, dynamic>?)?['displayName'] as String? ?? '') : '';
+          name = doc.exists
+              ? ((doc.data() as Map<String, dynamic>?)?['name'] as String? ??
+                    (doc.data() as Map<String, dynamic>?)?['displayName']
+                        as String? ??
+                    '')
+              : '';
           email = user.email;
           isLoading = false;
         });
@@ -44,7 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       print('Error fetching profile: $e');
       setState(() {
         name = '';
-                  email = AuthService.user?.email ?? '';
+        email = AuthService.user?.email ?? '';
         isLoading = false;
       });
     }
@@ -82,15 +87,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       showAppBar: true,
       title: 'Settings',
       onBack: () => _onBackToHome(context),
-      bottomNav: BottomNavBar(
-        currentIndex: 4,
-        onTap: _onNavTap,
-      ),
+      bottomNav: BottomNavBar(currentIndex: 4, onTap: _onNavTap),
       child: isLoading
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20.0,
+                  vertical: 8,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -103,100 +108,151 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: Colors.purple[50],
                           shape: BoxShape.circle,
                         ),
-                        child: const Icon(Icons.emoji_emotions, size: 60, color: Colors.purple),
+                        child: const Icon(
+                          Icons.emoji_emotions,
+                          size: 60,
+                          color: Colors.purple,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 24),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 14,
+                        horizontal: 16,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.grey.shade200, width: 1.5),
+                        border: Border.all(
+                          color: Colors.grey.shade200,
+                          width: 1.5,
+                        ),
                       ),
                       child: Row(
                         children: [
                           CircleAvatar(
                             radius: 26,
                             backgroundColor: Colors.grey[200],
-                            child: const Icon(Icons.person, size: 36, color: Colors.black54),
+                            child: const Icon(
+                              Icons.person,
+                              size: 36,
+                              color: Colors.black54,
+                            ),
                           ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Name: ${name ?? ''}', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
-                                Text('Email: ${email ?? ''}', style: theme.textTheme.bodyMedium),
+                                Text(
+                                  'Name: ${name ?? ''}',
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                Text(
+                                  'Email: ${email ?? ''}',
+                                  style: theme.textTheme.bodyMedium,
+                                ),
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right, color: Colors.grey, size: 28),
+                          const Icon(
+                            Icons.chevron_right,
+                            color: Colors.grey,
+                            size: 28,
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 16),
-StreamBuilder<DocumentSnapshot>(
-  stream: FirebaseFirestore.instance
-      .collection('users')
-      .doc(FirebaseAuth.instance.currentUser!.uid)
-      .snapshots(),
-  builder: (context, snapshot) {
-    if (!snapshot.hasData) {
-      return const Center(child: CircularProgressIndicator());
-    }
+                    StreamBuilder<DocumentSnapshot>(
+                      stream: FirebaseFirestore.instance
+                          .collection('users')
+                          .doc(FirebaseAuth.instance.currentUser!.uid)
+                          .snapshots(),
+                      builder: (context, snapshot) {
+                        if (!snapshot.hasData) {
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        }
 
-    final coachName = snapshot.data?.get('coach') ?? 'No coach selected';
+                        final coachName =
+                            snapshot.data?.get('coach') ?? 'No coach selected';
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.shade200, width: 1.5),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text('Coach Persona', style: Theme.of(context).textTheme.bodyLarge),
-          Text(
-            coachName,
-            style: Theme.of(context)
-                .textTheme
-                .bodyLarge
-                ?.copyWith(fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
-    );
-  },
-),
+                        return Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 16,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: Colors.grey.shade200,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Coach Persona',
+                                style: Theme.of(context).textTheme.bodyLarge,
+                              ),
+                              Text(
+                                coachName,
+                                style: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
 
                     const SizedBox(height: 18),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Reminders', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                      child: Text(
+                        'Reminders',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 10,
+                        horizontal: 16,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.grey.shade200, width: 1.5),
+                        border: Border.all(
+                          color: Colors.grey.shade200,
+                          width: 1.5,
+                        ),
                       ),
                       child: Column(
                         children: [
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Daily Notifications', style: theme.textTheme.bodyLarge),
+                              Text(
+                                'Daily Notifications',
+                                style: theme.textTheme.bodyLarge,
+                              ),
                               Switch(
                                 value: dailyNotifications,
-                                onChanged: (val) => setState(() => dailyNotifications = val),
+                                onChanged: (val) =>
+                                    setState(() => dailyNotifications = val),
                                 activeColor: theme.colorScheme.primary,
                               ),
                             ],
@@ -205,7 +261,10 @@ StreamBuilder<DocumentSnapshot>(
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text('Habit Reminders', style: theme.textTheme.bodyLarge),
+                              Text(
+                                'Habit Reminders',
+                                style: theme.textTheme.bodyLarge,
+                              ),
                               Row(
                                 children: [
                                   Text(
@@ -214,7 +273,8 @@ StreamBuilder<DocumentSnapshot>(
                                   ),
                                   Switch(
                                     value: habitReminders,
-                                    onChanged: (val) => setState(() => habitReminders = val),
+                                    onChanged: (val) =>
+                                        setState(() => habitReminders = val),
                                     activeColor: theme.colorScheme.primary,
                                   ),
                                 ],
@@ -227,16 +287,27 @@ StreamBuilder<DocumentSnapshot>(
                     const SizedBox(height: 18),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Theme', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                      child: Text(
+                        'Theme',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 10,
+                        horizontal: 16,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: Colors.grey.shade200, width: 1.5),
+                        border: Border.all(
+                          color: Colors.grey.shade200,
+                          width: 1.5,
+                        ),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -253,7 +324,12 @@ StreamBuilder<DocumentSnapshot>(
                     const SizedBox(height: 18),
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: Text('Data', style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold)),
+                      child: Text(
+                        'Data',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                     const SizedBox(height: 8),
                     SizedBox(
@@ -266,22 +342,28 @@ StreamBuilder<DocumentSnapshot>(
                             builder: (BuildContext context) {
                               return AlertDialog(
                                 title: const Text('Reset Progress'),
-                                content: const Text('Are you sure you want to reset all your progress and data? This action cannot be undone.'),
+                                content: const Text(
+                                  'Are you sure you want to reset all your progress and data? This action cannot be undone.',
+                                ),
                                 actions: [
                                   TextButton(
-                                    onPressed: () => Navigator.of(context).pop(false),
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(false),
                                     child: const Text('Cancel'),
                                   ),
                                   TextButton(
-                                    onPressed: () => Navigator.of(context).pop(true),
-                                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(true),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Colors.red,
+                                    ),
                                     child: const Text('Reset'),
                                   ),
                                 ],
                               );
                             },
                           );
-                          
+
                           if (confirmed == true) {
                             // Second confirmation dialog
                             final finalConfirmed = await showDialog<bool>(
@@ -289,22 +371,30 @@ StreamBuilder<DocumentSnapshot>(
                               builder: (BuildContext context) {
                                 return AlertDialog(
                                   title: const Text('Final Confirmation'),
-                                  content: const Text('This will reset all your data and sign you out. Are you absolutely sure?'),
+                                  content: const Text(
+                                    'This will reset all your data and sign you out. Are you absolutely sure?',
+                                  ),
                                   actions: [
                                     TextButton(
-                                      onPressed: () => Navigator.of(context).pop(false),
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(false),
                                       child: const Text('Cancel'),
                                     ),
                                     TextButton(
-                                      onPressed: () => Navigator.of(context).pop(true),
-                                      style: TextButton.styleFrom(foregroundColor: Colors.red),
-                                      child: const Text('Yes, Reset & Sign Out'),
+                                      onPressed: () =>
+                                          Navigator.of(context).pop(true),
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: Colors.red,
+                                      ),
+                                      child: const Text(
+                                        'Yes, Reset & Sign Out',
+                                      ),
                                     ),
                                   ],
                                 );
                               },
                             );
-                            
+
                             if (finalConfirmed == true) {
                               try {
                                 // Show loading indicator
@@ -317,7 +407,9 @@ StreamBuilder<DocumentSnapshot>(
                                         children: [
                                           CircularProgressIndicator(),
                                           SizedBox(width: 16),
-                                          Text('Resetting data and signing out...'),
+                                          Text(
+                                            'Resetting data and signing out...',
+                                          ),
                                         ],
                                       ),
                                     );
@@ -332,50 +424,60 @@ StreamBuilder<DocumentSnapshot>(
                                       .collection('users')
                                       .doc(user.uid)
                                       .update({
-                                    'habits': [],
-                                    'lastCompletedDate': null,
-                                    'onboardingComplete': false,
-                                    'hasOnboarded': false,
-                                    'goal': null,
-                                    'approach': null,
-                                    'timeline': null,
-                                    'coach': null,
-                                    'coachType': null,
-                                    'resetAt': FieldValue.serverTimestamp(),
-                                  });
+                                        'habits': [],
+                                        'lastCompletedDate': null,
+                                        'onboardingComplete': false,
+                                        'hasOnboarded': false,
+                                        'goal': null,
+                                        'approach': null,
+                                        'timeline': null,
+                                        'coach': null,
+                                        'coachType': null,
+                                        'resetAt': FieldValue.serverTimestamp(),
+                                      });
                                 }
 
                                 // Close loading dialog
                                 if (mounted) {
                                   Navigator.of(context).pop();
-                                  
+
                                   // Show success message briefly
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
-                                      content: Text('Data reset successfully. Signing out...'),
+                                      content: Text(
+                                        'Data reset successfully. Signing out...',
+                                      ),
                                       backgroundColor: Colors.green,
                                       duration: Duration(seconds: 2),
                                     ),
                                   );
-                                  
+
                                   // Wait a moment then sign out
-                                  await Future.delayed(const Duration(seconds: 2));
-                                  
+                                  await Future.delayed(
+                                    const Duration(seconds: 2),
+                                  );
+
                                   if (mounted) {
                                     // Sign out and navigate to login
                                     await FirebaseAuth.instance.signOut();
-                                    Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+                                    Navigator.pushNamedAndRemoveUntil(
+                                      context,
+                                      '/login',
+                                      (route) => false,
+                                    );
                                   }
                                 }
                               } catch (e) {
                                 // Close loading dialog
                                 if (mounted) {
                                   Navigator.of(context).pop();
-                                  
+
                                   // Show error message
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text('Error resetting data: ${e.toString()}'),
+                                      content: Text(
+                                        'Error resetting data: ${e.toString()}',
+                                      ),
                                       backgroundColor: Colors.red,
                                       duration: Duration(seconds: 3),
                                     ),
@@ -390,10 +492,16 @@ StreamBuilder<DocumentSnapshot>(
                           foregroundColor: Colors.red[700],
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
-                            side: BorderSide(color: Colors.red[300]!, width: 1.5),
+                            side: BorderSide(
+                              color: Colors.red[300]!,
+                              width: 1.5,
+                            ),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 16),
-                          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                          textStyle: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                           elevation: 0,
                         ),
                         child: const Row(
@@ -413,7 +521,11 @@ StreamBuilder<DocumentSnapshot>(
                         onPressed: () async {
                           await FirebaseAuth.instance.signOut();
                           if (!mounted) return;
-                          Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+                          Navigator.pushNamedAndRemoveUntil(
+                            context,
+                            '/login',
+                            (route) => false,
+                          );
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: theme.colorScheme.primary,
@@ -422,7 +534,10 @@ StreamBuilder<DocumentSnapshot>(
                             borderRadius: BorderRadius.circular(28),
                           ),
                           padding: const EdgeInsets.symmetric(vertical: 18),
-                          textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                          textStyle: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
                           elevation: 0,
                         ),
                         child: const Text('Sign Out'),
@@ -434,4 +549,4 @@ StreamBuilder<DocumentSnapshot>(
             ),
     );
   }
-} 
+}

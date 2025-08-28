@@ -6,6 +6,11 @@ import 'package:frontend/routes/routes.dart';
 import 'package:frontend/shared_components/bottom_nav_bar.dart';
 import 'package:frontend/services/auth_service.dart';
 import 'package:frontend/services/navigation_service.dart';
+import '../widgets/stat_card.dart';
+import '../widgets/weekly_progress_card.dart';
+import '../widgets/calendar_progress_card.dart';
+import '../widgets/habits_comparison_section.dart';
+import '../widgets/motivational_card.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
@@ -428,17 +433,17 @@ class _ProgressScreenState extends State<ProgressScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _StatCard(
+                          StatCard(
                             icon: Icons.local_fire_department,
                             label: 'Current\nstreak',
                             value: _currentStreak > 0 ? '$_currentStreak' : '0',
                             highlight: true,
                           ),
-                          _StatCard(
+                          StatCard(
                             label: 'Longest\nstreak',
                             value: '$_longestStreak',
                           ),
-                          _StatCard(
+                          StatCard(
                             label: 'Missed\ndays',
                             value: '$_missedDays',
                           ),
@@ -446,379 +451,29 @@ class _ProgressScreenState extends State<ProgressScreen>
                       ),
                       const SizedBox(height: 32),
                       // Weekly progress card
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [
-                              theme.colorScheme.primary.withOpacity(0.1),
-                              theme.colorScheme.secondary.withOpacity(0.1),
-                            ],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: theme.colorScheme.primary.withOpacity(0.2),
-                            width: 1,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.primary
-                                        .withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Icon(
-                                    Icons.trending_up,
-                                    color: theme.colorScheme.primary,
-                                    size: 24,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    'This Week\'s Progress',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.w900,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '$_weeklyCompletedHabits of $_weeklyTotalHabits habits',
-                                      style: theme.textTheme.headlineSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.black87,
-                                          ),
-                                    ),
-                                    Text(
-                                      'completed this week',
-                                      style: theme.textTheme.bodyMedium
-                                          ?.copyWith(color: Colors.grey[600]),
-                                    ),
-                                  ],
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.primary,
-                                    borderRadius: BorderRadius.circular(20),
-                                  ),
-                                  child: Text(
-                                    '${(_weeklyCompletionRate * 100).round()}%',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.bold,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            LinearProgressIndicator(
-                              value: _weeklyCompletionRate,
-                              minHeight: 8,
-                              backgroundColor: Colors.grey[300],
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                theme.colorScheme.primary,
-                              ),
-                            ),
-                          ],
-                        ),
+                      WeeklyProgressCard(
+                        weeklyCompletedHabits: _weeklyCompletedHabits,
+                        weeklyTotalHabits: _weeklyTotalHabits,
+                        weeklyCompletionRate: _weeklyCompletionRate,
                       ),
                       const SizedBox(height: 24),
                       // 30-Day Progress Calendar
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(20),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(
-                            color: Colors.grey.shade200,
-                            width: 1,
-                          ),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.grey.withOpacity(0.1),
-                              spreadRadius: 1,
-                              blurRadius: 3,
-                              offset: const Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.secondary
-                                        .withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Icon(
-                                    Icons.calendar_month,
-                                    color: theme.colorScheme.secondary,
-                                    size: 24,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    '30-Day Progress Calendar',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.w900,
-                                      color: theme.colorScheme.secondary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              'Tap on a day to see completed habits',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: Colors.grey[600],
-                                fontStyle: FontStyle.italic,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            _buildCalendarGrid(),
-                          ],
-                        ),
+                      CalendarProgressCard(
+                        dailyHabitCompletions: _dailyHabitCompletions,
+                        calendarDays: _calendarDays,
+                        onDayTap: _showDayDetails,
                       ),
                       const SizedBox(height: 24),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Left: Uncompleted habits today
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    theme.colorScheme.primary.withOpacity(0.1),
-                                    theme.colorScheme.secondary.withOpacity(
-                                      0.1,
-                                    ),
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: theme.colorScheme.primary.withOpacity(
-                                    0.1,
-                                  ),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Uncompleted Habits Today',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.w900,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  if (_uncompletedTodayHabits.isEmpty)
-                                    Text(
-                                      'Good job! You have completed all your habits for the day 🎉',
-                                      style: theme.textTheme.bodyLarge
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                            color: theme.colorScheme.primary,
-                                          ),
-                                    )
-                                  else
-                                    ..._uncompletedTodayHabits.map((habit) {
-                                      final title =
-                                          habit['title'] as String? ?? '';
-                                      return Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 6.0,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Icon(
-                                              Icons.radio_button_unchecked,
-                                              color: theme.colorScheme.primary,
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: Text(
-                                                title,
-                                                style: theme.textTheme.bodyLarge
-                                                    ?.copyWith(
-                                                      fontWeight:
-                                                          FontWeight.bold,
-                                                    ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      );
-                                    }).toList(),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(width: 24),
-
-                          // Right: Weekly progress
-                          Expanded(
-                            child: Container(
-                              padding: const EdgeInsets.all(20),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    theme.colorScheme.primary.withOpacity(0.1),
-                                    theme.colorScheme.secondary.withOpacity(
-                                      0.1,
-                                    ),
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: theme.colorScheme.primary.withOpacity(
-                                    0.2,
-                                  ),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'All Habits - Weekly Progress',
-                                    style: theme.textTheme.titleLarge?.copyWith(
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  ..._habits.map((habit) {
-                                    final title =
-                                        habit['title'] as String? ?? '';
-                                    final completed =
-                                        _habitCompletions[title] ?? 0;
-                                    final target = _habitTarget[title] ?? 1;
-                                    final percent = target > 0
-                                        ? (completed / target).clamp(0.0, 1.0)
-                                        : 0.0;
-
-                                    return Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
-                                          children: [
-                                            Text(
-                                              title,
-                                              style: theme.textTheme.bodyLarge
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.bold,
-                                                  ),
-                                            ),
-                                            Text(
-                                              '$completed / $target total',
-                                              style: theme.textTheme.bodyLarge,
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 6),
-                                        LinearProgressIndicator(
-                                          value: percent,
-                                          minHeight: 8,
-                                          backgroundColor: Colors.grey[300],
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                theme.colorScheme.primary,
-                                              ),
-                                        ),
-                                        const Divider(height: 28),
-                                      ],
-                                    );
-                                  }).toList(),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
+                      HabitsComparisonSection(
+                        uncompletedTodayHabits: _uncompletedTodayHabits,
+                        habits: _habits,
+                        habitCompletions: _habitCompletions,
+                        habitTarget: _habitTarget,
                       ),
                       const SizedBox(height: 32),
 
                       // Motivational card
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(18),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 48,
-                              height: 48,
-                              decoration: BoxDecoration(
-                                color: Colors.purple[100],
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: const Icon(
-                                Icons.pets,
-                                size: 32,
-                                color: Colors.purple,
-                              ),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Text(
-                                _currentStreak > 0
-                                    ? 'Good job! You\'ve been consistent for $_currentStreak days!'
-                                    : 'Don\'t give up! Start again and build your streak!',
-                                style: theme.textTheme.bodyLarge?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      MotivationalCard(currentStreak: _currentStreak),
                       const SizedBox(height: 32),
                     ],
                   ),
@@ -826,143 +481,6 @@ class _ProgressScreenState extends State<ProgressScreen>
               ),
       ),
     );
-  }
-
-  // Add method to build calendar grid
-  Widget _buildCalendarGrid() {
-    final theme = Theme.of(context);
-    final days = _calendarDays.values.toList();
-
-    return Column(
-      children: [
-        // Calendar header
-        Row(
-          children: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-              .map(
-                (day) => Expanded(
-                  child: Text(
-                    day,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.grey[600],
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-              )
-              .toList(),
-        ),
-        const SizedBox(height: 12),
-        // Calendar grid
-        ...List.generate((days.length / 7).ceil(), (weekIndex) {
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8.0),
-            child: Row(
-              children: List.generate(7, (dayIndex) {
-                final index = weekIndex * 7 + dayIndex;
-                if (index >= days.length) {
-                  return const Expanded(child: SizedBox());
-                }
-
-                final date = days[index];
-                final dateKey =
-                    "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
-                final completedHabits = _dailyHabitCompletions[dateKey] ?? [];
-                final isToday = date.isAtSameMomentAs(
-                  DateTime(
-                    DateTime.now().year,
-                    DateTime.now().month,
-                    DateTime.now().day,
-                  ),
-                );
-                final isPast = date.isBefore(DateTime.now());
-
-                return Expanded(
-                  child: GestureDetector(
-                    // Make all days tappable for debugging
-                    onTap: () => _showDayDetails(date, completedHabits),
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 2),
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: _getDayColor(completedHabits, isToday, isPast),
-                        borderRadius: BorderRadius.circular(8),
-                        border: isToday
-                            ? Border.all(
-                                color: theme.colorScheme.primary,
-                                width: 2,
-                              )
-                            : null,
-                      ),
-                      child: Stack(
-                        children: [
-                          Center(
-                            child: Text(
-                              '${date.day}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: _getDayTextColor(
-                                  completedHabits,
-                                  isToday,
-                                  isPast,
-                                ),
-                              ),
-                            ),
-                          ),
-                          if (completedHabits.isNotEmpty)
-                            Positioned(
-                              top: 2,
-                              right: 2,
-                              child: Container(
-                                width: 8,
-                                height: 8,
-                                decoration: BoxDecoration(
-                                  color: theme.colorScheme.primary,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                );
-              }),
-            ),
-          );
-        }),
-      ],
-    );
-  }
-
-  // Add method to get day color based on completion status
-  Color _getDayColor(List<String> completedHabits, bool isToday, bool isPast) {
-    if (completedHabits.isNotEmpty) {
-      return Colors.green.withOpacity(0.3);
-    } else if (isToday) {
-      return Colors.blue.withOpacity(0.1);
-    } else if (isPast) {
-      return Colors.grey.withOpacity(0.1);
-    } else {
-      return Colors.transparent;
-    }
-  }
-
-  // Add method to get day text color
-  Color _getDayTextColor(
-    List<String> completedHabits,
-    bool isToday,
-    bool isPast,
-  ) {
-    if (completedHabits.isNotEmpty) {
-      return Colors.green.shade800;
-    } else if (isToday) {
-      return Colors.blue.shade800;
-    } else if (isPast) {
-      return Colors.grey.shade600;
-    } else {
-      return Colors.grey.shade400;
-    }
   }
 
   // Update the show day details method to remove debug info
@@ -1014,63 +532,6 @@ class _ProgressScreenState extends State<ProgressScreen>
             child: Text('Close'),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _StatCard extends StatelessWidget {
-  final IconData? icon;
-  final String label;
-  final String value;
-  final bool highlight;
-  const _StatCard({
-    this.icon,
-    required this.label,
-    required this.value,
-    this.highlight = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        padding: const EdgeInsets.symmetric(vertical: 18),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: Colors.grey.shade200, width: 2),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null)
-              Icon(
-                icon,
-                color: highlight ? Colors.orange : Colors.grey,
-                size: 28,
-              ),
-            if (icon != null) const SizedBox(height: 6),
-            Text(
-              label,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: theme.textTheme.displayMedium?.copyWith(
-                fontWeight: FontWeight.w900,
-                color: Colors.black,
-              ),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
       ),
     );
   }

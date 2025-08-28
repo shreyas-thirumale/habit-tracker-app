@@ -1,0 +1,54 @@
+name: Quality Checks
+
+on: [push, pull_request]
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Radon (complexity)
+        run: |
+          pip install radon
+
+      - name: Install Node.js dependencies
+        run: cd backend/functions && npm ci
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Run ESLint with complexity rule
+        run: |
+          cd backend/functions
+          npx eslint . --max-warnings=0 --format html -o ../eslint-report.html
+
+      - name: Install Dart dependencies
+        run: cd frontend && flutter pub get
+
+      - name: Run dart_code_metrics
+        run: |
+          cd frontend
+          dart pub global activate dart_code_metrics
+          ~/.pub-cache/bin/metrics analyze lib --reporter=html > ../metrics-report.html
+
+      - name: Run jscpd for clone detection
+        run: |
+          npx jscpd --min-tokens 30 --threshold 0 --reporters html --output ./jscpd-report .
+        working-directory: ${{ github.workspace }}
+
+      - name: Upload static analysis reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis-reports
+          path: |
+            eslint-report.html
+            frontend/metrics-report.html
+            jscpd-report

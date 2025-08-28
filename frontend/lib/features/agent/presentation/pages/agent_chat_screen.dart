@@ -7,7 +7,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:frontend/base.dart';
 import 'package:frontend/shared_components/bottom_nav_bar.dart';
-import 'package:frontend/data/ai_suggestion_service.dart';
+import 'package:frontend/features/agent/data/ai_suggestion_service.dart';
 import 'package:frontend/services/auth_service.dart';
 import 'package:frontend/services/navigation_service.dart';
 import 'package:frontend/services/logger.dart';

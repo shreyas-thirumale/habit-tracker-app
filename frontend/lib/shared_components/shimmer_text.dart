@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'dart:math' as math;
 
 class ShimmerText extends StatefulWidget {
   final String text;
@@ -19,15 +18,13 @@ class ShimmerText extends StatefulWidget {
 
 class _ShimmerTextState extends State<ShimmerText>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _animation;
+  late final AnimationController _controller;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(duration: widget.duration, vsync: this)
+    _controller = AnimationController(vsync: this, duration: widget.duration)
       ..repeat();
-    _animation = Tween<double>(begin: -1.0, end: 2.0).animate(_controller);
   }
 
   @override
@@ -38,15 +35,16 @@ class _ShimmerTextState extends State<ShimmerText>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _animation,
-      builder: (context, child) {
-        final parts = _splitText(widget.text);
+    final parts = _splitText(widget.text);
 
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: parts.map((part) {
             if (part.isEmoji) {
+              // Static cookie emoji
               return Text(
                 part.text,
                 style:
@@ -54,58 +52,37 @@ class _ShimmerTextState extends State<ShimmerText>
                     const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               );
             } else {
-              return Stack(
-                children: [
-                  Text(
-                    part.text,
-                    style:
-                        (widget.style ??
-                                const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.bold,
-                                ))
-                            .copyWith(color: Colors.black87),
-                  ),
-                  // Shimmer effect text
-                  ShaderMask(
-                    shaderCallback: (bounds) {
-                      return LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          Color.fromRGBO(180, 170, 230, 1.0),
-                          Color.fromRGBO(150, 135, 220, 1.0),
-                          Color.fromRGBO(120, 106, 214, 1.0),
-                          Color.fromRGBO(100, 90, 200, 1.0),
-                          Color.fromRGBO(120, 106, 214, 1.0),
-                          Color.fromRGBO(150, 135, 220, 1.0),
-                          Color.fromRGBO(180, 170, 230, 1.0),
-                        ],
-                        stops: [
-                          0.0,
-                          math.max(0.0, _animation.value - 0.4),
-                          math.max(0.0, _animation.value - 0.2),
-                          _animation.value,
-                          math.min(1.0, _animation.value + 0.2),
-                          math.min(1.0, _animation.value + 0.4),
-                          1.0,
-                        ],
-                      ).createShader(bounds);
-                    },
-                    child: Text(
-                      part.text,
-                      style:
-                          (widget.style ??
-                                  const TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.bold,
-                                  ))
-                              .copyWith(
-                                color: Colors.white, // Required for ShaderMask
-                              ),
-                    ),
-                  ),
+              // Shimmer text
+              final gradient = LinearGradient(
+                begin: Alignment(-1.0 + 2.0 * _controller.value, 0),
+                end: Alignment(0.0 + 2.0 * _controller.value, 0),
+                colors: const [
+                  Color.fromRGBO(160, 150, 230, 1), // soft lavender
+                  Color.fromRGBO(145, 135, 220, 1), // muted periwinkle
+                  Color.fromRGBO(130, 120, 210, 1), // calm violet
+                  Color.fromRGBO(120, 110, 200, 1), // soft indigo
+                  Color.fromRGBO(130, 120, 210, 1), // back to violet
+                  Color.fromRGBO(145, 135, 220, 1), // periwinkle
+                  Color.fromRGBO(160, 150, 230, 1), // lavender
                 ],
+                stops: const [0.0, 0.16, 0.32, 0.48, 0.64, 0.8, 1.0],
+                tileMode: TileMode.mirror,
+              );
+
+              return ShaderMask(
+                shaderCallback: (bounds) => gradient.createShader(
+                  Rect.fromLTWH(0, 0, bounds.width, bounds.height),
+                ),
+                child: Text(
+                  part.text,
+                  style:
+                      (widget.style ??
+                              const TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                              ))
+                          .copyWith(color: Colors.white),
+                ),
               );
             }
           }).toList(),
@@ -120,7 +97,6 @@ class _ShimmerTextState extends State<ShimmerText>
 
     int lastIndex = 0;
     for (final match in emojiRegex.allMatches(text)) {
-      // Add text before emoji
       if (match.start > lastIndex) {
         parts.add(
           _TextPart(
@@ -129,14 +105,10 @@ class _ShimmerTextState extends State<ShimmerText>
           ),
         );
       }
-
-      // Add emoji
       parts.add(_TextPart(text: match.group(0)!, isEmoji: true));
-
       lastIndex = match.end;
     }
 
-    // Add remaining text after last emoji
     if (lastIndex < text.length) {
       parts.add(_TextPart(text: text.substring(lastIndex), isEmoji: false));
     }

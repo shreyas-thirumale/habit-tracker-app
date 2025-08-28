@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../routes/routes.dart';
 
 class Nav {
   // Go to a new route
@@ -39,22 +38,13 @@ class Nav {
   }
 
   // Go back
-  static void back<T extends Object?>(
-    BuildContext context, [
-    T? result,
-  ]) {
+  static void back<T extends Object?>(BuildContext context, [T? result]) {
     Navigator.pop<T>(context, result);
   }
 
   // Go back to specific route
-  static void backTo(
-    BuildContext context,
-    String routeName,
-  ) {
-    Navigator.popUntil(
-      context,
-      (route) => route.settings.name == routeName,
-    );
+  static void backTo(BuildContext context, String routeName) {
+    Navigator.popUntil(context, (route) => route.settings.name == routeName);
   }
 
   // Check if can go back

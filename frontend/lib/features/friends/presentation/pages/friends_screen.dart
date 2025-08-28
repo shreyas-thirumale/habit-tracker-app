@@ -6,6 +6,8 @@ import 'package:frontend/services/navigation_service.dart';
 import 'package:frontend/routes/routes.dart';
 import 'package:frontend/ui/avatars/user_avatar.dart';
 import 'package:frontend/ui/buttons/primary_button.dart';
+import 'package:frontend/controller/navigation_controller.dart';
+
 
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});
@@ -39,23 +41,7 @@ class _FriendsScreenState extends State<FriendsScreen>
 
   void _onNavTap(int index) {
     if (index == 3) return; // Already on Friends
-    switch (index) {
-      case 0:
-        Nav.replace(context, Routes.home);
-        break;
-      case 1:
-        Nav.replace(context, Routes.companion);
-        break;
-      case 2:
-        Nav.replace(context, Routes.tracker);
-        break;
-      case 4:
-        Nav.replace(context, Routes.settings);
-        break;
-      case 5:
-        Nav.replace(context, Routes.chat);
-        break;
-    }
+    NavigationController.goToTab(context, index);
   }
 
   Future<void> _searchUsers(String query) async {
