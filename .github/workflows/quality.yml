@@ -3,7 +3,7 @@ name: Quality Checks
 on: [push, pull_request]
 
 jobs:
-  static-analysis:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,22 +17,33 @@ jobs:
         run: |
           pip install radon
 
-      - name: Install jscpd (duplication)
-        run: |
-          npm install -g jscpd
+      - name: Install Node.js dependencies
+        run: cd backend/functions && npm ci
 
-      - name: Cyclomatic Complexity Check
+      - name: Run ESLint with complexity rule
         run: |
-          radon cc . -a -nc --fail 10 > complexity_report.txt
+          cd backend/functions
+          npx eslint . --max-warnings=0 --format html -o ../../eslint-report.html
 
-      - name: Clone Detection
+      - name: Install Dart dependencies
+        run: cd frontend && flutter pub get
+
+      - name: Run dart_code_metrics
         run: |
-          jscpd --min-tokens 30 --threshold 5 --reporters console,json --output reports/
+          cd frontend
+          dart pub global activate dart_code_metrics
+          ~/.pub-cache/bin/dcm analyze lib --reporter=html > ../dcm-report.html
 
-      - name: Upload Reports
+      - name: Run jscpd for clone detection
+        run: |
+          npx jscpd --min-tokens 30 --threshold 0 --reporters html --output ./jscpd-report .
+        working-directory: ${{ github.workspace }}
+
+      - name: Upload static analysis reports
         uses: actions/upload-artifact@v4
         with:
-          name: quality-reports
+          name: static-analysis-reports
           path: |
-            complexity_report.txt
-            reports/
+            eslint-report.html
+            frontend/dcm-report.html
+            jscpd-report
