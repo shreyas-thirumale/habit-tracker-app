@@ -23,7 +23,7 @@ jobs:
       - name: Run ESLint with complexity rule
         run: |
           cd backend/functions
-          npx eslint . --max-warnings=0 --format html -o ../../eslint-report.html
+          npx eslint . --max-warnings=0 --format html -o ../eslint-report.html
 
       - name: Install Dart dependencies
         run: cd frontend && flutter pub get
