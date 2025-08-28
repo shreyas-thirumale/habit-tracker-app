@@ -4,6 +4,8 @@ import 'package:frontend/shared_components/bottom_nav_bar.dart';
 import 'package:frontend/features/friends/services/friends_service.dart';
 import 'package:frontend/services/navigation_service.dart';
 import 'package:frontend/routes/routes.dart';
+import 'package:frontend/ui/avatars/user_avatar.dart';
+import 'package:frontend/ui/buttons/primary_button.dart';
 
 class FriendsScreen extends StatefulWidget {
   const FriendsScreen({super.key});
@@ -241,16 +243,10 @@ class _FriendsScreenState extends State<FriendsScreen>
                               return Card(
                                 margin: const EdgeInsets.only(bottom: 8),
                                 child: ListTile(
-                                  leading: CircleAvatar(
-                                    backgroundColor: Theme.of(
-                                      context,
-                                    ).colorScheme.primary,
-                                    child: Text(
-                                      user['username'][0].toUpperCase(),
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                      ),
-                                    ),
+                                  leading: UserAvatar(
+                                    key: Key('user_avatar_${user['uid']}'),
+                                    initials: user['username'][0].toUpperCase(),
+                                    size: 40,
                                   ),
                                   title: Text(user['username']),
                                   subtitle: Text(user['displayName'] ?? ''),
@@ -270,10 +266,10 @@ class _FriendsScreenState extends State<FriendsScreen>
                                             color: Colors.white,
                                           ),
                                         )
-                                      : ElevatedButton(
-                                          onPressed: () =>
-                                              _sendFriendRequest(user['uid']),
-                                          child: const Text('Add Friend'),
+                                      : PrimaryButton(
+                                          key: Key('add_friend_${user['uid']}'),
+                                          label: 'Add Friend',
+                                          onPressed: () => _sendFriendRequest(user['uid']),
                                         ),
                                 ),
                               );
@@ -320,25 +316,20 @@ class _FriendsScreenState extends State<FriendsScreen>
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    child: Text(
-                      request['username'][0].toUpperCase(),
-                      style: const TextStyle(color: Colors.white),
-                    ),
+                  leading: UserAvatar(
+                    key: Key('request_avatar_${request['requestId']}'),
+                    initials: request['username'][0].toUpperCase(),
+                    size: 40,
                   ),
                   title: Text(request['username']),
                   subtitle: Text(request['displayName'] ?? ''),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ElevatedButton(
+                      PrimaryButton(
+                        key: Key('accept_request_${request['requestId']}'),
+                        label: 'Accept',
                         onPressed: () => _acceptRequest(request['requestId']),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          foregroundColor: Colors.white,
-                        ),
-                        child: const Text('Accept'),
                       ),
                       const SizedBox(width: 8),
                       OutlinedButton(
@@ -387,12 +378,10 @@ class _FriendsScreenState extends State<FriendsScreen>
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    child: Text(
-                      friend['username'][0].toUpperCase(),
-                      style: const TextStyle(color: Colors.white),
-                    ),
+                  leading: UserAvatar(
+                    key: Key('friend_avatar_${friend['uid']}'),
+                    initials: friend['username'][0].toUpperCase(),
+                    size: 40,
                   ),
                   title: Text(friend['username']),
                   subtitle: Text(friend['displayName'] ?? ''),
