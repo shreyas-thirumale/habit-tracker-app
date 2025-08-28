@@ -1,0 +1,38 @@
+name: Quality Checks
+
+on: [push, pull_request]
+
+jobs:
+  static-analysis:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Radon (complexity)
+        run: |
+          pip install radon
+
+      - name: Install jscpd (duplication)
+        run: |
+          npm install -g jscpd
+
+      - name: Cyclomatic Complexity Check
+        run: |
+          radon cc . -a -nc --fail 10 > complexity_report.txt
+
+      - name: Clone Detection
+        run: |
+          jscpd --min-tokens 30 --threshold 5 --reporters console,json --output reports/
+
+      - name: Upload Reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-reports
+          path: |
+            complexity_report.txt
+            reports/
