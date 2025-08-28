@@ -6,7 +6,10 @@ import 'package:frontend/shared_components/bottom_nav_bar.dart';
 import 'package:frontend/shared_components/speech_bubble.dart';
 import 'package:frontend/shared_components/shimmer_text.dart';
 import 'package:frontend/features/companion/services/treats_service.dart';
+import 'package:frontend/routes/routes.dart';
+import 'package:frontend/ui/buttons/primary_button.dart';
 import 'package:frontend/controller/navigation_controller.dart';
+
 
 class CompanionScreen extends StatefulWidget {
   const CompanionScreen({super.key});
@@ -342,48 +345,18 @@ class _CompanionScreenState extends State<CompanionScreen>
             ),
           SizedBox(height: 6),
           // Feed Treat
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _handleFeedTreat,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: theme.colorScheme.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                textStyle: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-                elevation: 0,
-              ),
-              child: const Text('Feed Treat'),
-            ),
+          PrimaryButton(
+            key: const Key('feed_treat_button'),
+            label: 'Feed Treat',
+            onPressed: _handleFeedTreat,
           ),
           const SizedBox(height: 16),
 
           // Pet button
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: _handlePet,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: theme.colorScheme.primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 16),
-                textStyle: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-                elevation: 0,
-              ),
-              child: const Text('Pet'),
-            ),
+          PrimaryButton(
+            key: const Key('pet_button'),
+            label: 'Pet',
+            onPressed: _handlePet,
           ),
 
           const SizedBox(height: 24),
