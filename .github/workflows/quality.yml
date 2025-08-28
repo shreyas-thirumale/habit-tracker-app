@@ -37,7 +37,7 @@ jobs:
         run: |
           cd frontend
           dart pub global activate dart_code_metrics
-          ~/.pub-cache/bin/dcm analyze lib --reporter=html > ../dcm-report.html
+          ~/.pub-cache/bin/metrics analyze lib --reporter=html > ../metrics-report.html
 
       - name: Run jscpd for clone detection
         run: |
@@ -50,5 +50,5 @@ jobs:
           name: static-analysis-reports
           path: |
             eslint-report.html
-            frontend/dcm-report.html
+            frontend/metrics-report.html
             jscpd-report
