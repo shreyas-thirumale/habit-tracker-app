@@ -182,7 +182,7 @@ class _CompanionScreenState extends State<CompanionScreen>
     Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
   }
 
-  void _onNavTap(int index) {
+  void _onNavTap(BuildContext context, int index) {
     if (index == 3) return; // Already on Friends
     NavigationController.goToTab(context, index);
   }
