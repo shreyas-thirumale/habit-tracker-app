@@ -44,15 +44,6 @@ jobs:
           npx jscpd --min-tokens 30 --threshold 0 --reporters html --output ./jscpd-report \
             --pattern "frontend/lib/**/*.dart" \
             --pattern "backend/functions/src/**/*.{js,ts}"
-              --ignore "**/frontend/node_modules/**" \
-              --ignore "**/backend/node_modules/**" \
-              --ignore "**/backend/functions/node_modules/**" \
-              --ignore "**/frontend/build/**" \
-              --ignore "**/backend/build/**" \
-              --ignore "**/backend/functions/build/**" \
-              --ignore "**/frontend/dist/**" \
-              --ignore "**/backend/dist/**" \
-              --ignore "**/backend/functions/dist/**"
         working-directory: ${{ github.workspace }}
 
       - name: Upload static analysis reports
