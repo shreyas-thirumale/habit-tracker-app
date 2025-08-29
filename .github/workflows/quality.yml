@@ -64,6 +64,15 @@ jobs:
             --ignore "**/linux/flutter/ephemeral/**" \
             --ignore "**/macos/flutter/ephemeral/**" \
             --ignore "**/ios/flutter/ephemeral/**"
+              --ignore "**/frontend/node_modules/**" \
+              --ignore "**/backend/node_modules/**" \
+              --ignore "**/backend/functions/node_modules/**" \
+              --ignore "**/frontend/build/**" \
+              --ignore "**/backend/build/**" \
+              --ignore "**/backend/functions/build/**" \
+              --ignore "**/frontend/dist/**" \
+              --ignore "**/backend/dist/**" \
+              --ignore "**/backend/functions/dist/**"
         working-directory: ${{ github.workspace }}
 
       - name: Upload static analysis reports
