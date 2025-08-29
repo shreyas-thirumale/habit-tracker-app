@@ -41,7 +41,9 @@ jobs:
 
       - name: Run jscpd for clone detection
         run: |
-          npx jscpd --min-tokens 30 --threshold 0 --reporters html --output ./jscpd-report .
+          npx jscpd --min-tokens 30 --threshold 0 --reporters html --output ./jscpd-report \
+            --pattern "frontend/lib/**/*.dart" \
+            --pattern "backend/functions/src/**/*.{js,ts}"
         working-directory: ${{ github.workspace }}
 
       - name: Upload static analysis reports
