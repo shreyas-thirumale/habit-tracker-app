@@ -41,29 +41,9 @@ jobs:
 
       - name: Run jscpd for clone detection
         run: |
-          npx jscpd --min-tokens 30 --threshold 0 --reporters html --output ./jscpd-report . \
-            --ignore "**/node_modules/**" \
-            --ignore "**/build/**" \
-            --ignore "**/dist/**" \
-            --ignore "**/.dart_tool/**" \
-            --ignore "**/.firebase/**" \
-            --ignore "**/.idea/**" \
-            --ignore "**/.vscode/**" \
-            --ignore "**/.git/**" \
-            --ignore "**/.DS_Store" \
-            --ignore "**/ephemeral/**" \
-            --ignore "**/.plugin_symlinks/**" \
-            --ignore "**/generated/**" \
-            --ignore "**/artifacts/**" \
-            --ignore "**/firebase_options.dart" \
-            --ignore "**/firebase.json" \
-            --ignore "**/example/**" \
-            --ignore "**/test/**" \
-            --ignore "**/tests/**" \
-            --ignore "**/windows/flutter/ephemeral/**" \
-            --ignore "**/linux/flutter/ephemeral/**" \
-            --ignore "**/macos/flutter/ephemeral/**" \
-            --ignore "**/ios/flutter/ephemeral/**"
+          npx jscpd --min-tokens 30 --threshold 0 --reporters html --output ./jscpd-report \
+            --pattern "frontend/lib/**/*.dart" \
+            --pattern "backend/functions/src/**/*.{js,ts}"
               --ignore "**/frontend/node_modules/**" \
               --ignore "**/backend/node_modules/**" \
               --ignore "**/backend/functions/node_modules/**" \
