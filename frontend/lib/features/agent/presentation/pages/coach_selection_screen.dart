@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/base.dart';
-import 'agent_chat_screen.dart';
 import 'package:frontend/data/mock_data.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:frontend/providers/auth_provider.dart' as my_auth;
+import 'package:frontend/features/agent/presentation/pages/agent_chat_screen.dart'; // Keep this import for navigation
+import 'package:frontend/shared_components/continue_button.dart'; // Reused
+import 'package:frontend/features/agent/presentation/widgets/coach_selection_header.dart'; // New import
+import 'package:frontend/features/agent/presentation/widgets/coach_grid.dart'; // New import
+import 'package:frontend/features/agent/presentation/widgets/custom_coach_input.dart'; // New import
+import 'package:frontend/utils/app_styles.dart'; // Assuming AppStyles for button styling
+
 
 class CoachSelectionScreen extends StatefulWidget {
   const CoachSelectionScreen({super.key});
@@ -46,143 +52,94 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
       if (_recommendedCoachId != null) {
         _selectedCoachId = _recommendedCoachId;
       }
-    } else {
-      journeyData = {};
+    }
+  }
+
+  void _onCoachSelected(int id) {
+    setState(() {
+      _selectedCoachId = id;
+    });
+  }
+
+  Future<void> _onContinuePressed() async {
+    if (_selectedCoachId != null) {
+      final selectedCoach = MockData.coaches.firstWhere(
+        (c) => c['id'] == _selectedCoachId,
+      );
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .update({
+              'goal': journeyData['goal'],
+              'approaches': journeyData['approaches'], // Store as list
+              'timeline': journeyData['timeline'],
+              'habits': journeyData['habits'],
+              'coach': selectedCoach['name'],
+              'coachType': journeyData['coachType'] ?? selectedCoach['name'],
+              'onboardingComplete': true,
+            });
+        // Refresh onboarding state in provider
+        final authProvider = Provider.of<my_auth.AuthProvider>(
+          context,
+          listen: false,
+        );
+        await authProvider.refreshOnboardingState();
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const AgentChatScreen(),
+            settings: RouteSettings(
+              arguments: {'coach': selectedCoach},
+            ),
+          ),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: Theme.of(context).colorScheme.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
           child: Column(
             children: [
-              // 1. Top Text Section
-              Expanded(
+              const Expanded(
                 flex: 2,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "Choose your coach",
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.displayLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "Select a voice that motivates you best.",
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                  ],
+                child: CoachSelectionHeader(
+                  title: "Choose your coach",
+                  subtitle: "Select a voice that motivates you best.",
                 ),
               ),
-
-              // 2. Coach Options Grid
               Expanded(
                 flex: 4,
-                child: Wrap(
-                  spacing: 16,
-                  runSpacing: 16,
-                  alignment: WrapAlignment.center,
-                  children: MockData.coaches.map((coach) {
-                    return _buildCoachCard(
-                      id: coach['id'],
-                      name: coach['name'],
-                      quote: coach['quote'],
-                      icon: coach['icon'],
-                      theme: theme,
-                    );
-                  }).toList(),
+                child: CoachGrid(
+                  coaches: MockData.coaches,
+                  selectedCoachId: _selectedCoachId,
+                  recommendedCoachId: _recommendedCoachId,
+                  onCoachSelected: _onCoachSelected,
                 ),
               ),
-
-              // 3. Custom Entry & Continue Button
               Expanded(
                 flex: 3,
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    TextField(
-                      textAlign: TextAlign.center,
-                      decoration: InputDecoration(
-                        hintText: 'Type your own',
-                        hintStyle: TextStyle(color: Colors.grey.shade500),
-                        filled: true,
-                        fillColor: Colors.white,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
-                          borderSide: BorderSide(color: Colors.grey.shade300),
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                        ),
-                      ),
-                    ),
+                    const CustomCoachInput(),
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _selectedCoachId != null
-                            ? () async {
-                                final selectedCoach = MockData.coaches
-                                    .firstWhere(
-                                      (c) => c['id'] == _selectedCoachId,
-                                    );
-                                final user = FirebaseAuth.instance.currentUser;
-                                if (user != null) {
-                                  final selectedCoach = MockData.coaches
-                                      .firstWhere(
-                                        (c) => c['id'] == _selectedCoachId,
-                                      );
-                                  await FirebaseFirestore.instance
-                                      .collection('users')
-                                      .doc(user.uid)
-                                      .update({
-                                        'goal': journeyData['goal'],
-                                        'approaches':
-                                            journeyData['approaches'], // Store as list
-                                        'timeline': journeyData['timeline'],
-                                        'habits': journeyData['habits'],
-                                        'coach': selectedCoach['name'],
-                                        'coachType':
-                                            journeyData['coachType'] ??
-                                            selectedCoach['name'],
-                                        'onboardingComplete': true,
-                                      });
-                                  // Refresh onboarding state in provider
-                                  final authProvider =
-                                      Provider.of<my_auth.AuthProvider>(
-                                        context,
-                                        listen: false,
-                                      );
-                                  await authProvider.refreshOnboardingState();
-
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => AgentChatScreen(),
-                                      settings: RouteSettings(
-                                        arguments: {'coach': selectedCoach},
-                                      ),
-                                    ),
-                                  );
-                                }
-                              }
-                            : null,
-                        style: AppStyles.primaryButton,
-                        child: Text(
-                          "Continue with this coach",
-                          style: theme.textTheme.labelLarge,
-                        ),
+                      child: ContinueButton(
+                        label: "Continue with this coach",
+                        onPressed: _selectedCoachId != null ? _onContinuePressed : null,
+                        isEnabled: _selectedCoachId != null,
+                        // Note: AppStyles.primaryButton needs to be adapted for ContinueButton
+                        // style: AppStyles.primaryButton,
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -193,103 +150,6 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildCoachCard({
-    required int id,
-    required String name,
-    required String quote,
-    required IconData icon,
-    required ThemeData theme,
-  }) {
-    final bool isSelected = _selectedCoachId == id;
-    final bool isRecommended = _recommendedCoachId == id;
-    final Color selectedColor = theme.colorScheme.primary;
-    final Color unselectedColor = Colors.grey.shade300;
-
-    return Stack(
-      children: [
-        GestureDetector(
-          onTap: () {
-            setState(() {
-              _selectedCoachId = id;
-            });
-          },
-          child: Container(
-            width:
-                (MediaQuery.of(context).size.width - 48 - 16) /
-                2, // (Screen width - horizontal padding - spacing) / 2
-            height: 150,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? selectedColor.withOpacity(0.05)
-                  : Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isSelected ? selectedColor : unselectedColor,
-                width: isSelected ? 2.0 : 1.0,
-              ),
-              boxShadow: isSelected
-                  ? [
-                      BoxShadow(
-                        color: selectedColor.withOpacity(0.2),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : [],
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icon, size: 40, color: selectedColor),
-                const SizedBox(height: 8),
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: selectedColor,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  quote,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: Colors.black54,
-                    fontStyle: FontStyle.italic,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (isRecommended)
-          Positioned(
-            top: 8,
-            right: 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: selectedColor,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Text(
-                'Recommended',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ),
-      ],
     );
   }
 }
