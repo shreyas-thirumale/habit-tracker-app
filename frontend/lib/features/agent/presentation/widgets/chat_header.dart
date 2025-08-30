@@ -47,18 +47,14 @@ class ChatHeader extends StatelessWidget {
             }).toList(),
             onChanged: onCoachChanged,
           ),
-          TextButton(
+          IconButton(
             onPressed: onMenuPressed,
-            child: const Align(
-              alignment: Alignment.center,
-              child: Text(
-                "...",
-                style: TextStyle(
-                  fontSize: 20,
-                  color: Color.fromARGB(255, 56, 55, 58),
-                ),
-              ),
+            icon: const Icon(
+              Icons.history,
+              size: 24,
+              color: Color.fromARGB(255, 56, 55, 58),
             ),
+            tooltip: 'Conversation History',
           ),
         ],
       ),
