@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/data/mock_data.dart';
+import 'package:frontend/shared_components/continue_button.dart'; // Reused
+import 'package:frontend/shared_components/themed_image.dart'; // New import
+import 'package:frontend/features/agent/presentation/widgets/prompt_header.dart'; // New import
+import 'package:frontend/features/agent/presentation/widgets/approach_selection_chips.dart'; // New import
+import 'package:frontend/routes/routes.dart'; // New import
 
 class AgentPromptScreen extends StatefulWidget {
   const AgentPromptScreen({super.key});
@@ -9,11 +14,10 @@ class AgentPromptScreen extends StatefulWidget {
 }
 
 class _AgentPromptScreenState extends State<AgentPromptScreen> {
-  Set<String> _selectedApproaches = {}; // Changed to Set for multiple selection
+  Set<String> _selectedApproaches = {};
   late String selectedGoal;
   List<String> _approaches = [];
 
-  // Map approach labels to icons
   final Map<String, IconData> approachIcons = {
     'Gym': Icons.fitness_center,
     'Yoga': Icons.self_improvement,
@@ -33,164 +37,75 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
       final goalData = foundGoal.isNotEmpty
           ? foundGoal.first
           : MockData.goals.isNotEmpty
-          ? MockData.goals[0]
-          : {'label': '', 'approaches': []};
+              ? MockData.goals[0]
+              : {'label': '', 'approaches': []};
       _approaches = (goalData['approaches'] as List)
           .map((a) => a['label'] as String)
           .toList();
-      // Add extra approaches if not present
       if (!_approaches.contains('Nutrition')) _approaches.add('Nutrition');
-      if (!_approaches.contains('Sleep Routine'))
+      if (!_approaches.contains('Sleep Routine')) {
         _approaches.add('Sleep Routine');
+      }
     }
+  }
+
+  void _onApproachSelected(String approach, bool isSelected) {
+    setState(() {
+      if (isSelected) {
+        _selectedApproaches.add(approach);
+      } else {
+        _selectedApproaches.remove(approach);
+      }
+    });
+  }
+
+  void _onContinuePressed() {
+    Navigator.pushNamed(
+      context,
+      Routes.timelineSelection,
+      arguments: {
+        'goal': selectedGoal,
+        'approaches': _selectedApproaches.toList(),
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Scaffold(
-      backgroundColor: theme.colorScheme.background,
+      backgroundColor: Theme.of(context).colorScheme.background,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const SizedBox(height: 12),
-              Text(
-                'How do you want to approach this?',
-                style: theme.textTheme.displayLarge?.copyWith(
-                  fontWeight: FontWeight.w900,
-                ),
-                textAlign: TextAlign.center,
+              const PromptHeader(
+                title: 'How do you want to approach this?',
+                subtitle: "Choose one or more ways you\'d like to make progress",
               ),
-              const SizedBox(height: 12),
-              Text(
-                "Choose one or more ways you'd like to make progress",
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: Colors.grey[700],
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              // Use Wrap and ChoiceChip for approach selection
-              Wrap(
-                spacing: 16,
-                runSpacing: 16,
-                alignment: WrapAlignment.center,
-                children: _approaches
-                    .map((approach) => _buildApproachChip(approach, theme))
-                    .toList(),
+              ApproachSelectionChips(
+                approaches: _approaches,
+                approachIcons: approachIcons,
+                selectedApproaches: _selectedApproaches,
+                onApproachSelected: _onApproachSelected,
               ),
               const SizedBox(height: 32),
-              // Cat image
-              Center(
-                child: Image.asset(
-                  'assets/sleepcat.png',
-                  height: 120,
-                  fit: BoxFit.contain,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      height: 120,
-                      width: 120,
-                      decoration: BoxDecoration(
-                        color: Colors.grey[200],
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: const Icon(
-                        Icons.pets,
-                        size: 60,
-                        color: Colors.grey,
-                      ),
-                    );
-                  },
-                ),
+              const ThemedImage(
+                imagePath: 'assets/sleepcat.png',
+                height: 120,
               ),
               const Spacer(),
-              // Continue button
-              SizedBox(
-                width: double.infinity,
-                height: 56,
-                child: ElevatedButton(
-                  onPressed: _selectedApproaches.isNotEmpty
-                      ? () {
-                          Navigator.pushNamed(
-                            context,
-                            '/timeline',
-                            arguments: {
-                              'goal': selectedGoal,
-                              'approaches': _selectedApproaches
-                                  .toList(), // Pass as list
-                            },
-                          );
-                        }
-                      : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _selectedApproaches.isNotEmpty
-                        ? theme.colorScheme.primary
-                        : Colors.grey.shade300,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: Text(
-                    'Continue',
-                    style: theme.textTheme.labelLarge?.copyWith(fontSize: 20),
-                  ),
-                ),
+              ContinueButton(
+                label: 'Continue',
+                onPressed: _selectedApproaches.isNotEmpty ? _onContinuePressed : null,
+                isEnabled: _selectedApproaches.isNotEmpty,
               ),
               const SizedBox(height: 12),
             ],
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildApproachChip(String approach, ThemeData theme) {
-    final bool selected = _selectedApproaches.contains(approach);
-    return ChoiceChip(
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            approachIcons[approach] ?? Icons.check_circle_outline,
-            color: selected ? Colors.white : theme.colorScheme.primary,
-            size: 22,
-          ),
-          const SizedBox(width: 8),
-          Text(
-            approach,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: selected
-                  ? Colors.white
-                  : theme.textTheme.bodyLarge?.color ?? Colors.black,
-              fontSize: 16,
-            ),
-          ),
-          // Add checkmark for selected approaches
-          if (selected) ...[
-            const SizedBox(width: 8),
-            Icon(Icons.check_circle, color: Colors.white, size: 20),
-          ],
-        ],
-      ),
-      selected: selected,
-      selectedColor: theme.colorScheme.primary,
-      backgroundColor: Colors.grey.shade200,
-      onSelected: (isSelected) {
-        setState(() {
-          if (isSelected) {
-            _selectedApproaches.add(approach);
-          } else {
-            _selectedApproaches.remove(approach);
-          }
-        });
-      },
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      labelStyle: const TextStyle(fontSize: 16),
     );
   }
 }
