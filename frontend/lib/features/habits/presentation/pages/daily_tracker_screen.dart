@@ -13,6 +13,7 @@ import 'package:frontend/features/habits/presentation/widgets/edit_habit_dialog.
 import 'package:frontend/features/habits/presentation/widgets/confirm_delete_dialog.dart';
 import 'package:frontend/controller/navigation_controller.dart';
 import '../widgets/overdue_timer.dart';
+import 'package:frontend/services/user_service.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -21,12 +22,15 @@ class DailyTrackerScreen extends StatefulWidget {
   State<DailyTrackerScreen> createState() => _DailyTrackerScreenState();
 }
 
+final UserService userService = UserService();
+
 class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   // Computes streak up to a specific date (e.g., yesterday)
   Future<int> _computeStreakForHabitAtDate(String title, DateTime date) async {
     try {
       final checkinsRef = AuthService.userDoc.collection('checkins');
       final since = date.subtract(const Duration(days: 60));
+
       final snap = await checkinsRef
           .where('habit', isEqualTo: title)
           .where('completed', isEqualTo: true)
@@ -561,8 +565,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   }
 
   Widget _buildHomeContent(ThemeData theme) {
-    final name = _userData?['name'] ?? 'Friend';
-    final List habits = _userData?['habits'] ?? [];
+    final name = UserService.getName();
 
     if (!habitService.getDataLoaded()) {
       return const Center(child: CircularProgressIndicator());
@@ -584,7 +587,22 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
         child: Column(
           children: [
-            _buildGreetingHeader(theme, name),
+            FutureBuilder<String>(
+              future: UserService.getName(), // your future
+              builder: (context, asyncSnapshot) {
+                if (asyncSnapshot.connectionState == ConnectionState.waiting) {
+                  return const CircularProgressIndicator();
+                }
+
+                if (asyncSnapshot.hasError) {
+                  return Text("Error: ${asyncSnapshot.error}");
+                }
+
+                final name = asyncSnapshot.data ?? '';
+                return _buildGreetingHeader(theme, name);
+              },
+            ),
+
             const SizedBox(height: 16),
 
             // NEW: Top progress bar for today's completion %
@@ -756,7 +774,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text('Hi, Test', style: theme.textTheme.displayMedium),
+                Text("$name", style: theme.textTheme.displayMedium),
               ],
             ),
           ),
@@ -868,10 +886,9 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     final title = (_habits[index]['title'] as String?) ?? '';
     final streakMap =
         _habitStreaks[title.trim()] ?? {'current': 0, 'previous': 0};
-    // final streak = isCompleted
-    //     ? streakMap['current'] ?? 0
-    //     : streakMap['previous'] ?? 0;
-    final streak = 1;
+    final streak = isCompleted
+        ? streakMap['current'] ?? 0
+        : streakMap['previous'] ?? 0;
     // Calculate overdue status
     final overdueResult = IsHabitOverdue.isHabitOverdue(
       _habits[index],

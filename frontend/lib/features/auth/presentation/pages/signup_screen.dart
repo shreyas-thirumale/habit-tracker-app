@@ -55,7 +55,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final confirm = _confirmController.text.trim();
     final name = _nameController.text.trim();
 
-    if (email.isEmpty || password.isEmpty || confirm.isEmpty) {
+    if (email.isEmpty || password.isEmpty || confirm.isEmpty || name.isEmpty) {
       setState(() {
         _error = 'Please fill all required fields.';
         _isLoading = false;

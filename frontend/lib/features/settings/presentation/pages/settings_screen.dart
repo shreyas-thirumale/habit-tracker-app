@@ -22,11 +22,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool habitReminders = true;
   bool darkMode = false;
   TimeOfDay habitReminderTime = const TimeOfDay(hour: 21, minute: 0);
+  double _turn = 0;
+  double _expandIt = 85;
+  final _nameController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _fetchProfile();
+    _nameController.addListener(() {
+      setState(() {});
+    });
   }
 
   Future<void> _fetchProfile() async {
@@ -43,6 +49,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               : '';
           email = user.email;
           isLoading = false;
+          _nameController.text = name ?? '';
         });
       }
     } catch (e) {
@@ -52,6 +59,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
         email = AuthService.user?.email ?? '';
         isLoading = false;
       });
+    }
+  }
+
+  bool get _nameChanged => _nameController.text.trim() != (name ?? '').trim();
+
+  Future<void> _saveName() async {
+    final newName = _nameController.text.trim();
+    if (newName.isEmpty || newName == name) return;
+    setState(() => isLoading = true);
+    try {
+      final userDoc = AuthService.userDoc;
+      await userDoc.update({'name': newName});
+      setState(() {
+        name = newName;
+        isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Name updated successfully'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      setState(() => isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to update name: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -83,6 +120,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+
     return BaseScreen(
       showAppBar: true,
       title: 'Settings',
@@ -130,40 +168,109 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           width: 1.5,
                         ),
                       ),
-                      child: Row(
+                      child: Column(
                         children: [
-                          CircleAvatar(
-                            radius: 26,
-                            backgroundColor: Colors.grey[200],
-                            child: const Icon(
-                              Icons.person,
-                              size: 36,
-                              color: Colors.black54,
-                            ),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Name: ${name ?? ''}',
-                                  style: theme.textTheme.bodyLarge?.copyWith(
-                                    fontWeight: FontWeight.bold,
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 26,
+                                backgroundColor: Colors.grey[200],
+                                child: const Icon(
+                                  Icons.person,
+                                  size: 36,
+                                  color: Colors.black54,
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Name: ${name ?? ''}',
+                                      style: theme.textTheme.bodyLarge
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                    ),
+                                    Text(
+                                      'Email: ${email ?? ''}',
+                                      style: theme.textTheme.bodyMedium,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              AnimatedRotation(
+                                duration: Duration(milliseconds: 150),
+                                turns: _turn,
+                                child: IconButton(
+                                  onPressed: () {
+                                    setState(() {
+                                      _turn = _turn == 0.25 ? 0.0 : 0.25;
+                                      _expandIt = (_expandIt == 300) ? 85 : 300;
+                                    });
+                                  },
+                                  icon: Icon(
+                                    Icons.chevron_right,
+                                    color: Colors.grey,
+                                    size: 28,
                                   ),
                                 ),
-                                Text(
-                                  'Email: ${email ?? ''}',
-                                  style: theme.textTheme.bodyMedium,
-                                ),
-                              ],
+                              ),
+                            ],
+                          ),
+                          // Expanded content below the row
+                          if (_expandIt == 300)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 18.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  TextField(
+                                    controller: _nameController,
+                                    decoration: InputDecoration(
+                                      labelText: 'Change Name',
+                                      border: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Center(
+                                    child: ElevatedButton(
+                                      onPressed: _nameChanged
+                                          ? _saveName
+                                          : null,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: _nameChanged
+                                            ? Colors.purple
+                                            : Colors.purple[100],
+                                        foregroundColor: _nameChanged
+                                            ? Colors.white
+                                            : Colors.purple[300],
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 12,
+                                          horizontal: 32,
+                                        ),
+                                        textStyle: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                        elevation: _nameChanged ? 2 : 0,
+                                      ),
+                                      child: Text(
+                                        _nameChanged ? 'Save Changes' : 'Save',
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          const Icon(
-                            Icons.chevron_right,
-                            color: Colors.grey,
-                            size: 28,
-                          ),
                         ],
                       ),
                     ),
