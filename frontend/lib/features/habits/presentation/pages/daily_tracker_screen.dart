@@ -22,6 +22,46 @@ class DailyTrackerScreen extends StatefulWidget {
 }
 
 class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
+  // Computes streak up to a specific date (e.g., yesterday)
+  Future<int> _computeStreakForHabitAtDate(String title, DateTime date) async {
+    try {
+      final checkinsRef = AuthService.userDoc.collection('checkins');
+      final since = date.subtract(const Duration(days: 60));
+      final snap = await checkinsRef
+          .where('habit', isEqualTo: title)
+          .where('completed', isEqualTo: true)
+          .where('timestamp', isGreaterThanOrEqualTo: since)
+          .orderBy('timestamp', descending: true)
+          .get();
+
+      final Set<String> days = {};
+      for (final doc in snap.docs) {
+        final ts = doc['timestamp'];
+        DateTime dt;
+        if (ts is Timestamp) {
+          dt = ts.toDate();
+        } else if (ts is DateTime) {
+          dt = ts;
+        } else {
+          continue;
+        }
+        days.add(_dayKey(dt));
+      }
+
+      int streak = 0;
+      DateTime cursor = DateTime(date.year, date.month, date.day);
+      if (!days.contains(_dayKey(cursor))) return 0;
+      while (days.contains(_dayKey(cursor))) {
+        streak += 1;
+        cursor = cursor.subtract(const Duration(days: 1));
+      }
+      return streak;
+    } catch (e) {
+      Log.e('Error computing streak for "$title" at date', e);
+      return 0;
+    }
+  }
+
   late List<Map<String, dynamic>> _habits;
   late List<bool> _completed;
   int _selectedIndex = 0;
@@ -29,13 +69,66 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   Map<String, dynamic>? _userData;
   final TreatService treatService = TreatService();
   final HabitService habitService = HabitService();
-  Map<String, int> _habitStreaks = {};
+  // Store both current and previous streaks for each habit
+  Map<String, Map<String, int>> _habitStreaks =
+      {}; // {title: {'current': x, 'previous': y}}
+  bool _streaksLoading = true;
   Map<String, Set<String>> _completedDays = {};
+  int _generalCheckinStreak = 0;
 
   @override
   void initState() {
     super.initState();
     _loadUserData();
+    _updateGeneralCheckinStreak();
+  }
+
+  Future<int> _computeGeneralDailyCheckinStreak() async {
+    try {
+      final checkinsRef = AuthService.userDoc.collection('checkins');
+      final now = DateTime.now();
+      final since = now.subtract(const Duration(days: 60));
+      final snap = await checkinsRef
+          .where('completed', isEqualTo: true)
+          .where('timestamp', isGreaterThanOrEqualTo: since)
+          .orderBy('timestamp', descending: true)
+          .get();
+
+      final Set<String> days = {};
+      for (final doc in snap.docs) {
+        final ts = doc['timestamp'];
+        DateTime dt;
+        if (ts is Timestamp) {
+          dt = ts.toDate();
+        } else if (ts is DateTime) {
+          dt = ts;
+        } else {
+          continue;
+        }
+        days.add(_dayKey(dt));
+      }
+
+      int streak = 0;
+      DateTime cursor = DateTime(now.year, now.month, now.day);
+      if (!days.contains(_dayKey(cursor))) return 0;
+      while (days.contains(_dayKey(cursor))) {
+        streak += 1;
+        cursor = cursor.subtract(const Duration(days: 1));
+      }
+      return streak;
+    } catch (e) {
+      Log.e('Error computing general daily checkin streak', e);
+      return 0;
+    }
+  }
+
+  Future<void> _updateGeneralCheckinStreak() async {
+    final streak = await _computeGeneralDailyCheckinStreak();
+    if (mounted) {
+      setState(() {
+        _generalCheckinStreak = streak;
+      });
+    }
   }
 
   String _dayKey(DateTime d) =>
@@ -80,10 +173,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
       int streak = 0;
       DateTime cursor = DateTime(now.year, now.month, now.day);
-
-      // must have completed today to have an "ongoing" streak
       if (!days.contains(_dayKey(cursor))) return 0;
-
       while (days.contains(_dayKey(cursor))) {
         streak += 1;
         cursor = cursor.subtract(const Duration(days: 1));
@@ -96,17 +186,23 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   }
 
   Future<void> _populateAllHabitStreaks() async {
-    final Map<String, int> result = {};
+    final Map<String, Map<String, int>> result = {};
     for (final h in _habits) {
       final title = (h['title'] as String?)?.trim();
       if (title == null || title.isEmpty) continue;
-      result[title] = await _computeStreakForHabit(title);
+      // Current streak (including today if completed)
+      final currentStreak = await _computeStreakForHabit(title);
+      // Previous streak (up to yesterday)
+      final yesterday = DateTime.now().subtract(const Duration(days: 1));
+      final prevStreak = await _computeStreakForHabitAtDate(title, yesterday);
+      result[title] = {'current': currentStreak, 'previous': prevStreak};
     }
     if (mounted) {
       setState(() {
         _habitStreaks = result;
       });
     }
+    // Computes streak up to today
   }
 
   Future<void> _loadCompletedDays() async {
@@ -217,6 +313,8 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primary,
+
+                  // Computes streak up to a specific date (e.g., yesterday)
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -260,6 +358,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     setState(() {
       habitService.setIsLoading(true);
       habitService.setErrorMessage(null);
+      _streaksLoading = true;
     });
 
     try {
@@ -271,19 +370,15 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           _completed = habitService.getCompleted();
           _errorMessage = habitService.getErrorMessage();
           _recalcTodayProgress();
-          habitService.setIsLoading(false);
-          _habitStreaks = {};
-          for (var habit in _habits) {
-            final title = (habit['title'] as String?)?.trim();
-            if (title != null && title.isNotEmpty) {
-              _habitStreaks[title] = habit['streak'] ?? 0;
-              // Or asynchronously compute streak if needed
-              _computeStreakForHabit(title).then((streak) {
-                if (mounted) setState(() => _habitStreaks[title] = streak);
-              });
-            }
-          }
         });
+        // Wait for all streaks to be populated before rendering
+        await _populateAllHabitStreaks();
+        if (mounted) {
+          setState(() {
+            habitService.setIsLoading(false);
+            _streaksLoading = false;
+          });
+        }
       }
     } catch (e) {
       Log.e('Error in screen _loadUserData', e);
@@ -293,6 +388,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             'Failed to load data. Please check your connection.',
           );
           habitService.setIsLoading(false);
+          _streaksLoading = false;
         });
       }
     }
@@ -324,26 +420,55 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             'lastCompletedDate': DateTime.now().toIso8601String(),
           });
 
-          // Try to add checkin record
-          try {
-            final checkinsRef = AuthService.userDoc.collection('checkins');
-            await checkinsRef.add({
-              'habit': _habits[index]['title'],
-              'completed': value,
-              'timestamp': DateTime.now(),
-            });
-
-            // NEW: recompute just this habit's streak
-            final title = (_habits[index]['title'] as String?)?.trim();
-            if (title != null && title.isNotEmpty) {
-              final streak = await _computeStreakForHabit(title);
-              if (mounted) {
-                setState(() => _habitStreaks[title] = streak);
+          // Only allow one checkin per habit per day
+          final checkinsRef = AuthService.userDoc.collection('checkins');
+          final todayKey = _dayKey(DateTime.now());
+          final title = (_habits[index]['title'] as String?)?.trim();
+          if (title != null && title.isNotEmpty) {
+            // Remove any existing checkin for this habit today
+            final existing = await checkinsRef
+                .where('habit', isEqualTo: title)
+                .where('completed', isEqualTo: true)
+                .get();
+            for (final doc in existing.docs) {
+              final ts = doc['timestamp'];
+              DateTime dt;
+              if (ts is Timestamp) {
+                dt = ts.toDate();
+              } else if (ts is DateTime) {
+                dt = ts;
+              } else {
+                continue;
+              }
+              if (_dayKey(dt) == todayKey) {
+                await doc.reference.delete();
               }
             }
-          } catch (e) {
-            Log.e('Error adding checkin record', e);
-            // Continue even if checkin fails
+            // Add checkin only if marking as completed
+            if (value == true) {
+              await checkinsRef.add({
+                'habit': title,
+                'completed': true,
+                'timestamp': DateTime.now(),
+              });
+            }
+            // Recompute streaks (current and previous)
+            final currentStreak = await _computeStreakForHabit(title);
+            final yesterday = DateTime.now().subtract(const Duration(days: 1));
+            final prevStreak = await _computeStreakForHabitAtDate(
+              title,
+              yesterday,
+            );
+            if (mounted) {
+              setState(
+                () => _habitStreaks[title] = {
+                  'current': currentStreak,
+                  'previous': prevStreak,
+                },
+              );
+            }
+            // Update general streak
+            await _updateGeneralCheckinStreak();
           }
         } catch (e) {
           Log.e('Error updating Firestore', e);
@@ -388,7 +513,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       body: BaseScreen(
         showAppBar: false,
         bottomNav: BottomNavBar(currentIndex: 0, onTap: _onNavTap),
-        child: habitService.getIsLoading()
+        child: habitService.getIsLoading() || _streaksLoading
             ? const Center(child: CircularProgressIndicator())
             : _errorMessage != null
             ? _buildErrorState(theme, _errorMessage!)
@@ -631,38 +756,82 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  'Hi, ${name.toUpperCase()}',
-                  style: theme.textTheme.displayMedium,
-                ),
+                Text('Hi, Test', style: theme.textTheme.displayMedium),
               ],
             ),
           ),
 
-          // Center (treats)
+          // Center (treats + general streak, matched UI)
           Align(
             alignment: Alignment.center,
             child: FutureBuilder<int?>(
               future: treatService.getTreats(),
               builder: (context, snapshot) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.transparent,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.transparent, width: 2),
-                  ),
-                  child: Text(
-                    '🍪 ${snapshot.data ?? 0}',
-                    style: const TextStyle(
-                      fontSize: 19.5,
-                      fontWeight: FontWeight.bold,
-                      color: Color.fromARGB(229, 0, 0, 0),
+                return Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.brown.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.brown.withOpacity(0.2),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          const Text('🍪', style: TextStyle(fontSize: 18)),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Treats: ${snapshot.data ?? 0}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.brown.withOpacity(0.08),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: Colors.brown.withOpacity(0.2),
+                          width: 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.verified_rounded,
+                            color: Theme.of(context).colorScheme.primary,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Daily Check-in: $_generalCheckinStreak',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 );
               },
             ),
@@ -697,8 +866,12 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     bool isRedeemed = _habits[index]['redeemed'] ?? false;
     bool isOptional = _habits[index]['optional'] ?? false;
     final title = (_habits[index]['title'] as String?) ?? '';
-    final streak = _habitStreaks[title.trim()] ?? 0;
-
+    final streakMap =
+        _habitStreaks[title.trim()] ?? {'current': 0, 'previous': 0};
+    // final streak = isCompleted
+    //     ? streakMap['current'] ?? 0
+    //     : streakMap['previous'] ?? 0;
+    final streak = 1;
     // Calculate overdue status
     final overdueResult = IsHabitOverdue.isHabitOverdue(
       _habits[index],
@@ -819,55 +992,52 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                       ),
                     ),
                   ),
-                  // NEW: 🔥 streak badge if ongoing
-                  if (streak > 0) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 18.0),
-                            child: Text(
-                              '🔥 $streak',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: Colors.orange,
-                                fontSize: 20,
+                  // Always show streak badge
+                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(top: 18.0),
+                          child: Text(
+                            '🔥 $streak',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: Colors.orange,
+                              fontSize: 20,
+                            ),
+                          ),
+                        ),
+                        // Show "at risk" pill if overdue and has streak
+                        if (overdueResult.atRisk && streak > 0) ...[
+                          const SizedBox(width: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.red.withOpacity(0.8),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: const Text(
+                              'at risk',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
                               ),
                             ),
                           ),
-                          // Show "at risk" pill if overdue and has streak
-                          if (overdueResult.atRisk) ...[
-                            const SizedBox(width: 4),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.red.withOpacity(0.8),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Text(
-                                'at risk',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
                         ],
-                      ),
+                      ],
                     ),
-                  ],
+                  ),
                   SizedBox(height: 10),
                   if (isSleepHabit)
                     Icon(
@@ -878,7 +1048,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                     ),
                 ],
               ),
-              if (isCompleted && !isRedeemed)
+              if (isCompleted && !isRedeemed && !isOptional)
                 Padding(
                   padding: const EdgeInsets.only(left: 5.0),
                   child: Align(
@@ -891,7 +1061,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                           _habits[index]['redeemed'] = true;
                         });
                       },
-                      child: const Text('Redeem: 10 🍪'),
+                      child: const Text('Claim: 10 🍪'),
                     ),
                   ),
                 ),
@@ -921,14 +1091,23 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                             color: Colors.orange.shade700,
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            'Habit Type: Must-Do. Complete now to keep your streak!',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.orange.shade700,
-                              fontStyle: FontStyle.italic,
-                              fontSize: 14,
-                            ),
-                          ),
+                          (streak > 0)
+                              ? Text(
+                                  'Habit Type: Must-Do. Complete now to keep your streak!',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: Colors.orange.shade700,
+                                    fontStyle: FontStyle.italic,
+                                    fontSize: 14,
+                                  ),
+                                )
+                              : Text(
+                                  'Habit Type: Must-Do',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: Colors.orange.shade700,
+                                    fontStyle: FontStyle.italic,
+                                    fontSize: 14,
+                                  ),
+                                ),
                         ],
                       ),
                     ),
@@ -961,7 +1140,10 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                   ],
                 ),
 
-              if (overdueResult.overdue && !isCompleted && !isOptional)
+              if (overdueResult.overdue &&
+                  !isCompleted &&
+                  !isOptional &&
+                  streak > 0)
                 Padding(
                   padding: const EdgeInsets.only(left: 7.0, top: 4.0),
                   child: OverdueTimer(),
