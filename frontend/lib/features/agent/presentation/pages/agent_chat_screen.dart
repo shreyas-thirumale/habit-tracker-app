@@ -8,6 +8,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:frontend/base.dart';
 import 'package:frontend/shared_components/bottom_nav_bar.dart';
 import 'package:frontend/features/agent/data/ai_suggestion_service.dart';
+import 'package:frontend/features/agent/data/conversation_history_service.dart';
+import 'package:frontend/features/agent/data/conversation_history_model.dart';
+import 'package:frontend/features/agent/presentation/widgets/conversation_history_panel.dart';
 import 'package:frontend/services/auth_service.dart';
 import 'package:frontend/services/navigation_service.dart';
 import 'package:frontend/services/logger.dart';
@@ -35,6 +38,7 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
   bool _loading = true;
   bool _initialized = false;
   int? _selectedCoachId;
+  bool _showHistoryPanel = false;
 
   // Available coaches for dropdown
   final Map<String, String> _availableCoaches = {
@@ -184,12 +188,22 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
 
   Future<void> _saveConversation() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final conversationData = jsonEncode(_messages);
-      await prefs.setString(
-        'agent_conversation_${_coachName.replaceAll(' ', '_')}',
-        conversationData,
-      );
+      final conversationId = ConversationHistoryService.getConversationId(_coachName);
+      await ConversationHistoryService.saveConversationData(conversationId, _messages);
+      
+      // Update conversation history
+      if (_messages.isNotEmpty) {
+        final lastMessage = _messages.last;
+        final messageContent = lastMessage['content'] as String? ?? '';
+        final coachEmoji = _availableCoaches[_coachName] ?? '🤖';
+        
+        await ConversationHistoryService.updateConversationHistory(
+          coachName: _coachName,
+          lastMessage: messageContent,
+          messageCount: _messages.length,
+          coachEmoji: coachEmoji,
+        );
+      }
     } catch (e) {
       Log.e('Error saving conversation', e);
     }
@@ -229,17 +243,13 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
 
   Future<void> _loadConversation() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final conversationData = prefs.getString(
-        'agent_conversation_${_coachName.replaceAll(' ', '_')}',
-      );
+      final conversationId = ConversationHistoryService.getConversationId(_coachName);
+      final conversationData = await ConversationHistoryService.getConversationData(conversationId);
+      
       if (conversationData != null) {
-        final List<dynamic> loadedMessages = jsonDecode(conversationData);
         setState(() {
           _messages.clear();
-          _messages.addAll(
-            loadedMessages.map((m) => Map<String, dynamic>.from(m)),
-          );
+          _messages.addAll(conversationData);
         });
       } else {
         // Clear messages if no conversation exists for this coach
@@ -424,6 +434,70 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     Nav.clearAndGo(context, Routes.home);
   }
 
+  Future<void> _switchToConversation(ConversationHistoryEntry conversation) async {
+    try {
+      setState(() {
+        _loading = true;
+      });
+
+      // Save current conversation
+      await _saveConversation();
+
+      // Load the selected conversation
+      final conversationData = await ConversationHistoryService.getConversationData(conversation.id);
+      
+      if (conversationData != null) {
+        setState(() {
+          _coachName = conversation.coachName;
+          _messages.clear();
+          _messages.addAll(conversationData);
+        });
+      } else {
+        // If no conversation data found, start fresh with the coach
+        setState(() {
+          _coachName = conversation.coachName;
+          _messages.clear();
+        });
+        
+        // Add welcome message
+        final welcomeMessage = _getWelcomeMessage(_coachName);
+        _messages.add({
+          'role': 'assistant',
+          'content': welcomeMessage,
+          'timestamp': DateTime.now().millisecondsSinceEpoch,
+        });
+      }
+
+      // Update selected coach in preferences
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('selected_coach', _coachName);
+
+      // Update Firestore if user is logged in
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .update({
+              'coach': _coachName,
+              'coachType': _coachName,
+            });
+      }
+    } catch (e) {
+      Log.e('Error switching conversation', e);
+    } finally {
+      setState(() {
+        _loading = false;
+      });
+    }
+  }
+
+  void _toggleHistoryPanel() {
+    setState(() {
+      _showHistoryPanel = !_showHistoryPanel;
+    });
+  }
+
   void _onNavTap(int index) {
     if (index == 5) return; // Already on Agent
     switch (index) {
@@ -445,77 +519,89 @@ class _AgentChatScreenState extends State<AgentChatScreen> {
     }
   }
 
+
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
       return const LoadingIndicatorScreen();
     }
-    return BaseScreen(
-      showAppBar: true,
-      title: "Coach's Corner",
-      onBack: () => _onBackToHome(context),
-      bottomNav: BottomNavBar(currentIndex: 5, onTap: _onNavTap),
-      child: Column(
-        children: [
-          ChatHeader(
-            currentCoachName: _coachName,
-            availableCoaches: _availableCoaches,
-            onCoachChanged: (value) async {
-              if (value != null && value != _coachName) {
-                setState(() {
-                  _loading = true;
-                });
-                try {
-                  await _saveConversation();
-                  setState(() {
-                    _coachName = value;
-                  });
-                  final prefs = await SharedPreferences.getInstance();
-                  await prefs.setString('selected_coach', _coachName);
-                  final user = FirebaseAuth.instance.currentUser;
-                  if (user != null) {
-                    await FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(user.uid)
-                        .update({
-                          'coach': _coachName,
-                          'coachType': _coachName,
-                        });
-                  }
-                  await _loadConversation();
-                  if (_messages.isEmpty) {
-                    final welcomeMessage = _getWelcomeMessage(_coachName);
+    
+    return Stack(
+      children: [
+        BaseScreen(
+          showAppBar: true,
+          title: "Coach's Corner",
+          onBack: () => _onBackToHome(context),
+          bottomNav: BottomNavBar(currentIndex: 5, onTap: _onNavTap),
+          child: Column(
+            children: [
+              ChatHeader(
+                currentCoachName: _coachName,
+                availableCoaches: _availableCoaches,
+                onCoachChanged: (value) async {
+                  if (value != null && value != _coachName) {
                     setState(() {
-                      _messages.add({
-                        'role': 'assistant',
-                        'content': welcomeMessage,
-                        'timestamp': DateTime.now().millisecondsSinceEpoch,
-                      });
+                      _loading = true;
                     });
+                    try {
+                      await _saveConversation();
+                      setState(() {
+                        _coachName = value;
+                      });
+                      final prefs = await SharedPreferences.getInstance();
+                      await prefs.setString('selected_coach', _coachName);
+                      final user = FirebaseAuth.instance.currentUser;
+                      if (user != null) {
+                        await FirebaseFirestore.instance
+                            .collection('users')
+                            .doc(user.uid)
+                            .update({
+                              'coach': _coachName,
+                              'coachType': _coachName,
+                            });
+                      }
+                      await _loadConversation();
+                      if (_messages.isEmpty) {
+                        final welcomeMessage = _getWelcomeMessage(_coachName);
+                        setState(() {
+                          _messages.add({
+                            'role': 'assistant',
+                            'content': welcomeMessage,
+                            'timestamp': DateTime.now().millisecondsSinceEpoch,
+                          });
+                        });
+                      }
+                    } catch (e) {
+                      print('Error updating coach: $e');
+                    } finally {
+                      setState(() {
+                        _loading = false;
+                      });
+                    }
                   }
-                } catch (e) {
-                  print('Error updating coach: $e');
-                } finally {
-                  setState(() {
-                    _loading = false;
-                  });
-                }
-              }
-            },
-            onMenuPressed: () {
-              // TODO: Implement menu action
-            },
+                },
+                onMenuPressed: _toggleHistoryPanel,
+              ),
+              MessageList(
+                messages: _messages,
+                scrollController: _scrollController,
+              ),
+              MessageInput(
+                controller: _controller,
+                onSendMessage: _sendMessage,
+              ),
+            ],
           ),
-          MessageList(
-            messages: _messages,
-            scrollController: _scrollController,
+        ),
+        
+        // History Panel Overlay
+        if (_showHistoryPanel)
+          ConversationHistoryPanel(
+            onConversationSelected: _switchToConversation,
+            onClose: () => setState(() => _showHistoryPanel = false),
           ),
-          MessageInput(
-            controller: _controller,
-            onSendMessage: _sendMessage,
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
