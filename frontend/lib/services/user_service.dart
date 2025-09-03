@@ -52,4 +52,60 @@ class UserService {
       return data as Map<String, dynamic>;
     });
   }
+
+  // daily check in
+  static Future<void> checkAndUpdateLoginStreak() async {
+    final user = _auth.currentUser;
+    if (user == null) return;
+
+    final docRef = userDoc;
+    final doc = await docRef.get();
+    final data = doc.data() as Map<String, dynamic>? ?? {};
+
+    final now = DateTime.now();
+    final todayKey =
+        "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+    final lastLoginDateStr = data['lastLoginDate'] as String?;
+    final streak = (data['loginStreak'] as int?) ?? 0;
+
+    DateTime? lastLoginDate;
+    if (lastLoginDateStr != null) {
+      lastLoginDate = DateTime.tryParse(lastLoginDateStr);
+    }
+
+    bool isConsecutive = false;
+    if (lastLoginDate != null) {
+      final diff = now.difference(lastLoginDate).inDays;
+      if (diff == 1) {
+        isConsecutive = true;
+      } else if (diff == 0) {
+        // Already logged in today, do nothing
+        return;
+      } else {
+        // Missed a day, reset streak
+        await docRef.update({
+          'loginStreak': 1,
+          'lastLoginDate': now.toIso8601String(),
+        });
+        return;
+      }
+    }
+
+    if (isConsecutive || lastLoginDate == null) {
+      final newStreak = (lastLoginDate == null) ? 1 : streak + 1;
+      await docRef.update({
+        'loginStreak': newStreak,
+        'lastLoginDate': now.toIso8601String(),
+      });
+    }
+  }
+
+  /// Gets the current login streak for the user
+  static Future<int> getLoginStreak() async {
+    final user = _auth.currentUser;
+    if (user == null) return 0;
+    final doc = await userDoc.get();
+    final data = doc.data() as Map<String, dynamic>? ?? {};
+    return (data['loginStreak'] as int?) ?? 0;
+  }
 }
