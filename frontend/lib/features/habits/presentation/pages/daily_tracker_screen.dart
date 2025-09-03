@@ -886,9 +886,8 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     final title = (_habits[index]['title'] as String?) ?? '';
     final streakMap =
         _habitStreaks[title.trim()] ?? {'current': 0, 'previous': 0};
-    final streak = isCompleted
-        ? streakMap['current'] ?? 0
-        : streakMap['previous'] ?? 0;
+    final streak = _habits[index]['streak'];
+
     // Calculate overdue status
     final overdueResult = IsHabitOverdue.isHabitOverdue(
       _habits[index],
@@ -1019,17 +1018,18 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 18.0),
-                          child: Text(
-                            '🔥 $streak',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: Colors.orange,
-                              fontSize: 20,
+                        if (streak > 0)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 18.0),
+                            child: Text(
+                              '🔥 $streak',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: Colors.orange,
+                                fontSize: 20,
+                              ),
                             ),
                           ),
-                        ),
                         // Show "at risk" pill if overdue and has streak
                         if (overdueResult.atRisk && streak > 0) ...[
                           const SizedBox(width: 4),

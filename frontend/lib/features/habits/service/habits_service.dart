@@ -75,6 +75,7 @@ class HabitService {
 
     if (needsReset) {
       for (var habit in habits) {
+        habit['completedToday'] == true ? habit['streak']++ : 0;
         habit['completedToday'] = false;
         habit['redeemed'] = false;
       }
@@ -94,6 +95,7 @@ class HabitService {
       habit['completedCount'] ??= 0;
       habit['redeemed'] ??= false;
       habit['optional'] ??= false;
+      habit['streak'] ??= 0;
     }
 
     _habits = habits;
