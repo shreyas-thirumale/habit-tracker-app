@@ -229,9 +229,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   TextField(
                                     controller: _nameController,
                                     decoration: InputDecoration(
-                                      labelText: 'Change Name',
-                                      border: OutlineInputBorder(
+                                      label: Text('Change Name'),
+                                      enabledBorder: OutlineInputBorder(
                                         borderRadius: BorderRadius.circular(12),
+                                        borderSide: const BorderSide(
+                                          color: Colors.grey,
+                                          width: 1.5,
+                                        ),
+                                      ),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                        borderSide: const BorderSide(
+                                          color: Colors.grey,
+                                          width: 1.5,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -263,9 +274,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         ),
                                         elevation: _nameChanged ? 2 : 0,
                                       ),
-                                      child: Text(
-                                        _nameChanged ? 'Save Changes' : 'Save',
-                                      ),
+                                      child: Text('Save'),
                                     ),
                                   ),
                                 ],

@@ -39,7 +39,7 @@ class ChatHeader extends StatelessWidget {
               return DropdownMenuItem<String>(
                 value: value,
                 child: Text(
-                  '$value ${availableCoaches[value]}!',
+                  '$value ${availableCoaches[value]}',
                   style: const TextStyle(fontSize: 18),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -52,7 +52,7 @@ class ChatHeader extends StatelessWidget {
             icon: const Icon(
               Icons.history,
               size: 24,
-              color: Color.fromARGB(255, 56, 55, 58),
+              color: Color.fromARGB(255, 38, 39, 40),
             ),
             tooltip: 'Conversation History',
           ),
