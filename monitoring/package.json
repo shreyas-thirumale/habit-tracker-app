@@ -7,6 +7,8 @@
   },
   "scripts": {
     "test": "playwright test --reporter=list,html",
-    "report": "playwright show-report"
+    "report": "playwright show-report",
+    "ci:test-json": "playwright test --reporter=json,html > report.json || true",
+    "ci:slack": "node ./ci/slack_notify.js"
   }
 }
