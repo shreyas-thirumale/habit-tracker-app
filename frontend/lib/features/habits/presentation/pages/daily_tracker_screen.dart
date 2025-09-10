@@ -895,6 +895,18 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       completedDays: _getCompletedDays(index),
     );
 
+    // Calculate treat bonus for streak milestones
+    int baseTreats = 10;
+    int bonusTreats = 0;
+    if (streak >= 15) {
+      bonusTreats = 15;
+    } else if (streak >= 10) {
+      bonusTreats = 10;
+    } else if (streak >= 5) {
+      bonusTreats = 5;
+    }
+    int totalTreats = baseTreats + bonusTreats;
+
     return Slidable(
       key: ValueKey(index),
       endActionPane: ActionPane(
@@ -1073,12 +1085,22 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                     child: ElevatedButton(
                       onPressed: () async {
                         await habitService.updateHabitRedeemed(index, true);
-                        await treatService.incrementTreats(10);
+                        await treatService.incrementTreats(totalTreats);
                         setState(() {
                           _habits[index]['redeemed'] = true;
                         });
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              bonusTreats > 0
+                                  ? 'Bonus! $baseTreats +$bonusTreats for $streak-day streak!'
+                                  : 'Claimed $baseTreats treats!',
+                            ),
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
                       },
-                      child: const Text('Claim: 10 🍪'),
+                      child: Text('Claim: $totalTreats 🍪'),
                     ),
                   ),
                 ),
