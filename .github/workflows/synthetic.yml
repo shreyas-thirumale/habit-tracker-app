@@ -17,6 +17,7 @@ jobs:
       TEST_EMAIL: ${{ secrets.TEST_EMAIL }}
       TEST_PASSWORD: ${{ secrets.TEST_PASSWORD }}
       SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}   # may be empty; that's fine
+      CI_NOTIFY_SUCCESS: ${{ vars.CI_NOTIFY_SUCCESS || '0' }}
 
     strategy:
       fail-fast: false
@@ -74,14 +75,26 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Slack alert on failure
-        if: failure() && env.SLACK_WEBHOOK_URL != ''
-        run: |
-          payload=$(jq -n --arg t "❌ Synthetic failed on *${{ matrix.target }}* (run: $GITHUB_RUN_NUMBER)" '{text:$t}')
-          curl -X POST -H 'Content-type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL"
+      # Slack notification (JSON-based). Run regardless of pass/fail.
+      - name: Generate JSON report for Slack
+        if: always()
+        working-directory: monitoring
+        env:
+          BASE_URL: ${{ env.BASE_URL }}
+          TEST_EMAIL: ${{ env.TEST_EMAIL }}
+          TEST_PASSWORD: ${{ env.TEST_PASSWORD }}
+        run: npm run ci:test-json
 
-      - name: Slack note on success
-        if: success() && env.SLACK_WEBHOOK_URL != ''
-        run: |
-          payload=$(jq -n --arg t "✅ Synthetic passed on *${{ matrix.target }}* (run: $GITHUB_RUN_NUMBER)" '{text:$t}')
-          curl -X POST -H 'Content-type: application/json' --data "$payload" "$SLACK_WEBHOOK_URL"
+      - name: Notify Slack
+        if: always() && env.SLACK_WEBHOOK_URL != ''
+        working-directory: monitoring
+        env:
+          SLACK_WEBHOOK_URL: ${{ env.SLACK_WEBHOOK_URL }}
+          CI_NOTIFY_SUCCESS: ${{ env.CI_NOTIFY_SUCCESS }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_SHA: ${{ github.sha }}
+          PW_REPORT_JSON: report.json
+        run: npm run ci:slack
