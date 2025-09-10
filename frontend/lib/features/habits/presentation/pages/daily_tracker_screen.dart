@@ -298,13 +298,23 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
   Future<void> _updateHabitStatus(int index, bool value) async {
     try {
+      // Ensure completedCount is always an int
+      int completedCount = 0;
+      var cc = _habits[index]['completedCount'];
+      if (cc is int) {
+        completedCount = cc;
+      } else if (cc is String) {
+        completedCount = int.tryParse(cc) ?? 0;
+      } else {
+        completedCount = 0;
+      }
       if (value == true && _habits[index]['completedToday'] != true) {
-        _habits[index]['completedCount'] =
-            (_habits[index]['completedCount'] ?? 0) + 1;
+        completedCount = completedCount + 1;
+        _habits[index]['completedCount'] = completedCount;
       } else if (value == false && _habits[index]['completedToday'] == true) {
-        if ((_habits[index]['completedCount'] ?? 0) > 0) {
-          _habits[index]['completedCount'] =
-              (_habits[index]['completedCount'] ?? 1) - 1;
+        if (completedCount > 0) {
+          completedCount = completedCount - 1;
+          _habits[index]['completedCount'] = completedCount;
         }
       }
 

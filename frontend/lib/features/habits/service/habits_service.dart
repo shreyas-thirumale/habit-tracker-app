@@ -75,9 +75,19 @@ class HabitService {
 
     if (needsReset) {
       for (var habit in habits) {
-        habit['completedToday'] == true
-            ? habit['streak']++
-            : habit['streak'] = 0;
+        // Ensure streak is an int and not null
+        int streak = 0;
+        if (habit['streak'] is int) {
+          streak = habit['streak'];
+        } else if (habit['streak'] is String) {
+          streak = int.tryParse(habit['streak']) ?? 0;
+        }
+        if (habit['completedToday'] == true) {
+          streak += 1;
+        } else {
+          streak = 0;
+        }
+        habit['streak'] = streak;
         habit['completedToday'] = false;
         habit['redeemed'] = false;
       }

@@ -35,18 +35,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
   }
 
+  // Robustly resolve name and email from Firestore, handling nulls and types
   Future<void> _fetchProfile() async {
     try {
       final user = AuthService.user;
       if (user != null) {
         final doc = await AuthService.userDoc.get();
+        final data = doc.exists ? doc.data() as Map<String, dynamic>? : null;
+        String? resolvedName;
+        if (data != null) {
+          final n = data['name'];
+          final dn = data['displayName'];
+          if (n is String && n.trim().isNotEmpty) {
+            resolvedName = n;
+          } else if (dn is String && dn.trim().isNotEmpty) {
+            resolvedName = dn;
+          } else {
+            resolvedName = '';
+          }
+        } else {
+          resolvedName = '';
+        }
         setState(() {
-          name = doc.exists
-              ? ((doc.data() as Map<String, dynamic>?)?['name'] as String? ??
-                    (doc.data() as Map<String, dynamic>?)?['displayName']
-                        as String? ??
-                    '')
-              : '';
+          name = resolvedName;
           email = user.email;
           isLoading = false;
           _nameController.text = name ?? '';
@@ -138,21 +149,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     const SizedBox(height: 8),
-                    Center(
-                      child: Container(
-                        width: 90,
-                        height: 90,
-                        decoration: BoxDecoration(
-                          color: Colors.purple[50],
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.emoji_emotions,
-                          size: 60,
-                          color: Colors.purple,
-                        ),
-                      ),
-                    ),
                     const SizedBox(height: 24),
                     Container(
                       width: double.infinity,
@@ -187,14 +183,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      'Name: ${name ?? ''}',
+                                      'Name: ${(name != null && name!.trim().isNotEmpty) ? name : "Not set"}',
                                       style: theme.textTheme.bodyLarge
                                           ?.copyWith(
                                             fontWeight: FontWeight.bold,
                                           ),
                                     ),
                                     Text(
-                                      'Email: ${email ?? ''}',
+                                      'Email: ${(email != null && email!.trim().isNotEmpty) ? email : "Not set"}',
                                       style: theme.textTheme.bodyMedium,
                                     ),
                                   ],
@@ -296,8 +292,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           );
                         }
 
-                        final coachName =
-                            snapshot.data?.get('coach') ?? 'No coach selected';
+                        final coachName = (() {
+                          try {
+                            final coachRaw = snapshot.data?.get('coach');
+                            if (coachRaw is String &&
+                                coachRaw.trim().isNotEmpty) {
+                              return coachRaw;
+                            }
+                          } catch (_) {}
+                          return 'No coach selected';
+                        })();
 
                         return Container(
                           width: double.infinity,
