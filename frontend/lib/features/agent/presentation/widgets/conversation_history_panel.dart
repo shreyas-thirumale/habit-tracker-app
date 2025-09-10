@@ -14,7 +14,8 @@ class ConversationHistoryPanel extends StatefulWidget {
   });
 
   @override
-  State<ConversationHistoryPanel> createState() => _ConversationHistoryPanelState();
+  State<ConversationHistoryPanel> createState() =>
+      _ConversationHistoryPanelState();
 }
 
 class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
@@ -22,7 +23,7 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
   late AnimationController _animationController;
   late Animation<double> _slideAnimation;
   late Animation<double> _fadeAnimation;
-  
+
   List<ConversationHistoryEntry> _conversations = [];
   bool _isLoading = true;
 
@@ -33,23 +34,15 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
       duration: const Duration(milliseconds: 300),
       vsync: this,
     );
-    
-    _slideAnimation = Tween<double>(
-      begin: 1.0,
-      end: 0.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    ));
-    
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(
-      parent: _animationController,
-      curve: Curves.easeInOut,
-    ));
-    
+
+    _slideAnimation = Tween<double>(begin: 1.0, end: 0.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+
+    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _animationController, curve: Curves.easeInOut),
+    );
+
     _loadConversations();
     _animationController.forward();
   }
@@ -62,7 +55,8 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
 
   Future<void> _loadConversations() async {
     try {
-      final conversations = await ConversationHistoryService.getConversationHistory();
+      final conversations =
+          await ConversationHistoryService.getConversationHistory();
       setState(() {
         _conversations = conversations;
         _isLoading = false;
@@ -74,12 +68,16 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
     }
   }
 
-  Future<void> _deleteConversation(ConversationHistoryEntry conversation) async {
+  Future<void> _deleteConversation(
+    ConversationHistoryEntry conversation,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Delete Conversation'),
-        content: Text('Are you sure you want to delete your conversation with ${conversation.coachName}? This action cannot be undone.'),
+        content: Text(
+          'Are you sure you want to delete your conversation with ${conversation.coachName}? This action cannot be undone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -105,7 +103,9 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Clear All History'),
-        content: const Text('Are you sure you want to delete all conversation history? This action cannot be undone.'),
+        content: const Text(
+          'Are you sure you want to delete all conversation history? This action cannot be undone.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
@@ -148,7 +148,7 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
                 ),
               ),
             ),
-            
+
             // Panel
             Positioned(
               bottom: 0,
@@ -180,36 +180,45 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
                         width: 40,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Colors.grey[300],
+                          color: Colors.black,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                      
+
                       // Header
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text(
-                              'Conversation History',
-                              style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            if (_conversations.isNotEmpty)
-                              TextButton(
-                                onPressed: _clearAllHistory,
-                                child: const Text(
-                                  'Clear All',
-                                  style: TextStyle(color: Colors.red),
+                      Container(
+                        color: Colors.white,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 16,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Conversation History',
+                                style: TextStyle(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black,
+                                  backgroundColor: Colors.transparent,
+                                  decoration: TextDecoration.none,
                                 ),
                               ),
-                          ],
+                              if (_conversations.isNotEmpty)
+                                TextButton(
+                                  onPressed: _clearAllHistory,
+                                  child: const Text(
+                                    'Clear All',
+                                    style: TextStyle(color: Colors.red),
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
-                      
+
                       // Content
                       if (_isLoading)
                         const Padding(
@@ -220,7 +229,7 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
                         _buildEmptyState()
                       else
                         _buildConversationList(),
-                      
+
                       // Bottom padding
                       const SizedBox(height: 20),
                     ],
@@ -239,18 +248,15 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
       padding: const EdgeInsets.all(40),
       child: Column(
         children: [
-          Icon(
-            Icons.chat_bubble_outline,
-            size: 64,
-            color: Colors.grey[400],
-          ),
+          Icon(Icons.chat_bubble_outline, size: 64, color: Colors.black),
           const SizedBox(height: 16),
           Text(
             'No conversations yet',
             style: TextStyle(
               fontSize: 18,
-              color: Colors.grey[600],
+              color: Colors.black,
               fontWeight: FontWeight.w500,
+              decoration: TextDecoration.none,
             ),
           ),
           const SizedBox(height: 8),
@@ -259,7 +265,8 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
-              color: Colors.grey[500],
+              color: Colors.black,
+              decoration: TextDecoration.none,
             ),
           ),
         ],
@@ -286,9 +293,9 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.grey[50],
+        color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!),
+        border: Border.all(color: Colors.black),
       ),
       child: Material(
         color: Colors.transparent,
@@ -309,7 +316,7 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: Colors.grey[300]!),
+                    border: Border.all(color: Colors.black),
                   ),
                   child: Center(
                     child: Text(
@@ -318,9 +325,9 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
                     ),
                   ),
                 ),
-                
+
                 const SizedBox(width: 12),
-                
+
                 // Conversation details
                 Expanded(
                   child: Column(
@@ -343,45 +350,36 @@ class _ConversationHistoryPanelState extends State<ConversationHistoryPanel>
                             TimestampFormatter.formatRelativeTime(
                               conversation.lastMessageTime,
                             ),
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Colors.grey[600],
-                            ),
+                            style: TextStyle(fontSize: 12, color: Colors.black),
                           ),
                         ],
                       ),
-                      
+
                       const SizedBox(height: 4),
-                      
+
                       Text(
                         conversation.lastMessagePreview,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[700],
-                        ),
+                        style: TextStyle(fontSize: 14, color: Colors.black),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      
+
                       const SizedBox(height: 4),
-                      
+
                       Text(
                         '${conversation.messageCount} message${conversation.messageCount == 1 ? '' : 's'}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey[500],
-                        ),
+                        style: TextStyle(fontSize: 12, color: Colors.black),
                       ),
                     ],
                   ),
                 ),
-                
+
                 // Delete button
                 IconButton(
                   onPressed: () => _deleteConversation(conversation),
                   icon: Icon(
                     Icons.delete_outline,
-                    color: Colors.grey[400],
+                    color: Colors.black,
                     size: 20,
                   ),
                   padding: EdgeInsets.zero,
