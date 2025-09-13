@@ -81,3 +81,4 @@ class ChatMessageBubble extends StatelessWidget {
     );
   }
 }
+
