@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../../providers/theme_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../base.dart';
@@ -20,7 +22,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool isLoading = true;
   bool dailyNotifications = true;
   bool habitReminders = true;
-  bool darkMode = false;
+  // Remove local darkMode, use provider instead
   TimeOfDay habitReminderTime = const TimeOfDay(hour: 21, minute: 0);
   double _turn = 0;
   double _expandIt = 85;
@@ -131,6 +133,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final themeProvider = Provider.of<ThemeProvider>(context);
+    final darkMode = themeProvider.themeMode == ThemeMode.dark;
 
     return BaseScreen(
       showAppBar: true,
@@ -435,8 +439,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           Text('Dark Mode', style: theme.textTheme.bodyLarge),
                           Switch(
                             value: darkMode,
-                            onChanged: (val) => setState(() => darkMode = val),
+                            onChanged: (val) {
+                              themeProvider.toggleTheme(val);
+                            },
                             activeColor: theme.colorScheme.primary,
+                            inactiveThumbColor:
+                                theme.brightness == Brightness.dark
+                                ? Colors.grey[300]
+                                : Colors.grey[700],
+                            inactiveTrackColor:
+                                theme.brightness == Brightness.dark
+                                ? Colors.grey[800]
+                                : Colors.grey[300],
                           ),
                         ],
                       ),
