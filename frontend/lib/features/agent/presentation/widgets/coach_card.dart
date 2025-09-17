@@ -31,7 +31,9 @@ class CoachCard extends StatelessWidget {
         GestureDetector(
           onTap: onTap,
           child: Container(
-            width: (MediaQuery.of(context).size.width - 48 - 16) / 2, // (Screen width - horizontal padding - spacing) / 2
+            width:
+                (MediaQuery.of(context).size.width - 48 - 16) /
+                2, // (Screen width - horizontal padding - spacing) / 2
             height: 150,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -63,16 +65,20 @@ class CoachCard extends StatelessWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
-                    color: selectedColor,
+                    color: theme.brightness == Brightness.dark
+                        ? Colors.white
+                        : selectedColor,
                   ),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 6),
                 Text(
                   quote,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: Colors.black54,
+                    color: theme.brightness == Brightness.dark
+                        ? Colors.grey[300]
+                        : Colors.black54,
                     fontStyle: FontStyle.italic,
                   ),
                   textAlign: TextAlign.center,

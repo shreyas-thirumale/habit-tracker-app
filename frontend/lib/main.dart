@@ -11,6 +11,7 @@ import 'package:frontend/features/auth/presentation/pages/login_screen.dart';
 import 'package:frontend/features/auth/presentation/pages/signup_screen.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
+import 'providers/theme_provider.dart';
 import 'package:flutter/widgets.dart';
 import 'screens/personality_test_screen.dart';
 import 'package:frontend/features/companion/presentation/pages/companion_screen.dart';
@@ -70,6 +71,45 @@ final ThemeData habitTheme = ThemeData(
     ),
   ),
 );
+final ThemeData habitDarkTheme = ThemeData(
+  brightness: Brightness.dark,
+  scaffoldBackgroundColor: const Color(0xFF181820),
+  fontFamily: 'Inter',
+  textTheme: const TextTheme(
+    displayLarge: TextStyle(
+      fontSize: 28,
+      color: Color(0xFFF9F8F4),
+      fontWeight: FontWeight.bold,
+    ),
+    displayMedium: TextStyle(
+      fontSize: 22,
+      color: Color(0xFFF9F8F4),
+      fontWeight: FontWeight.bold,
+    ),
+    bodyLarge: TextStyle(fontSize: 16, color: Color(0xFFDADADA)),
+    bodyMedium: TextStyle(fontSize: 14, color: Color(0xFFB0B0B0)),
+    labelLarge: TextStyle(
+      fontSize: 16,
+      color: Colors.white,
+      fontWeight: FontWeight.bold,
+    ),
+  ),
+  colorScheme: ColorScheme.fromSwatch(brightness: Brightness.dark).copyWith(
+    primary: const Color(0xFF6D5DD3),
+    secondary: const Color(0xFFFDAF5B),
+    error: const Color(0xFFDA5552),
+    background: const Color(0xFF181820),
+  ),
+  elevatedButtonTheme: ElevatedButtonThemeData(
+    style: ElevatedButton.styleFrom(
+      backgroundColor: const Color(0xFF6D5DD3),
+      foregroundColor: Colors.white,
+      textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
+    ),
+  ),
+);
 
 // Add a global RouteObserver
 final RouteObserver<ModalRoute<void>> routeObserver =
@@ -82,7 +122,13 @@ void main() async {
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(
-    ChangeNotifierProvider(create: (_) => AuthProvider(), child: const MyApp()),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+      ],
+      child: const MyApp(),
+    ),
   );
 }
 
@@ -92,6 +138,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context);
+    final themeProvider = Provider.of<ThemeProvider>(context);
     String initialRoute = '/';
     if (auth.isAuthenticated) {
       initialRoute = auth.onboardingComplete ? '/home' : '/goal';
@@ -99,6 +146,8 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Habit Quest',
       theme: habitTheme,
+      darkTheme: habitDarkTheme,
+      themeMode: themeProvider.themeMode,
       debugShowCheckedModeBanner: false,
       navigatorObservers: [routeObserver],
       initialRoute: initialRoute,
