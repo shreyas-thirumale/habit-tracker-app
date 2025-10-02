@@ -666,6 +666,7 @@ class _HabitPlanPreviewScreenState extends State<HabitPlanPreviewScreen> {
                         'days': selectedDays,
                         'completedToday': false,
                         'completedCount': 0,
+                        'streak': 0,
                         'createdAt': DateTime.now().millisecondsSinceEpoch,
                       });
                     });
