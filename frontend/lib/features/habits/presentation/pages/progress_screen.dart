@@ -11,6 +11,7 @@ import '../widgets/weekly_progress_card.dart';
 import '../widgets/calendar_progress_card.dart';
 import '../widgets/habits_comparison_section.dart';
 import '../widgets/motivational_card.dart';
+import 'package:frontend/shared_components/section_header.dart';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
@@ -97,6 +98,10 @@ class _ProgressScreenState extends State<ProgressScreen>
       Set<String> days = {};
       DateTime? firstCheckinDate;
       for (var doc in checkinsSnap.docs) {
+        // Only count days with at least one completed habit
+        final completed = doc['completed'] as bool?;
+        if (completed != true) continue;
+
         final ts = doc['timestamp'] as Timestamp?;
         if (ts == null) continue;
         final dt = ts.toDate();
@@ -248,7 +253,7 @@ class _ProgressScreenState extends State<ProgressScreen>
       }
 
       // Calculate weekly completion statistics
-      _calculateWeeklyProgress(completions, targets);
+                      _calculateWeeklyProgress(completions, targets);
 
       setState(() {
         _habitCompletions = completions;

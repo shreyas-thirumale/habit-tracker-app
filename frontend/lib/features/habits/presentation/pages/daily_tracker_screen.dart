@@ -14,6 +14,8 @@ import 'package:frontend/controller/navigation_controller.dart';
 import '../widgets/overdue_timer.dart';
 import 'package:frontend/services/user_service.dart';
 import 'package:frontend/features/habits/presentation/widgets/section_divider.dart';
+import 'package:frontend/services/achievements_service.dart';
+import 'package:frontend/shared_components/section_header.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -40,6 +42,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   int _generalCheckinStreak = 0;
   int _treats = 0;
   String _userName = '';
+  Map<String, Achievement> _achievements = {};
 
   @override
   void initState() {
@@ -74,6 +77,19 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           _treats = 0;
         });
       }
+    }
+  }
+
+  Future<void> _loadAchievements() async {
+    try {
+      final ach = await AchievementsService.loadAchievements();
+      if (mounted) {
+        setState(() {
+          _achievements = ach;
+        });
+      }
+    } catch (e) {
+      // ignore, non-blocking
     }
   }
 
@@ -186,11 +202,10 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionHeader(
-            theme, // ThemeData
-            _todayMmDd(), // String title
-            Icons.today, // IconData
-            theme.colorScheme.primary, // Color
+          SectionHeader(
+            title: _todayMmDd(),
+            icon: Icons.today,
+            color: theme.colorScheme.primary,
           ),
           SizedBox(height: 10),
           Row(
@@ -266,6 +281,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
 
     try {
       await habitService.loadUserData();
+      await _loadAchievements();
 
       if (mounted) {
         setState(() {
@@ -273,6 +289,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           _completed = habitService.getCompleted();
           _errorMessage = habitService.getErrorMessage();
           _recalcTodayProgress();
+          _evaluateAndUnlockAchievements();
         });
 
         if (mounted) {
@@ -294,6 +311,31 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
         });
       }
     }
+  }
+
+  void _evaluateAndUnlockAchievements() async {
+    // any habit completed today?
+    final anyCompletedToday = _completed.any((c) => c);
+    // determine max current streak from habits
+    int maxStreak = 0;
+    for (final h in _habits) {
+      final s = h['streak'];
+      if (s is int) {
+        if (s > maxStreak) maxStreak = s;
+      } else if (s is String) {
+        final v = int.tryParse(s) ?? 0;
+        if (v > maxStreak) maxStreak = v;
+      } else if (s == null) {
+        // Handle null streak values
+        continue;
+      }
+    }
+    await AchievementsService.evaluate(
+      anyHabitCompletedToday: anyCompletedToday,
+      maxCurrentStreak: maxStreak,
+    );
+    // refresh local achievements cache after potential unlocks
+    await _loadAchievements();
   }
 
   Future<void> _updateHabitStatus(int index, bool value) async {
@@ -331,6 +373,8 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             'habits': _habits,
             'lastCompletedDate': DateTime.now().toIso8601String(),
           });
+          // Re-evaluate achievements on each completion toggle
+          _evaluateAndUnlockAchievements();
         } catch (e) {
           Log.e('Error updating Firestore', e);
           // Show a snackbar to inform user but don't block the UI
@@ -456,11 +500,10 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                             ),
                           ),
                           SizedBox(height: 10),
-                          _buildSectionHeader(
-                            theme, // ThemeData
-                            'Today\'s Habits', // String title
-                            Icons.timer, // IconData
-                            theme.colorScheme.primary, // Color
+                          SectionHeader(
+                            title: 'Today\'s Habits',
+                            icon: Icons.timer,
+                            color: theme.colorScheme.primary,
                           ),
                           const SizedBox(height: 12),
                           ...incompleteHabitIndices.map(
@@ -517,11 +560,10 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                           const SectionDivider(),
                         // Finished Habits Section
                         if (completedHabitIndices.isNotEmpty) ...[
-                          _buildSectionHeader(
-                            theme,
-                            "Finished Habits",
-                            Icons.check_circle,
-                            Colors.green,
+                          SectionHeader(
+                            title: "Finished Habits",
+                            icon: Icons.check_circle,
+                            color: Colors.green,
                           ),
                           const SizedBox(height: 12),
                           ...completedHabitIndices.map(
@@ -697,6 +739,45 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(width: 12),
+                // Achievements chips (unlocked only)
+                if (_achievements.isNotEmpty)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: _achievements.values
+                        .where((a) => a.unlocked)
+                        .map((a) => Container(
+                              margin: const EdgeInsets.only(left: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.withOpacity(0.15),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: Colors.amber.withOpacity(0.4),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.emoji_events,
+                                      color: Colors.orange, size: 16),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    a.title,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ))
+                        .toList(),
+                  ),
               ],
             ),
           ),
@@ -1230,6 +1311,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       'completedToday': false,
       'optional': false,
       'completedCount': 0,
+      'streak': 0,
       'createdAt': DateTime.now().toIso8601String(),
       'updatedAt': DateTime.now().toIso8601String(),
     };
