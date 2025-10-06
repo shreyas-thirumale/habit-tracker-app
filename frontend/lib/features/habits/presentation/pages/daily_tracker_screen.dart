@@ -512,17 +512,19 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                             builder: (context, constraints) {
                               final screenWidth = constraints.maxWidth;
                               final isSmallScreen = screenWidth < 600;
-                              
+
                               return Wrap(
                                 spacing: 12,
                                 runSpacing: 12,
                                 children: incompleteHabitIndices.map((index) {
                                   return SizedBox(
-                                    width: isSmallScreen 
+                                    width: isSmallScreen
                                         ? double.infinity
                                         : (screenWidth - 12) / 2,
                                     child: AnimatedSwitcher(
-                                      duration: const Duration(milliseconds: 300),
+                                      duration: const Duration(
+                                        milliseconds: 300,
+                                      ),
                                       transitionBuilder:
                                           (
                                             Widget child,
@@ -531,7 +533,10 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                                             return SlideTransition(
                                               position:
                                                   Tween<Offset>(
-                                                    begin: const Offset(0, -0.5),
+                                                    begin: const Offset(
+                                                      0,
+                                                      -0.5,
+                                                    ),
                                                     end: Offset.zero,
                                                   ).animate(
                                                     CurvedAnimation(
@@ -590,17 +595,19 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                             builder: (context, constraints) {
                               final screenWidth = constraints.maxWidth;
                               final isSmallScreen = screenWidth < 600;
-                              
+
                               return Wrap(
                                 spacing: 12,
                                 runSpacing: 12,
                                 children: completedHabitIndices.map((index) {
                                   return SizedBox(
-                                    width: isSmallScreen 
+                                    width: isSmallScreen
                                         ? double.infinity
                                         : (screenWidth - 12) / 2,
                                     child: AnimatedSwitcher(
-                                      duration: const Duration(milliseconds: 300),
+                                      duration: const Duration(
+                                        milliseconds: 300,
+                                      ),
                                       transitionBuilder:
                                           (
                                             Widget child,
@@ -923,270 +930,274 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             curve: Curves.easeInOut,
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
-          decoration: BoxDecoration(
-            color: isCompleted
-                ? const Color(0xFFE8F5E8).withOpacity(0.7)
-                : overdueResult.overdue && !isOptional
-                ? const Color(0xFFFFF3E0)
-                : isOptional
-                ? const Color(0xFFD0E8FF)
-                : const Color(0xFFF0F4F2),
-            borderRadius: BorderRadius.circular(16),
-            border: isCompleted
-                ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
-                : overdueResult.overdue && !isOptional
-                ? Border.all(color: Colors.orange.withOpacity(0.5), width: 2)
-                : isOptional
-                ? Border.all(
-                    color: Colors.blue.withOpacity(0.5),
-                    width: 2,
-                  ) // optional color
-                : null,
+            decoration: BoxDecoration(
+              color: isCompleted
+                  ? const Color(0xFFE8F5E8).withOpacity(0.7)
+                  : overdueResult.overdue && !isOptional
+                  ? const Color(0xFFFFF3E0)
+                  : isOptional
+                  ? const Color(0xFFD0E8FF)
+                  : const Color(0xFFF0F4F2),
+              borderRadius: BorderRadius.circular(16),
+              border: isCompleted
+                  ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
+                  : overdueResult.overdue && !isOptional
+                  ? Border.all(color: Colors.orange.withOpacity(0.5), width: 2)
+                  : isOptional
+                  ? Border.all(
+                      color: Colors.blue.withOpacity(0.5),
+                      width: 2,
+                    ) // optional color
+                  : null,
 
-            boxShadow: isCompleted
-                ? [
-                    BoxShadow(
-                      color: Colors.green.withOpacity(0.1),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
+              boxShadow: isCompleted
+                  ? [
+                      BoxShadow(
+                        color: Colors.green.withOpacity(0.1),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : overdueResult.overdue && !isOptional
+                  ? [
+                      BoxShadow(
+                        color: Colors.orange.withOpacity(0.2),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Checkbox(
+                      value: isCompleted,
+                      onChanged: (val) {
+                        if (val != null) {
+                          _updateHabitStatus(index, val);
+                        }
+                      },
+                      activeColor: Colors.green,
                     ),
-                  ]
-                : overdueResult.overdue && !isOptional
-                ? [
-                    BoxShadow(
-                      color: Colors.orange.withOpacity(0.2),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
+                    Icon(
+                      _getHabitIcon(_habits[index]['category']),
+                      color: isCompleted ? Colors.green.shade700 : Colors.grey,
                     ),
-                  ]
-                : null,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Checkbox(
-                    value: isCompleted,
-                    onChanged: (val) {
-                      if (val != null) {
-                        _updateHabitStatus(index, val);
-                      }
-                    },
-                    activeColor: Colors.green,
-                  ),
-                  Icon(
-                    _getHabitIcon(_habits[index]['category']),
-                    color: isCompleted ? Colors.green.shade700 : Colors.grey,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      title,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        title,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: isCompleted
+                              ? Colors.green.shade700
+                              : (isSleepHabit
+                                    ? Colors.deepPurple
+                                    : Colors.black),
+                          decoration: isCompleted
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 2,
+                      ),
+                    ),
+                    // Always show streak badge
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (streak > 0)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 18.0),
+                              child: Text(
+                                '🔥 $streak',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.orange,
+                                  fontSize: 20,
+                                ),
+                              ),
+                            ),
+                          // Show "at risk" pill if overdue and has streak
+                          if (overdueResult.atRisk && streak > 0) ...[
+                            const SizedBox(width: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.red.withOpacity(0.8),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Text(
+                                'at risk',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    SizedBox(height: 10),
+                    if (isSleepHabit)
+                      Icon(
+                        Icons.nightlight_round,
                         color: isCompleted
                             ? Colors.green.shade700
-                            : (isSleepHabit ? Colors.deepPurple : Colors.black),
-                        decoration: isCompleted
-                            ? TextDecoration.lineThrough
-                            : null,
+                            : Colors.deepPurple,
                       ),
-                      overflow: TextOverflow.ellipsis,
-                      maxLines: 2,
-                    ),
-                  ),
-                  // Always show streak badge
-                  const SizedBox(width: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (streak > 0)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 18.0),
-                            child: Text(
-                              '🔥 $streak',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: Colors.orange,
-                                fontSize: 20,
-                              ),
-                            ),
-                          ),
-                        // Show "at risk" pill if overdue and has streak
-                        if (overdueResult.atRisk && streak > 0) ...[
-                          const SizedBox(width: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 4,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: Colors.red.withOpacity(0.8),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Text(
-                              'at risk',
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: 10),
-                  if (isSleepHabit)
-                    Icon(
-                      Icons.nightlight_round,
-                      color: isCompleted
-                          ? Colors.green.shade700
-                          : Colors.deepPurple,
-                    ),
-                ],
-              ),
-              if (isCompleted && !isRedeemed && !isOptional)
-                Padding(
-                  padding: const EdgeInsets.only(left: 5.0),
-                  child: Align(
-                    alignment: Alignment.bottomLeft,
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        await habitService.updateHabitRedeemed(index, true);
-                        await treatService.incrementTreats(totalTreats);
-                        setState(() {
-                          _habits[index]['redeemed'] = true;
-                        });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              bonusTreats > 0
-                                  ? 'Bonus! $baseTreats +$bonusTreats for $streak-day streak!'
-                                  : 'Claimed $baseTreats treats!',
-                            ),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      },
-                      child: Text('Claim: $totalTreats 🍪'),
-                    ),
-                  ),
-                ),
-              SizedBox(height: 10),
-              if (_habits[index]['completedCount'] != null)
-                Padding(
-                  padding: const EdgeInsets.only(left: 8.0, top: 2.0),
-                  child: Text(
-                    'Days Completed: ${_habits[index]['completedCount']}x',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: isCompleted ? Colors.green.shade600 : null,
-                    ),
-                  ),
-                ),
-
-              // Mini calendar showing completion history
-              Padding(
-                padding: const EdgeInsets.only(left: 8.0, top: 8.0),
-                child: MiniCalendarGrid(
-                  completedDays: _getCompletedDays(index),
-                  habitTitle: title,
-                ),
-              ),
-
-              // Habit type and timer info moved below calendar
-              if (overdueResult.overdue && !isCompleted && !isOptional)
-                Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8.0, top: 8.0),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            size: 14,
-                            color: Colors.orange.shade700,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: (streak > 0)
-                                ? Text(
-                                    'Habit Type: Must-Do. Complete now to keep your streak!',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: Colors.orange.shade700,
-                                      fontStyle: FontStyle.italic,
-                                      fontSize: 14,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                    maxLines: 2,
-                                  )
-                                : Text(
-                                    'Habit Type: Must-Do',
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: Colors.orange.shade700,
-                                      fontStyle: FontStyle.italic,
-                                      fontSize: 14,
-                                    ),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                          ),
-                        ],
-                      ),
-                    ),
                   ],
                 ),
-
-              if (!isCompleted && isOptional)
-                Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.only(left: 8.0, top: 8.0),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.info_outline,
-                            size: 14,
-                            color: const Color.fromARGB(255, 0, 123, 245),
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              'Habit Type: Optional. Take your time, relax.',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: const Color.fromARGB(255, 0, 110, 245),
-                                fontStyle: FontStyle.italic,
-                                fontSize: 14,
+                if (isCompleted && !isRedeemed && !isOptional)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 5.0),
+                    child: Align(
+                      alignment: Alignment.bottomLeft,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          await habitService.updateHabitRedeemed(index, true);
+                          await treatService.incrementTreats(totalTreats);
+                          setState(() {
+                            _habits[index]['redeemed'] = true;
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                bonusTreats > 0
+                                    ? 'Bonus! $baseTreats +$bonusTreats for $streak-day streak!'
+                                    : 'Claimed $baseTreats treats!',
                               ),
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 2,
+                              duration: const Duration(seconds: 2),
                             ),
-                          ),
-                        ],
+                          );
+                        },
+                        child: Text('Claim: $totalTreats 🍪'),
                       ),
                     ),
-                  ],
+                  ),
+                SizedBox(height: 10),
+                if (_habits[index]['completedCount'] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 8.0, top: 2.0),
+                    child: Text(
+                      'Days Completed: ${_habits[index]['completedCount']}x',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: isCompleted ? Colors.green.shade600 : null,
+                      ),
+                    ),
+                  ),
+
+                // Mini calendar showing completion history
+                Padding(
+                  padding: const EdgeInsets.only(left: 8.0, top: 8.0),
+                  child: MiniCalendarGrid(
+                    completedDays: _getCompletedDays(index),
+                    habitTitle: title,
+                  ),
                 ),
 
-              if (overdueResult.overdue &&
-                  !isCompleted &&
-                  !isOptional &&
-                  streak > 0)
-                Padding(
-                  padding: const EdgeInsets.only(left: 7.0, top: 8.0),
-                  child: OverdueTimer(),
-                ),
-            ],
+                // Habit type and timer info moved below calendar
+                if (overdueResult.overdue && !isCompleted && !isOptional)
+                  Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8.0, top: 8.0),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 14,
+                              color: Colors.orange.shade700,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: (streak > 0)
+                                  ? Text(
+                                      'Habit Type: Must-Do. Complete now to keep your streak!',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: Colors.orange.shade700,
+                                            fontStyle: FontStyle.italic,
+                                            fontSize: 14,
+                                          ),
+                                      overflow: TextOverflow.ellipsis,
+                                      maxLines: 2,
+                                    )
+                                  : Text(
+                                      'Habit Type: Must-Do',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: Colors.orange.shade700,
+                                            fontStyle: FontStyle.italic,
+                                            fontSize: 14,
+                                          ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+
+                if (!isCompleted && isOptional)
+                  Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8.0, top: 8.0),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.info_outline,
+                              size: 14,
+                              color: const Color.fromARGB(255, 0, 123, 245),
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                'Habit Type: Optional. Take your time, relax.',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: const Color.fromARGB(255, 0, 110, 245),
+                                  fontStyle: FontStyle.italic,
+                                  fontSize: 14,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                                maxLines: 2,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+
+                if (overdueResult.overdue &&
+                    !isCompleted &&
+                    !isOptional &&
+                    streak > 0)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 7.0, top: 8.0),
+                    child: OverdueTimer(),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
-        ),
     );
   }
 
@@ -1418,6 +1429,4 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       ),
     );
   }
-
-
 }

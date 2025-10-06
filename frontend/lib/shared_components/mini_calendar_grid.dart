@@ -32,7 +32,7 @@ class MiniCalendarGrid extends StatelessWidget {
       builder: (context, constraints) {
         final availableWidth = constraints.maxWidth;
         final isNarrow = availableWidth < 200;
-        
+
         return Container(
           padding: EdgeInsets.symmetric(
             horizontal: isNarrow ? 1.0 : 2.0,
@@ -42,120 +42,124 @@ class MiniCalendarGrid extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-          // Compact header with title and legend close together
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
+              // Compact header with title and legend close together
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Icon(
-                    Icons.grid_view,
-                    size: 16, // Bigger icon
-                    color: Colors.grey[600],
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.grid_view,
+                        size: 16, // Bigger icon
+                        color: Colors.grey[600],
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Activity Grid',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: Colors.grey[700],
+                          fontSize: 15, // Bigger title
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Activity Grid',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: Colors.grey[700],
-                      fontSize: 15, // Bigger title
-                      fontWeight: FontWeight.w600,
-                    ),
+
+                  // Legend right next to title
+                  Row(
+                    children: [
+                      Container(
+                        width: 20, // 200% larger legend squares
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withOpacity(0.4),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'No',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.grey[500],
+                          fontSize: 12, // Bigger text
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Container(
+                        width: 20, // 200% larger legend squares
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: Colors.green.withOpacity(0.9),
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Done',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.grey[500],
+                          fontSize: 12, // Bigger text
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
 
-              // Legend right next to title
-              Row(
-                children: [
-                  Container(
-                    width: 20, // 200% larger legend squares
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.withOpacity(0.4),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
+              const SizedBox(height: 4), // Tighter spacing
+              // Day of week headers
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+                      .map(
+                        (day) => Flexible(
+                          child: Container(
+                            height: 20, // Back to original size
+                            alignment: Alignment.center,
+                            child: Text(
+                              day,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontSize: 10, // Back to original font size
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey[600],
+                              ),
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ),
+
+              const SizedBox(height: 2),
+
+              // Centered calendar grid
+              Center(child: _buildCalendarGrid(dateList, theme, context)),
+
+              // Footer (removed spacing above)
+              Center(
+                child: Text(
+                  '$monthName ${now.year} (${daysInMonth} days)',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.grey[500],
+                    fontSize: 10, // Slightly smaller footer text
                   ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'No',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.grey[500],
-                      fontSize: 12, // Bigger text
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Container(
-                    width: 20, // 200% larger legend squares
-                    height: 20,
-                    decoration: BoxDecoration(
-                      color: Colors.green.withOpacity(0.9),
-                      borderRadius: BorderRadius.circular(3),
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Done',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.grey[500],
-                      fontSize: 12, // Bigger text
-                    ),
-                  ),
-                ],
+                ),
               ),
             ],
           ),
-
-          const SizedBox(height: 4), // Tighter spacing
-          // Day of week headers
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-                  .map(
-                    (day) => Flexible(
-                      child: Container(
-                        height: 20, // Back to original size
-                        alignment: Alignment.center,
-                        child: Text(
-                          day,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            fontSize: 10, // Back to original font size
-                            fontWeight: FontWeight.w600,
-                            color: Colors.grey[600],
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-
-          const SizedBox(height: 2),
-
-          // Centered calendar grid
-          Center(child: _buildCalendarGrid(dateList, theme, context)),
-
-          // Footer (removed spacing above)
-          Center(
-            child: Text(
-              '$monthName ${now.year} (${daysInMonth} days)',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: Colors.grey[500],
-                fontSize: 10, // Slightly smaller footer text
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+        );
       },
     );
   }
 
-  Widget _buildCalendarGrid(List<DateTime> dateList, ThemeData theme, BuildContext context) {
+  Widget _buildCalendarGrid(
+    List<DateTime> dateList,
+    ThemeData theme,
+    BuildContext context,
+  ) {
     const int daysPerWeek = 7;
     final firstDayOfMonth = dateList.first;
 
@@ -207,7 +211,9 @@ class MiniCalendarGrid extends StatelessWidget {
           constraints: BoxConstraints(
             minWidth: 4,
             minHeight: 4,
-            maxWidth: MediaQuery.of(context).size.width < 600 ? 10 : 14, // Match day squares
+            maxWidth: MediaQuery.of(context).size.width < 600
+                ? 10
+                : 14, // Match day squares
             maxHeight: MediaQuery.of(context).size.width < 600 ? 10 : 14,
           ),
           decoration: BoxDecoration(
@@ -246,7 +252,9 @@ class MiniCalendarGrid extends StatelessWidget {
           constraints: BoxConstraints(
             minWidth: 4,
             minHeight: 4,
-            maxWidth: MediaQuery.of(context).size.width < 600 ? 10 : 14, // Smaller on narrow screens
+            maxWidth: MediaQuery.of(context).size.width < 600
+                ? 10
+                : 14, // Smaller on narrow screens
             maxHeight: MediaQuery.of(context).size.width < 600 ? 10 : 14,
           ),
           decoration: BoxDecoration(
