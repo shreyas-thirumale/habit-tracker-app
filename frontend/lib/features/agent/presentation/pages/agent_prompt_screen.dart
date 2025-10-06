@@ -4,7 +4,6 @@ import 'package:frontend/shared_components/continue_button.dart'; // Reused
 import 'package:frontend/shared_components/themed_image.dart'; // New import
 import 'package:frontend/features/agent/presentation/widgets/prompt_header.dart'; // New import
 import 'package:frontend/features/agent/presentation/widgets/approach_selection_chips.dart'; // New import
-import 'package:frontend/routes/routes.dart'; // New import
 
 class AgentPromptScreen extends StatefulWidget {
   const AgentPromptScreen({super.key});
@@ -62,7 +61,7 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
   void _onContinuePressed() {
     Navigator.pushNamed(
       context,
-      Routes.timelineSelection,
+      '/timeline',
       arguments: {
         'goal': selectedGoal,
         'approaches': _selectedApproaches.toList(),

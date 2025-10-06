@@ -14,6 +14,7 @@ import 'package:frontend/controller/navigation_controller.dart';
 import '../widgets/overdue_timer.dart';
 import 'package:frontend/services/user_service.dart';
 import 'package:frontend/features/habits/presentation/widgets/section_divider.dart';
+import 'package:frontend/shared_components/mini_calendar_grid.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -463,33 +464,44 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                             theme.colorScheme.primary, // Color
                           ),
                           const SizedBox(height: 12),
-                          ...incompleteHabitIndices.map(
-                            (index) => AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 300),
-                              transitionBuilder:
-                                  (Widget child, Animation<double> animation) {
-                                    return SlideTransition(
-                                      position:
-                                          Tween<Offset>(
-                                            begin: const Offset(0, -0.5),
-                                            end: Offset.zero,
-                                          ).animate(
-                                            CurvedAnimation(
-                                              parent: animation,
-                                              curve: Curves.easeInOut,
-                                            ),
-                                          ),
-                                      child: FadeTransition(
-                                        opacity: animation,
-                                        child: child,
-                                      ),
-                                    );
-                                  },
-                              child: Column(
-                                key: ValueKey('incomplete_$index'),
-                                children: [_buildHabitCard(index, theme)],
-                              ),
+                          // Grid layout for incomplete habits
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2, // 2 cards per row
+                              crossAxisSpacing: 12, // Horizontal spacing between cards
+                              mainAxisSpacing: 12, // Vertical spacing between cards
+                              childAspectRatio: 1.0, // Back to more balanced ratio
                             ),
+                            itemCount: incompleteHabitIndices.length,
+                            itemBuilder: (context, gridIndex) {
+                              final index = incompleteHabitIndices[gridIndex];
+                              return AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 300),
+                                transitionBuilder:
+                                    (Widget child, Animation<double> animation) {
+                                      return SlideTransition(
+                                        position:
+                                            Tween<Offset>(
+                                              begin: const Offset(0, -0.5),
+                                              end: Offset.zero,
+                                            ).animate(
+                                              CurvedAnimation(
+                                                parent: animation,
+                                                curve: Curves.easeInOut,
+                                              ),
+                                            ),
+                                        child: FadeTransition(
+                                          opacity: animation,
+                                          child: child,
+                                        ),
+                                      );
+                                    },
+                                child: _buildHabitCard(index, theme),
+                                key: ValueKey('incomplete_$index'),
+                              );
+                            },
                           ),
                           const SizedBox(height: 20),
                         ],
@@ -524,31 +536,44 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                             Colors.green,
                           ),
                           const SizedBox(height: 12),
-                          ...completedHabitIndices.map(
-                            (index) => AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 300),
-                              transitionBuilder:
-                                  (Widget child, Animation<double> animation) {
-                                    return SlideTransition(
-                                      position:
-                                          Tween<Offset>(
-                                            begin: const Offset(0, 0.5),
-                                            end: Offset.zero,
-                                          ).animate(
-                                            CurvedAnimation(
-                                              parent: animation,
-                                              curve: Curves.easeInOut,
-                                            ),
-                                          ),
-                                      child: FadeTransition(
-                                        opacity: animation,
-                                        child: child,
-                                      ),
-                                    );
-                                  },
-                              child: _buildHabitCard(index, theme),
-                              key: ValueKey('completed_$index'),
+                          // Grid layout for completed habits
+                          GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 2, // 2 cards per row
+                              crossAxisSpacing: 12, // Horizontal spacing between cards
+                              mainAxisSpacing: 12, // Vertical spacing between cards
+                              childAspectRatio: 1.0, // Back to more balanced ratio
                             ),
+                            itemCount: completedHabitIndices.length,
+                            itemBuilder: (context, gridIndex) {
+                              final index = completedHabitIndices[gridIndex];
+                              return AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 300),
+                                transitionBuilder:
+                                    (Widget child, Animation<double> animation) {
+                                      return SlideTransition(
+                                        position:
+                                            Tween<Offset>(
+                                              begin: const Offset(0, 0.5),
+                                              end: Offset.zero,
+                                            ).animate(
+                                              CurvedAnimation(
+                                                parent: animation,
+                                                curve: Curves.easeInOut,
+                                              ),
+                                            ),
+                                        child: FadeTransition(
+                                          opacity: animation,
+                                          child: child,
+                                        ),
+                                      );
+                                    },
+                                child: _buildHabitCard(index, theme),
+                                key: ValueKey('completed_$index'),
+                              );
+                            },
                           ),
                           const SizedBox(height: 20),
                         ],
@@ -939,12 +964,21 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                   ),
                 ),
 
-              // Overdue hint text
+              // Mini calendar showing completion history
+              Padding(
+                padding: const EdgeInsets.only(left: 8.0, top: 8.0),
+                child: MiniCalendarGrid(
+                  completedDays: _getCompletedDays(index),
+                  habitTitle: title,
+                ),
+              ),
+
+              // Habit type and timer info moved below calendar
               if (overdueResult.overdue && !isCompleted && !isOptional)
                 Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+                      padding: const EdgeInsets.only(left: 8.0, top: 8.0),
                       child: Row(
                         children: [
                           Icon(
@@ -975,11 +1009,12 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                     ),
                   ],
                 ),
+              
               if (!isCompleted && isOptional)
                 Column(
                   children: [
                     Padding(
-                      padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+                      padding: const EdgeInsets.only(left: 8.0, top: 8.0),
                       child: Row(
                         children: [
                           Icon(
@@ -1007,7 +1042,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                   !isOptional &&
                   streak > 0)
                 Padding(
-                  padding: const EdgeInsets.only(left: 7.0, top: 4.0),
+                  padding: const EdgeInsets.only(left: 7.0, top: 8.0),
                   child: OverdueTimer(),
                 ),
             ],
