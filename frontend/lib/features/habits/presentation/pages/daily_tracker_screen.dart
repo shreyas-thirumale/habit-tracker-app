@@ -507,49 +507,49 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                             color: theme.colorScheme.primary,
                           ),
                           const SizedBox(height: 12),
-                          // Grid layout for incomplete habits
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2, // 2 cards per row
-                                  crossAxisSpacing:
-                                      12, // Horizontal spacing between cards
-                                  mainAxisSpacing:
-                                      12, // Vertical spacing between cards
-                                  childAspectRatio:
-                                      0.75, // Better balanced with smaller calendar
-                                ),
-                            itemCount: incompleteHabitIndices.length,
-                            itemBuilder: (context, gridIndex) {
-                              final index = incompleteHabitIndices[gridIndex];
-                              return AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 300),
-                                transitionBuilder:
-                                    (
-                                      Widget child,
-                                      Animation<double> animation,
-                                    ) {
-                                      return SlideTransition(
-                                        position:
-                                            Tween<Offset>(
-                                              begin: const Offset(0, -0.5),
-                                              end: Offset.zero,
-                                            ).animate(
-                                              CurvedAnimation(
-                                                parent: animation,
-                                                curve: Curves.easeInOut,
+                          // Responsive grid layout for incomplete habits
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final screenWidth = constraints.maxWidth;
+                              final isSmallScreen = screenWidth < 600;
+                              
+                              return Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: incompleteHabitIndices.map((index) {
+                                  return SizedBox(
+                                    width: isSmallScreen 
+                                        ? double.infinity
+                                        : (screenWidth - 12) / 2,
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(milliseconds: 300),
+                                      transitionBuilder:
+                                          (
+                                            Widget child,
+                                            Animation<double> animation,
+                                          ) {
+                                            return SlideTransition(
+                                              position:
+                                                  Tween<Offset>(
+                                                    begin: const Offset(0, -0.5),
+                                                    end: Offset.zero,
+                                                  ).animate(
+                                                    CurvedAnimation(
+                                                      parent: animation,
+                                                      curve: Curves.easeInOut,
+                                                    ),
+                                                  ),
+                                              child: FadeTransition(
+                                                opacity: animation,
+                                                child: child,
                                               ),
-                                            ),
-                                        child: FadeTransition(
-                                          opacity: animation,
-                                          child: child,
-                                        ),
-                                      );
-                                    },
-                                child: _buildHabitCard(index, theme),
-                                key: ValueKey('incomplete_$index'),
+                                            );
+                                          },
+                                      child: _buildHabitCard(index, theme),
+                                      key: ValueKey('incomplete_$index'),
+                                    ),
+                                  );
+                                }).toList(),
                               );
                             },
                           ),
@@ -585,49 +585,49 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                             color: Colors.green,
                           ),
                           const SizedBox(height: 12),
-                          // Grid layout for completed habits
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 2, // 2 cards per row
-                                  crossAxisSpacing:
-                                      12, // Horizontal spacing between cards
-                                  mainAxisSpacing:
-                                      12, // Vertical spacing between cards
-                                  childAspectRatio:
-                                      0.75, // Better balanced with smaller calendar
-                                ),
-                            itemCount: completedHabitIndices.length,
-                            itemBuilder: (context, gridIndex) {
-                              final index = completedHabitIndices[gridIndex];
-                              return AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 300),
-                                transitionBuilder:
-                                    (
-                                      Widget child,
-                                      Animation<double> animation,
-                                    ) {
-                                      return SlideTransition(
-                                        position:
-                                            Tween<Offset>(
-                                              begin: const Offset(0, 0.5),
-                                              end: Offset.zero,
-                                            ).animate(
-                                              CurvedAnimation(
-                                                parent: animation,
-                                                curve: Curves.easeInOut,
+                          // Responsive grid layout for completed habits
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              final screenWidth = constraints.maxWidth;
+                              final isSmallScreen = screenWidth < 600;
+                              
+                              return Wrap(
+                                spacing: 12,
+                                runSpacing: 12,
+                                children: completedHabitIndices.map((index) {
+                                  return SizedBox(
+                                    width: isSmallScreen 
+                                        ? double.infinity
+                                        : (screenWidth - 12) / 2,
+                                    child: AnimatedSwitcher(
+                                      duration: const Duration(milliseconds: 300),
+                                      transitionBuilder:
+                                          (
+                                            Widget child,
+                                            Animation<double> animation,
+                                          ) {
+                                            return SlideTransition(
+                                              position:
+                                                  Tween<Offset>(
+                                                    begin: const Offset(0, 0.5),
+                                                    end: Offset.zero,
+                                                  ).animate(
+                                                    CurvedAnimation(
+                                                      parent: animation,
+                                                      curve: Curves.easeInOut,
+                                                    ),
+                                                  ),
+                                              child: FadeTransition(
+                                                opacity: animation,
+                                                child: child,
                                               ),
-                                            ),
-                                        child: FadeTransition(
-                                          opacity: animation,
-                                          child: child,
-                                        ),
-                                      );
-                                    },
-                                child: _buildHabitCard(index, theme),
-                                key: ValueKey('completed_$index'),
+                                            );
+                                          },
+                                      child: _buildHabitCard(index, theme),
+                                      key: ValueKey('completed_$index'),
+                                    ),
+                                  );
+                                }).toList(),
                               );
                             },
                           ),
@@ -914,11 +914,15 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       ),
       child: GestureDetector(
         onTap: () => _showHabitDetails(context, _habits[index]),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            minHeight: 120, // Minimum height to prevent too small cards
+          ),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeInOut,
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
           decoration: BoxDecoration(
             color: isCompleted
                 ? const Color(0xFFE8F5E8).withOpacity(0.7)
@@ -988,6 +992,8 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                             ? TextDecoration.lineThrough
                             : null,
                       ),
+                      overflow: TextOverflow.ellipsis,
+                      maxLines: 2,
                     ),
                   ),
                   // Always show streak badge
@@ -1109,23 +1115,28 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                             color: Colors.orange.shade700,
                           ),
                           const SizedBox(width: 4),
-                          (streak > 0)
-                              ? Text(
-                                  'Habit Type: Must-Do. Complete now to keep your streak!',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: Colors.orange.shade700,
-                                    fontStyle: FontStyle.italic,
-                                    fontSize: 14,
+                          Expanded(
+                            child: (streak > 0)
+                                ? Text(
+                                    'Habit Type: Must-Do. Complete now to keep your streak!',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: Colors.orange.shade700,
+                                      fontStyle: FontStyle.italic,
+                                      fontSize: 14,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 2,
+                                  )
+                                : Text(
+                                    'Habit Type: Must-Do',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: Colors.orange.shade700,
+                                      fontStyle: FontStyle.italic,
+                                      fontSize: 14,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                )
-                              : Text(
-                                  'Habit Type: Must-Do',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: Colors.orange.shade700,
-                                    fontStyle: FontStyle.italic,
-                                    fontSize: 14,
-                                  ),
-                                ),
+                          ),
                         ],
                       ),
                     ),
@@ -1145,12 +1156,16 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                             color: const Color.fromARGB(255, 0, 123, 245),
                           ),
                           const SizedBox(width: 4),
-                          Text(
-                            'Habit Type: Optional. Take your time, relax.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: const Color.fromARGB(255, 0, 110, 245),
-                              fontStyle: FontStyle.italic,
-                              fontSize: 14,
+                          Expanded(
+                            child: Text(
+                              'Habit Type: Optional. Take your time, relax.',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: const Color.fromARGB(255, 0, 110, 245),
+                                fontStyle: FontStyle.italic,
+                                fontSize: 14,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 2,
                             ),
                           ),
                         ],
@@ -1171,6 +1186,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           ),
         ),
       ),
+        ),
     );
   }
 
@@ -1403,34 +1419,5 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     );
   }
 
-  Widget _buildSectionHeader(
-    ThemeData theme,
-    String title,
-    IconData icon,
-    Color color,
-  ) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-      padding: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 4.0),
-      decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withOpacity(0.2), width: 1),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 24),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: theme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+
 }

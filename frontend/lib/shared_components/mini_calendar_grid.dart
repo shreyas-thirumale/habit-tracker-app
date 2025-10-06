@@ -28,15 +28,20 @@ class MiniCalendarGrid extends StatelessWidget {
 
     final monthName = _getMonthName(now.month);
 
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 2.0,
-        vertical: 1.0,
-      ), // Minimal padding to prevent overflow
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth;
+        final isNarrow = availableWidth < 200;
+        
+        return Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: isNarrow ? 1.0 : 2.0,
+            vertical: 1.0,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
           // Compact header with title and legend close together
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -131,7 +136,7 @@ class MiniCalendarGrid extends StatelessWidget {
           const SizedBox(height: 2),
 
           // Centered calendar grid
-          Center(child: _buildCalendarGrid(dateList, theme)),
+          Center(child: _buildCalendarGrid(dateList, theme, context)),
 
           // Footer (removed spacing above)
           Center(
@@ -146,9 +151,11 @@ class MiniCalendarGrid extends StatelessWidget {
         ],
       ),
     );
+      },
+    );
   }
 
-  Widget _buildCalendarGrid(List<DateTime> dateList, ThemeData theme) {
+  Widget _buildCalendarGrid(List<DateTime> dateList, ThemeData theme, BuildContext context) {
     const int daysPerWeek = 7;
     final firstDayOfMonth = dateList.first;
 
@@ -174,16 +181,16 @@ class MiniCalendarGrid extends StatelessWidget {
 
               if (squareIndex < leadingEmptyDays) {
                 // Empty square before month starts
-                return _buildEmptySquare();
+                return _buildEmptySquare(context);
               }
 
               final dateIndex = squareIndex - leadingEmptyDays;
               if (dateIndex >= dateList.length) {
                 // Empty square after month ends
-                return _buildEmptySquare();
+                return _buildEmptySquare(context);
               }
 
-              return _buildDaySquare(dateList[dateIndex], theme);
+              return _buildDaySquare(dateList[dateIndex], theme, context);
             }),
           ),
         );
@@ -191,17 +198,17 @@ class MiniCalendarGrid extends StatelessWidget {
     );
   }
 
-  Widget _buildEmptySquare() {
+  Widget _buildEmptySquare(BuildContext context) {
     return Flexible(
       child: AspectRatio(
         aspectRatio: 1.0,
         child: Container(
-          margin: const EdgeInsets.all(0.5),
-          constraints: const BoxConstraints(
-            minWidth: 6,
-            minHeight: 6,
-            maxWidth: 14, // Match day squares
-            maxHeight: 14,
+          margin: const EdgeInsets.all(0.3),
+          constraints: BoxConstraints(
+            minWidth: 4,
+            minHeight: 4,
+            maxWidth: MediaQuery.of(context).size.width < 600 ? 10 : 14, // Match day squares
+            maxHeight: MediaQuery.of(context).size.width < 600 ? 10 : 14,
           ),
           decoration: BoxDecoration(
             color: Colors.transparent,
@@ -212,7 +219,7 @@ class MiniCalendarGrid extends StatelessWidget {
     );
   }
 
-  Widget _buildDaySquare(DateTime date, ThemeData theme) {
+  Widget _buildDaySquare(DateTime date, ThemeData theme, BuildContext context) {
     final dateKey = _formatDateKey(date);
     final isCompleted = completedDays.contains(dateKey);
     final isToday = _isToday(date);
@@ -235,12 +242,12 @@ class MiniCalendarGrid extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: 1.0, // Keep squares square
         child: Container(
-          margin: const EdgeInsets.all(0.5),
-          constraints: const BoxConstraints(
-            minWidth: 6,
-            minHeight: 6,
-            maxWidth: 14, // Even smaller squares to prevent overflow
-            maxHeight: 14,
+          margin: const EdgeInsets.all(0.3), // Smaller margins to save space
+          constraints: BoxConstraints(
+            minWidth: 4,
+            minHeight: 4,
+            maxWidth: MediaQuery.of(context).size.width < 600 ? 10 : 14, // Smaller on narrow screens
+            maxHeight: MediaQuery.of(context).size.width < 600 ? 10 : 14,
           ),
           decoration: BoxDecoration(
             color: backgroundColor,
