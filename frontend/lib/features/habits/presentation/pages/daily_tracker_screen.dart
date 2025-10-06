@@ -16,7 +16,7 @@ import 'package:frontend/services/user_service.dart';
 import 'package:frontend/features/habits/presentation/widgets/section_divider.dart';
 import 'package:frontend/services/achievements_service.dart';
 import 'package:frontend/shared_components/section_header.dart';
-
+import 'package:frontend/shared_components/mini_calendar_grid.dart';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -519,7 +519,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                                   mainAxisSpacing:
                                       12, // Vertical spacing between cards
                                   childAspectRatio:
-                                      1.0, // Back to more balanced ratio
+                                      0.75, // Better balanced with smaller calendar
                                 ),
                             itemCount: incompleteHabitIndices.length,
                             itemBuilder: (context, gridIndex) {
@@ -597,7 +597,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                                   mainAxisSpacing:
                                       12, // Vertical spacing between cards
                                   childAspectRatio:
-                                      1.0, // Back to more balanced ratio
+                                      0.75, // Better balanced with smaller calendar
                                 ),
                             itemCount: completedHabitIndices.length,
                             itemBuilder: (context, gridIndex) {
@@ -785,36 +785,41 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: _achievements.values
                         .where((a) => a.unlocked)
-                        .map((a) => Container(
-                              margin: const EdgeInsets.only(left: 6),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
+                        .map(
+                          (a) => Container(
+                            margin: const EdgeInsets.only(left: 6),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.amber.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: Colors.amber.withOpacity(0.4),
+                                width: 1,
                               ),
-                              decoration: BoxDecoration(
-                                color: Colors.amber.withOpacity(0.15),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: Colors.amber.withOpacity(0.4),
-                                  width: 1,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.emoji_events,
+                                  color: Colors.orange,
+                                  size: 16,
                                 ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.emoji_events,
-                                      color: Colors.orange, size: 16),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    a.title,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 12,
-                                    ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  a.title,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
                                   ),
-                                ],
-                              ),
-                            ))
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
                         .toList(),
                   ),
               ],

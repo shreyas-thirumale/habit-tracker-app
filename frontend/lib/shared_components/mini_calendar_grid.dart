@@ -15,9 +15,6 @@ class MiniCalendarGrid extends StatelessWidget {
     final theme = Theme.of(context);
     final now = DateTime.now();
 
-    // Get the first day of the current month
-    final firstDayOfMonth = DateTime(now.year, now.month, 1);
-
     // Get the last day of the current month
     final lastDayOfMonth = DateTime(now.year, now.month + 1, 0);
 
@@ -33,9 +30,9 @@ class MiniCalendarGrid extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.symmetric(
-        horizontal: 5.6,
-        vertical: 2.8,
-      ), // 30% smaller (was 8.0, 4.0)
+        horizontal: 2.0,
+        vertical: 1.0,
+      ), // Minimal padding to prevent overflow
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -104,7 +101,7 @@ class MiniCalendarGrid extends StatelessWidget {
             ],
           ),
 
-          const SizedBox(height: 8), // Tight spacing
+          const SizedBox(height: 4), // Tighter spacing
           // Day of week headers
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4.0),
@@ -131,7 +128,7 @@ class MiniCalendarGrid extends StatelessWidget {
             ),
           ),
 
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
 
           // Centered calendar grid
           Center(child: _buildCalendarGrid(dateList, theme)),
@@ -169,9 +166,7 @@ class MiniCalendarGrid extends StatelessWidget {
     return Column(
       children: List.generate(numRows, (rowIndex) {
         return Padding(
-          padding: const EdgeInsets.only(
-            bottom: 1.0,
-          ), // Back to original spacing
+          padding: const EdgeInsets.only(bottom: 0.5), // Minimal row spacing
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: List.generate(daysPerWeek, (colIndex) {
@@ -201,12 +196,12 @@ class MiniCalendarGrid extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: 1.0,
         child: Container(
-          margin: const EdgeInsets.all(1.0),
+          margin: const EdgeInsets.all(0.5),
           constraints: const BoxConstraints(
-            minWidth: 20,
-            minHeight: 20,
-            maxWidth: 44,
-            maxHeight: 44,
+            minWidth: 6,
+            minHeight: 6,
+            maxWidth: 14, // Match day squares
+            maxHeight: 14,
           ),
           decoration: BoxDecoration(
             color: Colors.transparent,
@@ -240,12 +235,12 @@ class MiniCalendarGrid extends StatelessWidget {
       child: AspectRatio(
         aspectRatio: 1.0, // Keep squares square
         child: Container(
-          margin: const EdgeInsets.all(1.0),
+          margin: const EdgeInsets.all(0.5),
           constraints: const BoxConstraints(
-            minWidth: 10,
-            minHeight: 10,
-            maxWidth: 22, // Back to 22px squares
-            maxHeight: 22,
+            minWidth: 6,
+            minHeight: 6,
+            maxWidth: 14, // Even smaller squares to prevent overflow
+            maxHeight: 14,
           ),
           decoration: BoxDecoration(
             color: backgroundColor,
@@ -258,7 +253,7 @@ class MiniCalendarGrid extends StatelessWidget {
               ? Center(
                   child: Icon(
                     Icons.check,
-                    size: 12, // Back to 12px icon
+                    size: 8, // Very small icon for tiny squares
                     color: Colors.white,
                   ),
                 )
