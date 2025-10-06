@@ -12,3 +12,4 @@ class LoadingIndicatorScreen extends StatelessWidget {
     );
   }
 }
+

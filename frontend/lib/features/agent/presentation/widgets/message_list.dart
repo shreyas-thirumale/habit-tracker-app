@@ -26,3 +26,4 @@ class MessageList extends StatelessWidget {
     );
   }
 }
+
