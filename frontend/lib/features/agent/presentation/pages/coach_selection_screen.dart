@@ -10,7 +10,6 @@ import 'package:frontend/features/agent/presentation/widgets/coach_selection_hea
 import 'package:frontend/features/agent/presentation/widgets/coach_grid.dart'; // New import
 import 'package:frontend/features/agent/presentation/widgets/custom_coach_input.dart'; // New import
 
-
 class CoachSelectionScreen extends StatefulWidget {
   const CoachSelectionScreen({super.key});
 
@@ -85,10 +84,7 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
         );
         await authProvider.refreshOnboardingState();
 
-        Navigator.pushReplacementNamed(
-          context,
-          '/home',
-        );
+        Navigator.pushReplacementNamed(context, '/home');
       }
     }
   }
@@ -129,7 +125,9 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
                       width: double.infinity,
                       child: ContinueButton(
                         label: "Continue with this coach",
-                        onPressed: _selectedCoachId != null ? _onContinuePressed : null,
+                        onPressed: _selectedCoachId != null
+                            ? _onContinuePressed
+                            : null,
                         isEnabled: _selectedCoachId != null,
                         // Note: AppStyles.primaryButton needs to be adapted for ContinueButton
                         // style: AppStyles.primaryButton,

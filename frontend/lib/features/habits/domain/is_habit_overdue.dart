@@ -1,5 +1,3 @@
-
-
 /// Result of checking if a habit is overdue
 class OverdueResult {
   final bool overdue;
@@ -26,15 +24,20 @@ class IsHabitOverdue {
 
   /// Check if a habit is overdue based on its schedule and completion status
   static OverdueResult isHabitOverdue(
-    Map<String, dynamic> habit,
-    {DateTime? now, required Set<String> completedDays}
-  ) {
+    Map<String, dynamic> habit, {
+    DateTime? now,
+    required Set<String> completedDays,
+  }) {
     final currentTime = now ?? DateTime.now();
-    final today = DateTime(currentTime.year, currentTime.month, currentTime.day);
-    
+    final today = DateTime(
+      currentTime.year,
+      currentTime.month,
+      currentTime.day,
+    );
+
     // Get the most recent expected occurrence
     final lastExpected = _getLastExpectedOccurrence(habit, today);
-    
+
     if (lastExpected == null) {
       return const OverdueResult(overdue: false, atRisk: false);
     }
@@ -65,9 +68,12 @@ class IsHabitOverdue {
   }
 
   /// Get the most recent expected occurrence for a habit
-  static DateTime? _getLastExpectedOccurrence(Map<String, dynamic> habit, DateTime today) {
+  static DateTime? _getLastExpectedOccurrence(
+    Map<String, dynamic> habit,
+    DateTime today,
+  ) {
     final frequency = habit['frequency'] ?? 'daily';
-    
+
     switch (frequency.toLowerCase()) {
       case 'daily':
         return _getLastDailyOccurrence(today);
@@ -97,28 +103,45 @@ class IsHabitOverdue {
         return checkDate;
       }
     }
-    
+
     return null;
   }
 
   /// Get last expected times per week occurrence
-  static DateTime? _getLastTimesPerWeekOccurrence(Map<String, dynamic> habit, DateTime today) {
-    final days = habit['days'] as List<dynamic>? ?? ['M', 'T', 'W', 'T', 'F'];
-    
+  static DateTime? _getLastTimesPerWeekOccurrence(
+    Map<String, dynamic> habit,
+    DateTime today,
+  ) {
+    final days = habit['days'] as List<dynamic>? ?? ['M', 'T', 'W', 'Th', 'F'];
+
     // Convert day abbreviations to weekday numbers
     final expectedWeekdays = <int>{};
     for (final day in days) {
       switch (day) {
-        case 'M': expectedWeekdays.add(1); break;
-        case 'T': expectedWeekdays.add(2); break;
-        case 'W': expectedWeekdays.add(3); break;
-        case 'T': expectedWeekdays.add(4); break;
-        case 'F': expectedWeekdays.add(5); break;
-        case 'S': expectedWeekdays.add(6); break;
-        case 'S': expectedWeekdays.add(7); break;
+        case 'M':
+          expectedWeekdays.add(1);
+          break;
+        case 'T':
+          expectedWeekdays.add(2);
+          break;
+        case 'W':
+          expectedWeekdays.add(3);
+          break;
+        case 'Th':
+          expectedWeekdays.add(4);
+          break;
+        case 'F':
+          expectedWeekdays.add(5);
+          break;
+        case 'S':
+          expectedWeekdays.add(6);
+          break;
+        case 'Su':
+          expectedWeekdays.add(7);
+          break;
       }
     }
-    
+
     // Find the most recent expected weekday
     for (int i = 1; i <= 7; i++) {
       final checkDate = today.subtract(Duration(days: i));
@@ -126,7 +149,7 @@ class IsHabitOverdue {
         return checkDate;
       }
     }
-    
+
     return null;
   }
 }

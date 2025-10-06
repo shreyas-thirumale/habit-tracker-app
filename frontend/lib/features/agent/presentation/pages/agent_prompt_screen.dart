@@ -36,8 +36,8 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
       final goalData = foundGoal.isNotEmpty
           ? foundGoal.first
           : MockData.goals.isNotEmpty
-              ? MockData.goals[0]
-              : {'label': '', 'approaches': []};
+          ? MockData.goals[0]
+          : {'label': '', 'approaches': []};
       _approaches = (goalData['approaches'] as List)
           .map((a) => a['label'] as String)
           .toList();
@@ -81,7 +81,8 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
             children: [
               const PromptHeader(
                 title: 'How do you want to approach this?',
-                subtitle: "Choose one or more ways you\'d like to make progress",
+                subtitle:
+                    "Choose one or more ways you\'d like to make progress",
               ),
               ApproachSelectionChips(
                 approaches: _approaches,
@@ -90,14 +91,13 @@ class _AgentPromptScreenState extends State<AgentPromptScreen> {
                 onApproachSelected: _onApproachSelected,
               ),
               const SizedBox(height: 32),
-              const ThemedImage(
-                imagePath: 'assets/sleepcat.png',
-                height: 120,
-              ),
+              const ThemedImage(imagePath: 'assets/sleepcat.png', height: 120),
               const Spacer(),
               ContinueButton(
                 label: 'Continue',
-                onPressed: _selectedApproaches.isNotEmpty ? _onContinuePressed : null,
+                onPressed: _selectedApproaches.isNotEmpty
+                    ? _onContinuePressed
+                    : null,
                 isEnabled: _selectedApproaches.isNotEmpty,
               ),
               const SizedBox(height: 12),
