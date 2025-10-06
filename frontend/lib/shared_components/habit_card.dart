@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
+import 'package:frontend/shared_components/mini_calendar_grid.dart';
 
 class HabitCard extends StatelessWidget {
   final Map<String, dynamic> habit;
@@ -12,6 +13,7 @@ class HabitCard extends StatelessWidget {
   final VoidCallback onAddNote;
   final ValueChanged<bool> onToggleCompleted;
   final VoidCallback onTap;
+  final Set<String> completedDays;
 
   const HabitCard({
     super.key,
@@ -25,6 +27,7 @@ class HabitCard extends StatelessWidget {
     required this.onAddNote,
     required this.onToggleCompleted,
     required this.onTap,
+    this.completedDays = const {},
   });
 
   bool get isSleepHabit =>
@@ -72,8 +75,8 @@ class HabitCard extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeInOut,
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
+          margin: const EdgeInsets.only(bottom: 6), // Reduced margin
+          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0), // Reduced vertical padding
           decoration: BoxDecoration(
             color: isCompleted
                 ? const Color(0xFFE8F5E8).withOpacity(0.7)
@@ -109,6 +112,7 @@ class HabitCard extends StatelessWidget {
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 children: [
@@ -139,58 +143,7 @@ class HabitCard extends StatelessWidget {
                     ),
                   ),
 
-                  // 🔥 Streak badge
-                  if (streak > 0) ...[
-                    const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.orange.withOpacity(0.12),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: Colors.orange.withOpacity(0.3),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            '🔥 $streak',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: Colors.orange,
-                            ),
-                          ),
-                          if (isAtRisk) ...[
-                            const SizedBox(width: 4),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 4,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.red.withOpacity(0.8),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Text(
-                                'at risk',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-
-                  // ⚠️ overdue warning
+                  // ⚠️ overdue warning only (streak moved below)
                   if (isOverdue) ...[
                     const SizedBox(width: 6),
                     Icon(
@@ -220,10 +173,99 @@ class HabitCard extends StatelessWidget {
                   ),
                 ),
 
+              // Mini calendar showing completion history - always show like LeetCode
+              Padding(
+                padding: const EdgeInsets.only(left: 8.0, top: 4.0), // Reduced top padding
+                child: MiniCalendarGrid(
+                  completedDays: completedDays,
+                habitTitle: habit['title'] ?? '',
+                ),
+              ),
+
+              // Habit information below the calendar grid
+              Padding(
+                padding: const EdgeInsets.only(left: 8.0, top: 4.0, bottom: 2.0, right: 8.0), // Reduced padding
+                child: Wrap(
+                  spacing: 8.0, // Horizontal spacing between items
+                  runSpacing: 4.0, // Vertical spacing when wrapping
+                  children: [
+                    // 🔥 Streak badge (moved from header)
+                    if (streak > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: Colors.orange.withOpacity(0.3),
+                          ),
+                        ),
+                        child: Text(
+                          '🔥 $streak',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: Colors.orange,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+
+                    // At risk indicator (moved from header)
+                    if (isAtRisk)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.red.withOpacity(0.8),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          'at risk',
+                          style: TextStyle(
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+
+                    // Habit category/type
+                    if (habit['category'] != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: Colors.grey.withOpacity(0.3),
+                          ),
+                        ),
+                        child: Text(
+                          habit['category'].toString().toUpperCase(),
+                          style: TextStyle(
+                            fontSize: 8,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade600,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+
               // ℹ️ overdue hint
               if (isOverdue && !isCompleted)
                 Padding(
-                  padding: const EdgeInsets.only(left: 8.0, top: 4.0),
+                  padding: const EdgeInsets.only(left: 8.0, top: 2.0), // Reduced padding
                   child: Row(
                     children: [
                       Icon(

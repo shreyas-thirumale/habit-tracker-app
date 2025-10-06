@@ -5,12 +5,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:frontend/providers/auth_provider.dart' as my_auth;
-import 'package:frontend/features/agent/presentation/pages/agent_chat_screen.dart'; // Keep this import for navigation
 import 'package:frontend/shared_components/continue_button.dart'; // Reused
 import 'package:frontend/features/agent/presentation/widgets/coach_selection_header.dart'; // New import
 import 'package:frontend/features/agent/presentation/widgets/coach_grid.dart'; // New import
 import 'package:frontend/features/agent/presentation/widgets/custom_coach_input.dart'; // New import
-import 'package:frontend/utils/app_styles.dart'; // Assuming AppStyles for button styling
 
 
 class CoachSelectionScreen extends StatefulWidget {
@@ -87,14 +85,9 @@ class _CoachSelectionScreenState extends State<CoachSelectionScreen> {
         );
         await authProvider.refreshOnboardingState();
 
-        Navigator.push(
+        Navigator.pushReplacementNamed(
           context,
-          MaterialPageRoute(
-            builder: (context) => const AgentChatScreen(),
-            settings: RouteSettings(
-              arguments: {'coach': selectedCoach},
-            ),
-          ),
+          '/home',
         );
       }
     }

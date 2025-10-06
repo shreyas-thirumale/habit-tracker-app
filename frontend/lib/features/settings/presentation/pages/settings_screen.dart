@@ -561,7 +561,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                         'habits': [],
                                         'lastCompletedDate': null,
                                         'onboardingComplete': false,
-                                        'hasOnboarded': false,
                                         'goal': null,
                                         'approach': null,
                                         'timeline': null,
