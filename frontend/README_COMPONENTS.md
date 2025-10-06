@@ -73,3 +73,4 @@ Components specific to the Agent (AI Coach) feature.
     *   **`CustomCoachInput`**
         *   **Purpose**: Provides a text input field for a user to enter a custom coach name.
         *   **Location**: `frontend/lib/features/agent/presentation/widgets/custom_coach_input.dart`
+

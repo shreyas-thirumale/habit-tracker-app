@@ -42,3 +42,4 @@ class ThemedImage extends StatelessWidget {
     );
   }
 }
+
