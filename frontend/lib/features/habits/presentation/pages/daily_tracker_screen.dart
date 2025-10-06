@@ -468,19 +468,26 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                           GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2, // 2 cards per row
-                              crossAxisSpacing: 12, // Horizontal spacing between cards
-                              mainAxisSpacing: 12, // Vertical spacing between cards
-                              childAspectRatio: 1.0, // Back to more balanced ratio
-                            ),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2, // 2 cards per row
+                                  crossAxisSpacing:
+                                      12, // Horizontal spacing between cards
+                                  mainAxisSpacing:
+                                      12, // Vertical spacing between cards
+                                  childAspectRatio:
+                                      1.0, // Back to more balanced ratio
+                                ),
                             itemCount: incompleteHabitIndices.length,
                             itemBuilder: (context, gridIndex) {
                               final index = incompleteHabitIndices[gridIndex];
                               return AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 300),
                                 transitionBuilder:
-                                    (Widget child, Animation<double> animation) {
+                                    (
+                                      Widget child,
+                                      Animation<double> animation,
+                                    ) {
                                       return SlideTransition(
                                         position:
                                             Tween<Offset>(
@@ -540,19 +547,26 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                           GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2, // 2 cards per row
-                              crossAxisSpacing: 12, // Horizontal spacing between cards
-                              mainAxisSpacing: 12, // Vertical spacing between cards
-                              childAspectRatio: 1.0, // Back to more balanced ratio
-                            ),
+                            gridDelegate:
+                                const SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2, // 2 cards per row
+                                  crossAxisSpacing:
+                                      12, // Horizontal spacing between cards
+                                  mainAxisSpacing:
+                                      12, // Vertical spacing between cards
+                                  childAspectRatio:
+                                      1.0, // Back to more balanced ratio
+                                ),
                             itemCount: completedHabitIndices.length,
                             itemBuilder: (context, gridIndex) {
                               final index = completedHabitIndices[gridIndex];
                               return AnimatedSwitcher(
                                 duration: const Duration(milliseconds: 300),
                                 transitionBuilder:
-                                    (Widget child, Animation<double> animation) {
+                                    (
+                                      Widget child,
+                                      Animation<double> animation,
+                                    ) {
                                       return SlideTransition(
                                         position:
                                             Tween<Offset>(
@@ -1009,7 +1023,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                     ),
                   ],
                 ),
-              
+
               if (!isCompleted && isOptional)
                 Column(
                   children: [

@@ -76,7 +76,10 @@ class HabitCard extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeInOut,
           margin: const EdgeInsets.only(bottom: 6), // Reduced margin
-          padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 2.0), // Reduced vertical padding
+          padding: const EdgeInsets.symmetric(
+            horizontal: 8.0,
+            vertical: 2.0,
+          ), // Reduced vertical padding
           decoration: BoxDecoration(
             color: isCompleted
                 ? const Color(0xFFE8F5E8).withOpacity(0.7)
@@ -87,27 +90,24 @@ class HabitCard extends StatelessWidget {
             border: isCompleted
                 ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
                 : isOverdue
-                ? Border.all(
-              color: Colors.orange.withOpacity(0.5),
-              width: 2,
-            )
+                ? Border.all(color: Colors.orange.withOpacity(0.5), width: 2)
                 : null,
             boxShadow: isCompleted
                 ? [
-              BoxShadow(
-                color: Colors.green.withOpacity(0.1),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ]
+                    BoxShadow(
+                      color: Colors.green.withOpacity(0.1),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
                 : isOverdue
                 ? [
-              BoxShadow(
-                color: Colors.orange.withOpacity(0.2),
-                blurRadius: 4,
-                offset: const Offset(0, 2),
-              ),
-            ]
+                    BoxShadow(
+                      color: Colors.orange.withOpacity(0.2),
+                      blurRadius: 4,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
                 : null,
           ),
           child: Column(
@@ -175,16 +175,24 @@ class HabitCard extends StatelessWidget {
 
               // Mini calendar showing completion history - always show like LeetCode
               Padding(
-                padding: const EdgeInsets.only(left: 8.0, top: 4.0), // Reduced top padding
+                padding: const EdgeInsets.only(
+                  left: 8.0,
+                  top: 4.0,
+                ), // Reduced top padding
                 child: MiniCalendarGrid(
                   completedDays: completedDays,
-                habitTitle: habit['title'] ?? '',
+                  habitTitle: habit['title'] ?? '',
                 ),
               ),
 
               // Habit information below the calendar grid
               Padding(
-                padding: const EdgeInsets.only(left: 8.0, top: 4.0, bottom: 2.0, right: 8.0), // Reduced padding
+                padding: const EdgeInsets.only(
+                  left: 8.0,
+                  top: 4.0,
+                  bottom: 2.0,
+                  right: 8.0,
+                ), // Reduced padding
                 child: Wrap(
                   spacing: 8.0, // Horizontal spacing between items
                   runSpacing: 4.0, // Vertical spacing when wrapping
@@ -265,7 +273,10 @@ class HabitCard extends StatelessWidget {
               // ℹ️ overdue hint
               if (isOverdue && !isCompleted)
                 Padding(
-                  padding: const EdgeInsets.only(left: 8.0, top: 2.0), // Reduced padding
+                  padding: const EdgeInsets.only(
+                    left: 8.0,
+                    top: 2.0,
+                  ), // Reduced padding
                   child: Row(
                     children: [
                       Icon(

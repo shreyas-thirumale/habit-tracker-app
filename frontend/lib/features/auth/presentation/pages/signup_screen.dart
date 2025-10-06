@@ -84,7 +84,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
         await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
           'name': name,
           'email': user.email,
-          'onboardingComplete': false, // Fixed: use onboardingComplete instead of hasOnboarded
+          'onboardingComplete':
+              false, // Fixed: use onboardingComplete instead of hasOnboarded
           'createdAt': FieldValue.serverTimestamp(),
         });
       }
