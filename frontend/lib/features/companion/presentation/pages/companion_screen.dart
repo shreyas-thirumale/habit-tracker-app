@@ -9,6 +9,7 @@ import 'package:frontend/features/companion/services/treats_service.dart';
 import 'package:frontend/routes/routes.dart';
 import 'package:frontend/ui/buttons/primary_button.dart';
 import 'package:frontend/controller/navigation_controller.dart';
+import 'package:frontend/services/achievements_service.dart';
 
 
 class CompanionScreen extends StatefulWidget {
@@ -30,6 +31,7 @@ class _CompanionScreenState extends State<CompanionScreen>
   int _currentTreats = 0;
   int _currentXP = 0;
   int _currentLevel = 0;
+  Map<String, Achievement> _achievements = {};
 
   // "-1 treat" animation
   bool _showMinusOne = false;
@@ -103,6 +105,7 @@ class _CompanionScreenState extends State<CompanionScreen>
     final treats = await treatService.getTreats() ?? 0;
     final totalXP = await treatService.getXP() ?? 0;
     final currentLevel = await treatService.getLevel() ?? 0;
+    final achievements = await AchievementsService.loadAchievements();
 
     // Compute XP required for all previous levels
     int xpForPrevLevels = 0;
@@ -126,10 +129,15 @@ class _CompanionScreenState extends State<CompanionScreen>
       _currentTreats = treats;
       _currentXP = remainingXP;
       _currentLevel = currentLevel;
+      _achievements = achievements;
     });
   }
 
   int xpForNextLevel(int level) => 100 + 20 * level;
+
+  List<Achievement> _getUnlockedAchievements() {
+    return _achievements.values.where((achievement) => achievement.unlocked).toList();
+  }
 
   void _handleFeedTreat() async {
     if (_currentTreats <= 0) {
@@ -206,9 +214,10 @@ class _CompanionScreenState extends State<CompanionScreen>
         currentIndex: 1,
         onTap: (index) => _onNavTap(context, index),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
           const SizedBox(height: 8),
 
           // Frog image + speech bubble + treats
@@ -338,6 +347,94 @@ class _CompanionScreenState extends State<CompanionScreen>
 
           const SizedBox(height: 24),
 
+          // Achievements/Badges Section
+          if (_getUnlockedAchievements().isNotEmpty) ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.emoji_events,
+                        color: Color(0xFFFFD700),
+                        size: 24,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Achievements',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: const Color(0xFF6D5DD3),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: _getUnlockedAchievements().map((achievement) {
+                      return Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0xFFFFD700).withOpacity(0.3),
+                              blurRadius: 4,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.emoji_events,
+                              color: Colors.white,
+                              size: 16,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                achievement.title,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 12,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+
           if (treatErrMessage != null)
             Text(
               treatErrMessage!,
@@ -380,7 +477,8 @@ class _CompanionScreenState extends State<CompanionScreen>
               ),
             ),
           ),
-        ],
+          ],
+        ),
       ),
     );
   }
