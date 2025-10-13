@@ -9,6 +9,8 @@ import 'package:frontend/features/companion/services/treats_service.dart';
 import 'package:frontend/routes/routes.dart';
 import 'package:frontend/ui/buttons/primary_button.dart';
 import 'package:frontend/controller/navigation_controller.dart';
+import 'package:audioplayers/audioplayers.dart';
+import 'package:frontend/features/companion/presentation/pages/minigame_page.dart';
 import 'package:frontend/services/achievements_service.dart';
 
 
@@ -38,6 +40,13 @@ class _CompanionScreenState extends State<CompanionScreen>
   late final AnimationController _minusOneController;
   late final Animation<Offset> _minusOneOffset;
 
+  // Companion feed animation
+  late final AnimationController _companionController;
+  late final Animation<double> _companionScale;
+  
+  // Sound player (for feeding animation)
+  late final AudioPlayer _audioPlayer;
+
   // Level-up animation
   late final AnimationController _levelUpController;
   late final Animation<double> _levelUpScale;
@@ -66,6 +75,28 @@ class _CompanionScreenState extends State<CompanionScreen>
         setState(() => _showMinusOne = false);
       }
     });
+
+    // Companion feed animation
+    _companionController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1300),
+    );
+    _companionScale = TweenSequence([
+      TweenSequenceItem(
+        tween: Tween(begin: 1.0, end: 1.3)
+            .chain(CurveTween(curve: Curves.bounceOut)),
+        weight: 25,
+      ),
+      TweenSequenceItem(
+        tween: Tween(begin: 1.3, end: 1.0)
+            .chain(CurveTween(curve: Curves.linear)),
+        weight: 75,
+      ),
+    ]).animate(_companionController);
+
+    // Init audio player
+    _audioPlayer = AudioPlayer();
+
 
     // Level-up pop animation
     _levelUpController = AnimationController(
@@ -98,6 +129,8 @@ class _CompanionScreenState extends State<CompanionScreen>
     _minusOneController.dispose();
     _levelUpController.dispose();
     _xpController.dispose();
+    _companionController.dispose();
+    _audioPlayer.dispose();
     super.dispose();
   }
 
@@ -173,6 +206,12 @@ class _CompanionScreenState extends State<CompanionScreen>
       _showMinusOne = true;
       errMessage = null;
     });
+
+    // Trigger feed animation and sound
+    if (!_companionController.isAnimating) {
+      await _audioPlayer.play(AssetSource('sounds/ribbit.mp3'));
+      _companionController.forward(from: 0);
+    }
 
     _minusOneController.forward();
   }
@@ -274,12 +313,28 @@ class _CompanionScreenState extends State<CompanionScreen>
               Padding(
                 padding: const EdgeInsets.only(top: 15),
                 child: Center(
-                  child: Image.asset(
-                    'assets/frog.png',
-                    height: 200,
-                    fit: BoxFit.contain,
+                  child: ScaleTransition(
+                    scale: _companionScale,
+                    child: Image.asset(
+                        'assets/frog.png',
+                        height: 200,
+                        fit: BoxFit.contain,
+                    ),
                   ),
                 ),
+              ),
+              Positioned(
+                left: 50,
+                top: 150,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const MinigameScreen()),
+                    );
+                  },
+                    child: const Text('Play Minigame'),
+                ) 
               ),
               if (_showBubble)
                 Positioned(
