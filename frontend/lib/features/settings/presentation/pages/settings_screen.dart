@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'dart:io';
 import '../../../../providers/theme_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../../base.dart';
 import '../../../../shared_components/bottom_nav_bar.dart';
+import '../../../../shared_components/profile_picture_selector.dart';
 import '../../../../services/auth_service.dart';
 import '../../../../services/navigation_service.dart';
+import '../../../../services/profile_picture_service.dart';
 import '../../../../routes/routes.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -19,6 +22,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   String? name;
   String? email;
+  String? selectedProfilePicture;
   bool isLoading = true;
   bool dailyNotifications = true;
   bool habitReminders = true;
@@ -32,6 +36,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _fetchProfile();
+    _fetchProfilePicture();
     _nameController.addListener(() {
       setState(() {});
     });
@@ -45,9 +50,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final doc = await AuthService.userDoc.get();
         final data = doc.exists ? doc.data() as Map<String, dynamic>? : null;
         String? resolvedName;
+        
         if (data != null) {
           final n = data['name'];
           final dn = data['displayName'];
+          
           if (n is String && n.trim().isNotEmpty) {
             resolvedName = n;
           } else if (dn is String && dn.trim().isNotEmpty) {
@@ -58,6 +65,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         } else {
           resolvedName = '';
         }
+        
         setState(() {
           name = resolvedName;
           email = user.email;
@@ -70,8 +78,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
       setState(() {
         name = '';
         email = AuthService.user?.email ?? '';
+        selectedProfilePicture = null;
         isLoading = false;
       });
+    }
+  }
+
+  // Fetch the selected profile picture
+  Future<void> _fetchProfilePicture() async {
+    try {
+      final selectedPicture = await ProfilePictureService.getSelectedProfilePicture();
+      setState(() {
+        selectedProfilePicture = selectedPicture;
+      });
+    } catch (e) {
+      print('Error fetching profile picture: $e');
     }
   }
 
@@ -172,14 +193,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         children: [
                           Row(
                             children: [
-                              CircleAvatar(
+                              ProfilePictureSelector(
+                                selectedPicture: selectedProfilePicture,
                                 radius: 26,
-                                backgroundColor: Colors.grey[200],
-                                child: const Icon(
-                                  Icons.person,
-                                  size: 36,
-                                  color: Colors.black54,
-                                ),
+                                showEditIcon: true,
                               ),
                               const SizedBox(width: 14),
                               Expanded(
