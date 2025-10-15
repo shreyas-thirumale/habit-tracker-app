@@ -13,6 +13,8 @@ import 'package:frontend/features/habits/presentation/widgets/confirm_delete_dia
 import 'package:frontend/controller/navigation_controller.dart';
 import '../widgets/overdue_timer.dart';
 import 'package:frontend/services/user_service.dart';
+import 'package:frontend/services/profile_picture_service.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:frontend/features/habits/presentation/widgets/section_divider.dart';
 import 'package:frontend/services/achievements_service.dart';
 import 'package:frontend/shared_components/section_header.dart';
@@ -44,6 +46,9 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   int _treats = 0;
   String _userName = '';
   Map<String, Achievement> _achievements = {};
+  String?
+  _profilePictureAsset; // local asset file name (from ProfilePictureService)
+  String? _profilePhotoUrl; // fallback network photo URL from FirebaseAuth
 
   @override
   void initState() {
@@ -52,6 +57,24 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
     _updateGeneralCheckinStreak();
     _loadTreats();
     _loadUserName();
+    _loadProfilePicture();
+  }
+
+  Future<void> _loadProfilePicture() async {
+    try {
+      // Prefer selected profile picture asset saved in Firestore
+      final selected = await ProfilePictureService.getSelectedProfilePicture();
+      final photoUrl = FirebaseAuth.instance.currentUser?.photoURL;
+
+      if (mounted) {
+        setState(() {
+          _profilePictureAsset = selected; // may be null
+          _profilePhotoUrl = photoUrl; // may be null
+        });
+      }
+    } catch (e) {
+      // ignore errors; keep defaults
+    }
   }
 
   Future<void> _updateGeneralCheckinStreak() async {
@@ -710,16 +733,31 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                       width: 2,
                     ),
                   ),
-                  child: CircleAvatar(
-                    radius: 26,
-                    backgroundColor: Colors.grey[200],
-                    child: IconButton(
-                      onPressed: () {
-                        setState(() {
-                          _onNavTap(4);
-                        });
-                      },
-                      icon: Icon(Icons.person, size: 36, color: Colors.black54),
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _onNavTap(4);
+                      });
+                    },
+                    child: CircleAvatar(
+                      radius: 26,
+                      backgroundColor: Colors.grey[200],
+                      backgroundImage: _profilePictureAsset != null
+                          ? AssetImage(
+                                  ProfilePictureService.getAssetPath(
+                                    _profilePictureAsset!,
+                                  ),
+                                )
+                                as ImageProvider
+                          : (_profilePhotoUrl != null
+                                ? NetworkImage(_profilePhotoUrl!)
+                                      as ImageProvider
+                                : null),
+                      child:
+                          (_profilePictureAsset == null &&
+                              _profilePhotoUrl == null)
+                          ? Icon(Icons.person, size: 36, color: Colors.black54)
+                          : null,
                     ),
                   ),
                 ),
