@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:frontend/data/mock_data.dart';
 import 'package:frontend/base.dart';
+import 'package:frontend/features/habits/service/habits_service.dart';
 import 'package:frontend/shared_components/bottom_nav_bar.dart';
 import 'package:frontend/shared_components/speech_bubble.dart';
 import 'package:frontend/shared_components/shimmer_text.dart';
@@ -31,6 +32,9 @@ class _CompanionScreenState extends State<CompanionScreen>
   int _currentXP = 0;
   int _currentLevel = 0;
 
+  final HabitService habitService = HabitService();
+  late final String _frogMood;
+
   // "-1 treat" animation
   bool _showMinusOne = false;
   late final AnimationController _minusOneController;
@@ -48,6 +52,16 @@ class _CompanionScreenState extends State<CompanionScreen>
   void initState() {
     super.initState();
     _loadUserStats();
+
+    // Companion mood
+    final progressPct = habitService.getTodayProgress() * 100;
+    if (progressPct >= 75) {
+      _frogMood = 'assets/frog_happy.png';
+    } else if (progressPct >= 50) {
+      _frogMood = 'assets/frog_upset.png';
+    } else {
+      _frogMood = 'assets/frog_sad.png';
+    }
 
     // Treat "-1" animation
     _minusOneController = AnimationController(
@@ -266,7 +280,7 @@ class _CompanionScreenState extends State<CompanionScreen>
                 padding: const EdgeInsets.only(top: 15),
                 child: Center(
                   child: Image.asset(
-                    'assets/frog.png',
+                    _frogMood,
                     height: 200,
                     fit: BoxFit.contain,
                   ),

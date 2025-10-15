@@ -235,7 +235,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const Spacer(),
-            Image.asset('assets/frog.png', height: 50),
+            Image.asset('assets/frog_happy.png', height: 50),
           ],
         ),
       ),

@@ -2,6 +2,10 @@ import 'package:frontend/services/logger.dart';
 import 'package:frontend/services/auth_service.dart';
 
 class HabitService {
+  static final HabitService _instance = HabitService._internal();
+  factory HabitService() => _instance;
+  HabitService._internal();
+  
   late List<Map<String, dynamic>> _habits;
   late List<bool> _completed;
 

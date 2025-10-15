@@ -679,6 +679,17 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
   }
 
   Widget _buildGreetingHeader(ThemeData theme, String name) {
+    final progressPct = habitService.getTodayProgress() * 100;
+    String frogMood = '';
+
+    if (progressPct >= 75) {
+      frogMood = 'assets/frog_happy.png';
+    } else if (progressPct >= 50) {
+      frogMood = 'assets/frog_upset.png';
+    } else {
+      frogMood = 'assets/frog_sad.png';
+    }
+
     return SizedBox(
       height: 70,
       child: Stack(
@@ -723,7 +734,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             alignment: Alignment.center,
             child: Row(
               mainAxisSize: MainAxisSize.min,
-              children: [
+              children: [ 
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -837,7 +848,7 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
           Align(
             alignment: Alignment.centerRight,
             child: Image.asset(
-              'assets/frog.png',
+              frogMood,
               height: 60,
               gaplessPlayback: true, // Prevent flicker
               errorBuilder: (context, error, stackTrace) {

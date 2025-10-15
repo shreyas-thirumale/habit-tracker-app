@@ -16,7 +16,7 @@ class OnboardingScreen extends StatelessWidget {
             const Spacer(),
             const HeroHeader(title: 'Build habits\nthat last.', titleSize: 32),
             const SizedBox(height: 32),
-            const HeroImage(imagePath: 'assets/frog.png', height: 200),
+            const HeroImage(imagePath: 'assets/frog_happy.png', height: 200),
             const Spacer(),
             AuthButton(
               label: 'Get Started',

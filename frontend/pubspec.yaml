@@ -73,7 +73,9 @@ flutter:
   assets:
     - assets/ai_avatar.png
     - assets/coach.png
-    - assets/frog.png
+    - assets/frog_happy.png
+    - assets/frog_upset.png
+    - assets/frog_sad.png
     - assets/habitplanavatar.png
     - assets/sleepcat.png
     - assets/timelineavatar.png
