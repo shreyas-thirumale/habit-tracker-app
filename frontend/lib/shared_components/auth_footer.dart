@@ -12,7 +12,7 @@ class AuthFooter extends StatelessWidget {
     required this.questionText,
     required this.actionText,
     required this.onActionPressed,
-    this.frogImagePath = 'assets/frog.png',
+    this.frogImagePath = 'assets/frog_happy.png',
     this.frogImageHeight = 50,
   });
 
