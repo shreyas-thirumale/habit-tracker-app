@@ -12,6 +12,7 @@ import '../widgets/calendar_progress_card.dart';
 import '../widgets/habits_comparison_section.dart';
 import '../widgets/motivational_card.dart';
 import 'package:frontend/shared_components/section_header.dart';
+import 'dart:ui';
 
 class ProgressScreen extends StatefulWidget {
   const ProgressScreen({super.key});
@@ -405,13 +406,21 @@ class _ProgressScreenState extends State<ProgressScreen>
             ? Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24.0),
-                  child: Text(
-                    _errorMessage!,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: Colors.red,
-                      fontWeight: FontWeight.bold,
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.red.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.red.withOpacity(0.3)),
                     ),
-                    textAlign: TextAlign.center,
+                    child: Text(
+                      _errorMessage!,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: Colors.red,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
                   ),
                 ),
               )
@@ -434,23 +443,30 @@ class _ProgressScreenState extends State<ProgressScreen>
                         ),
                       ),
                       const SizedBox(height: 24),
-                      // Stat cards
+                      // Stat cards with frosted glass
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          StatCard(
-                            icon: Icons.local_fire_department,
-                            label: 'Current\nstreak',
-                            value: _currentStreak > 0 ? '$_currentStreak' : '0',
-                            highlight: true,
+                          _buildFrostedStatCard(
+                            theme,
+                            Icons.local_fire_department,
+                            'Current\nstreak',
+                            _currentStreak > 0 ? '$_currentStreak' : '0',
+                            true,
                           ),
-                          StatCard(
-                            label: 'Longest\nstreak',
-                            value: '$_longestStreak',
+                          _buildFrostedStatCard(
+                            theme,
+                            Icons.trending_up,
+                            'Longest\nstreak',
+                            '$_longestStreak',
+                            false,
                           ),
-                          StatCard(
-                            label: 'Missed\ndays',
-                            value: '$_missedDays',
+                          _buildFrostedStatCard(
+                            theme,
+                            Icons.warning,
+                            'Missed\ndays',
+                            '$_missedDays',
+                            false,
                           ),
                         ],
                       ),
@@ -488,6 +504,68 @@ class _ProgressScreenState extends State<ProgressScreen>
     );
   }
 
+  Widget _buildFrostedStatCard(
+    ThemeData theme,
+    IconData icon,
+    String label,
+    String value,
+    bool isHighlight,
+  ) {
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 6),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isHighlight
+              ? Colors.orange.withOpacity(0.25)
+              : Colors.purple.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isHighlight
+                ? Colors.orange.withOpacity(0.5)
+                : Colors.purple.withOpacity(0.25),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 8,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              color: isHighlight ? Colors.orange[700] : Colors.purple[700],
+              size: 28,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: isHighlight ? Colors.orange[800] : Colors.purple[900],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: Colors.grey[800],
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // Update the show day details method to remove debug info
   void _showDayDetails(DateTime date, List<String> completedHabits) {
     final theme = Theme.of(context);
@@ -497,22 +575,43 @@ class _ProgressScreenState extends State<ProgressScreen>
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Habits for $dateString'),
+        titleTextStyle: theme.textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        backgroundColor: Colors.white.withOpacity(0.95),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (completedHabits.isEmpty)
-              Text(
-                'No habits completed on this day',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: Colors.grey[600],
-                  fontStyle: FontStyle.italic,
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.grey.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.grey.withOpacity(0.2)),
+                ),
+                child: Text(
+                  'No habits completed on this day',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: Colors.grey[600],
+                    fontStyle: FontStyle.italic,
+                  ),
                 ),
               )
             else
               ...completedHabits.map(
-                (habitTitle) => Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4.0),
+                (habitTitle) => Container(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.green.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.green.withOpacity(0.2)),
+                  ),
                   child: Row(
                     children: [
                       Icon(Icons.check_circle, color: Colors.green, size: 20),
@@ -534,7 +633,7 @@ class _ProgressScreenState extends State<ProgressScreen>
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text('Close'),
+            child: const Text('Close'),
           ),
         ],
       ),

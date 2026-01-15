@@ -123,11 +123,11 @@ class CalendarGrid extends StatelessWidget {
   // Add method to get day color based on completion status
   Color _getDayColor(List<String> completedHabits, bool isToday, bool isPast) {
     if (completedHabits.isNotEmpty) {
-      return Colors.green.withOpacity(0.3);
+      return Colors.green.withOpacity(0.4);
     } else if (isToday) {
-      return Colors.blue.withOpacity(0.1);
+      return Colors.blue.withOpacity(0.15);
     } else if (isPast) {
-      return Colors.grey.withOpacity(0.1);
+      return Colors.grey.withOpacity(0.12);
     } else {
       return Colors.transparent;
     }
@@ -140,13 +140,13 @@ class CalendarGrid extends StatelessWidget {
     bool isPast,
   ) {
     if (completedHabits.isNotEmpty) {
-      return Colors.green.shade800;
+      return Colors.green[800]!;
     } else if (isToday) {
-      return Colors.blue.shade800;
+      return Colors.blue[800]!;
     } else if (isPast) {
-      return Colors.grey.shade600;
+      return Colors.grey[700]!;
     } else {
-      return Colors.grey.shade400;
+      return Colors.grey[500]!;
     }
   }
 }

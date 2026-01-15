@@ -5,6 +5,7 @@ import '../widgets/custom_textfield.dart';
 import '../widgets/error_text.dart';
 import '../widgets/password_hint.dart';
 import '../widgets/primary_button.dart';
+import 'dart:ui';
 
 class SignUpScreen extends StatefulWidget {
   const SignUpScreen({super.key});
@@ -98,83 +99,121 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFFCF9F4),
-      body: Padding(
-        padding: const EdgeInsets.all(32),
-        child: ListView(
-          children: [
-            const SizedBox(height: 40),
-            const Text(
-              'Create your\naccount',
-              style: TextStyle(fontFamily: 'Bungee', fontSize: 28),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            const Text(
-              "Let's start building better habits.",
-              textAlign: TextAlign.center,
-              style: TextStyle(fontFamily: 'Inter'),
-            ),
-            const SizedBox(height: 32),
-            CustomTextField(controller: _nameController, label: 'Full name'),
-            const SizedBox(height: 16),
-            CustomTextField(
-              controller: _emailController,
-              label: 'Email address',
-              keyboardType: TextInputType.emailAddress,
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              controller: _passwordController,
-              label: 'Password',
-              obscureText: true,
-              errorText: _passwordError,
-              onChanged: (_) {
-                if (_passwordError != null)
-                  setState(() => _passwordError = null);
-              },
-            ),
-            if (_passwordError == null) const PasswordHint(),
-            const SizedBox(height: 16),
-            CustomTextField(
-              controller: _confirmController,
-              label: 'Confirm password',
-              obscureText: true,
-            ),
-            const SizedBox(height: 16),
-            CustomTextField(
-              controller: _aiNameController,
-              label: 'Choose your AI name (optional)',
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 6, left: 6),
-              child: Text(
-                'You can customize later',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              const Color(0xFFFCF9F4),
+              const Color(0xFFE8E4F8).withOpacity(0.8),
+            ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: ListView(
+            children: [
+              const SizedBox(height: 40),
+              const Text(
+                'Create your\naccount',
+                style: TextStyle(fontFamily: 'Bungee', fontSize: 28),
+                textAlign: TextAlign.center,
               ),
-            ),
-            const SizedBox(height: 24),
-            if (_error != null) ErrorText(_error!),
-            PrimaryButton(
-              text: 'Sign Up',
-              isLoading: _isLoading,
-              onPressed: _signUp,
-            ),
-            const SizedBox(height: 12),
-            Center(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text('Already have an account?'),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Log in'),
+              const SizedBox(height: 8),
+              const Text(
+                "Let's start building better habits.",
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: 'Inter'),
+              ),
+              const SizedBox(height: 32),
+              // Frosted glass container for form
+              BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 5, sigmaY: 5),
+                child: Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.4),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.white.withOpacity(0.5),
+                      width: 1.5,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                ],
+                  child: Column(
+                    children: [
+                      CustomTextField(controller: _nameController, label: 'Full name'),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _emailController,
+                        label: 'Email address',
+                        keyboardType: TextInputType.emailAddress,
+                      ),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _passwordController,
+                        label: 'Password',
+                        obscureText: true,
+                        errorText: _passwordError,
+                        onChanged: (_) {
+                          if (_passwordError != null)
+                            setState(() => _passwordError = null);
+                        },
+                      ),
+                      if (_passwordError == null) const PasswordHint(),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _confirmController,
+                        label: 'Confirm password',
+                        obscureText: true,
+                      ),
+                      const SizedBox(height: 16),
+                      CustomTextField(
+                        controller: _aiNameController,
+                        label: 'Choose your AI name (optional)',
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 6, left: 6),
+                        child: Text(
+                          'You can customize later',
+                          style: TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      if (_error != null) ErrorText(_error!),
+                      PrimaryButton(
+                        text: 'Sign Up',
+                        isLoading: _isLoading,
+                        onPressed: _signUp,
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Image.asset('assets/frog.png', height: 60),
-          ],
+              const SizedBox(height: 12),
+              Center(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text('Already have an account?'),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Log in'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Image.asset('assets/frog.png', height: 60),
+            ],
+          ),
         ),
       ),
     );

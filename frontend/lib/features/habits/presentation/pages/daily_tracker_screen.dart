@@ -19,6 +19,7 @@ import 'package:frontend/features/habits/presentation/widgets/section_divider.da
 import 'package:frontend/services/achievements_service.dart';
 import 'package:frontend/shared_components/section_header.dart';
 import 'package:frontend/shared_components/mini_calendar_grid.dart';
+import 'dart:ui';
 
 class DailyTrackerScreen extends StatefulWidget {
   const DailyTrackerScreen({super.key});
@@ -212,14 +213,17 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200, width: 1),
+        color: theme.colorScheme.primary.withOpacity(0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: theme.colorScheme.primary.withOpacity(0.25),
+          width: 1.5,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.06),
-            blurRadius: 6,
-            offset: const Offset(0, 3),
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -255,8 +259,6 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primary,
-
-                  // Computes streak up to a specific date (e.g., yesterday)
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
@@ -981,41 +983,30 @@ class _DailyTrackerScreenState extends State<DailyTrackerScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 4.0),
             decoration: BoxDecoration(
               color: isCompleted
-                  ? const Color(0xFFE8F5E8).withOpacity(0.7)
+                  ? Colors.green.withOpacity(0.18)
                   : overdueResult.overdue && !isOptional
-                  ? const Color(0xFFFFF3E0)
+                  ? Colors.orange.withOpacity(0.15)
                   : isOptional
-                  ? const Color(0xFFD0E8FF)
-                  : const Color(0xFFF0F4F2),
+                  ? Colors.blue.withOpacity(0.15)
+                  : Colors.purple.withOpacity(0.12),
               borderRadius: BorderRadius.circular(16),
-              border: isCompleted
-                  ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
-                  : overdueResult.overdue && !isOptional
-                  ? Border.all(color: Colors.orange.withOpacity(0.5), width: 2)
-                  : isOptional
-                  ? Border.all(
-                      color: Colors.blue.withOpacity(0.5),
-                      width: 2,
-                    ) // optional color
-                  : null,
-
-              boxShadow: isCompleted
-                  ? [
-                      BoxShadow(
-                        color: Colors.green.withOpacity(0.1),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : overdueResult.overdue && !isOptional
-                  ? [
-                      BoxShadow(
-                        color: Colors.orange.withOpacity(0.2),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ]
-                  : null,
+              border: Border.all(
+                color: isCompleted
+                    ? Colors.green.withOpacity(0.4)
+                    : overdueResult.overdue && !isOptional
+                    ? Colors.orange.withOpacity(0.5)
+                    : isOptional
+                    ? Colors.blue.withOpacity(0.5)
+                    : Colors.purple.withOpacity(0.25),
+                width: 1.5,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.08),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

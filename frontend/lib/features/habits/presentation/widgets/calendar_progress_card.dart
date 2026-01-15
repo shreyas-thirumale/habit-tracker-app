@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'calendar_grid.dart';
+import 'dart:ui';
 
 class CalendarProgressCard extends StatelessWidget {
   final Map<String, List<String>> dailyHabitCompletions;
@@ -21,14 +22,14 @@ class CalendarProgressCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Colors.purple.withOpacity(0.12),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.shade200, width: 1),
+        border: Border.all(color: Colors.purple.withOpacity(0.25), width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
+            color: Colors.black.withOpacity(0.08),
             spreadRadius: 1,
-            blurRadius: 3,
+            blurRadius: 8,
             offset: const Offset(0, 2),
           ),
         ],
@@ -42,8 +43,11 @@ class CalendarProgressCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.secondary.withOpacity(0.2),
+                  color: theme.colorScheme.secondary.withOpacity(0.3),
                   borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: theme.colorScheme.secondary.withOpacity(0.3),
+                  ),
                 ),
                 child: Icon(
                   Icons.calendar_month,
@@ -67,8 +71,9 @@ class CalendarProgressCard extends StatelessWidget {
           Text(
             'Tap on a day to see completed habits',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: Colors.grey[600],
+              color: Colors.grey[700],
               fontStyle: FontStyle.italic,
+              fontWeight: FontWeight.w500,
             ),
           ),
           const SizedBox(height: 20),
