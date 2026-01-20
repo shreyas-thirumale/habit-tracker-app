@@ -25,15 +25,20 @@ class SharedCard extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 4),
       padding: padding ?? const EdgeInsets.symmetric(vertical: 18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.brightness == Brightness.dark
+            ? const Color(0xFF1A1F2E)
+            : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.grey.shade200, width: 2),
+        border: Border.all(
+        color: Colors.white,
+          width: 2,
+        ),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           if (icon != null)
-            Icon(icon, color: highlight ? Colors.orange : Colors.grey, size: 28),
+            Icon(icon, color: highlight ? Colors.blue : Colors.grey, size: 28),
           if (icon != null) const SizedBox(height: 6),
           Text(
             label,
@@ -43,7 +48,12 @@ class SharedCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             value,
-            style: theme.textTheme.displayMedium?.copyWith(fontWeight: FontWeight.w900, color: Colors.black),
+            style: theme.textTheme.displayMedium?.copyWith(
+              fontWeight: FontWeight.w900,
+              color: theme.brightness == Brightness.dark
+                  ? Colors.white
+                  : Colors.black,
+            ),
             textAlign: TextAlign.center,
           ),
           if (child != null) child!,

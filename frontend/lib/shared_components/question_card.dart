@@ -31,7 +31,9 @@ class QuestionCard extends StatelessWidget {
             'Q$questionNumber. $question',
             style: theme.textTheme.titleLarge?.copyWith(
               fontWeight: FontWeight.bold,
-              color: Colors.black,
+              color: theme.brightness == Brightness.dark
+                  ? Colors.white
+                  : Colors.black,
             ),
           ),
           const SizedBox(height: 12),
@@ -43,9 +45,13 @@ class QuestionCard extends StatelessWidget {
                 onTap: () => onOptionSelected(optIdx),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: selected ? theme.colorScheme.primary.withOpacity(0.15) : Colors.white,
+                    color: selected
+                        ? theme.colorScheme.primary.withOpacity(0.15)
+                        : theme.brightness == Brightness.dark
+                            ? const Color(0xFF1A1F2E)
+                            : Colors.white,
                     border: Border.all(
-                      color: selected ? theme.colorScheme.primary : Colors.grey.shade300,
+                      color: selected ? theme.colorScheme.primary : Colors.white,
                       width: selected ? 2 : 1,
                     ),
                     borderRadius: BorderRadius.circular(16),
@@ -55,7 +61,7 @@ class QuestionCard extends StatelessWidget {
                     children: [
                       Icon(
                         selected ? Icons.radio_button_checked : Icons.radio_button_off,
-                        color: selected ? theme.colorScheme.primary : Colors.grey,
+                        color: selected ? theme.colorScheme.primary : Colors.white,
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -63,7 +69,11 @@ class QuestionCard extends StatelessWidget {
                           options[optIdx],
                           style: TextStyle(
                             fontSize: 16,
-                            color: selected ? theme.colorScheme.primary : Colors.black,
+                            color: selected
+                                ? theme.colorScheme.primary
+                                : theme.brightness == Brightness.dark
+                                    ? Colors.white
+                                    : Colors.black,
                             fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                           ),
                         ),

@@ -14,7 +14,7 @@ class TestHeader extends StatelessWidget {
     required this.description,
     this.titleSize = 32,
     this.descriptionSize = 16,
-    this.titleColor = Colors.black,
+    this.titleColor = Colors.white,
     this.descriptionColor,
   });
 
@@ -39,7 +39,7 @@ class TestHeader extends StatelessWidget {
           description,
           style: theme.textTheme.bodyLarge?.copyWith(
             fontSize: descriptionSize,
-            color: descriptionColor ?? Colors.grey[800],
+            color: descriptionColor ?? Colors.white,
           ),
         ),
       ],

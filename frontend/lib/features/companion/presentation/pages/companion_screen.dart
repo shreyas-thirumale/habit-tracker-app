@@ -438,7 +438,7 @@ class _CompanionScreenState extends State<CompanionScreen>
                     children: [
                       const Icon(
                         Icons.emoji_events,
-                        color: Color(0xFFFFD700),
+                        color: Color(0xFF2196F3),
                         size: 24,
                       ),
                       const SizedBox(width: 8),
@@ -460,14 +460,14 @@ class _CompanionScreenState extends State<CompanionScreen>
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
+                            colors: [Color(0xFF2196F3), Color(0xFF1A1F2E)],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(20),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFFFD700).withOpacity(0.3),
+                              color: const Color(0xFF2196F3).withOpacity(0.3),
                               blurRadius: 4,
                               offset: const Offset(0, 2),
                             ),

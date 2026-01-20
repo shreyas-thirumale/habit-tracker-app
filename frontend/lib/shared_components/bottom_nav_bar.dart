@@ -15,15 +15,9 @@ class BottomNavBar extends StatelessWidget {
     final theme = Theme.of(context);
     return BottomNavigationBar(
       currentIndex: currentIndex,
-      backgroundColor: theme.brightness == Brightness.dark
-          ? theme.colorScheme.background
-          : Colors.white,
-      selectedItemColor: theme.brightness == Brightness.dark
-          ? Colors.white
-          : theme.colorScheme.primary,
-      unselectedItemColor: theme.brightness == Brightness.dark
-          ? Colors.grey[400]
-          : Colors.grey.shade400,
+      backgroundColor: theme.colorScheme.background,
+      selectedItemColor: theme.colorScheme.primary,
+      unselectedItemColor: Colors.grey[600],
       type: BottomNavigationBarType.fixed,
       onTap: onTap,
       items: const [

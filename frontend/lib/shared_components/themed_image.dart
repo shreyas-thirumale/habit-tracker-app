@@ -28,13 +28,13 @@ class ThemedImage extends StatelessWidget {
             height: height,
             width: height, // Assuming square for placeholder
             decoration: BoxDecoration(
-              color: Colors.grey[200],
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               placeholderIcon ?? Icons.image_not_supported,
               size: placeholderSize ?? height * 0.5,
-              color: Colors.grey,
+              color: Colors.white,
             ),
           );
         },

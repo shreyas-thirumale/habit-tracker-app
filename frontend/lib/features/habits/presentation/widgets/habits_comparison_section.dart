@@ -30,10 +30,10 @@ class HabitsComparisonSection extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.orange.withOpacity(0.12),
+                color: Colors.blue.withOpacity(0.12),
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: Colors.orange.withOpacity(0.25),
+                  color: Colors.blue.withOpacity(0.25),
                   width: 1.5,
                 ),
                 boxShadow: [
@@ -80,7 +80,7 @@ class HabitsComparisonSection extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.radio_button_unchecked,
-                              color: Colors.orange[700],
+                              color: Colors.blue[700],
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -169,7 +169,7 @@ class HabitsComparisonSection extends StatelessWidget {
                         LinearProgressIndicator(
                           value: percent,
                           minHeight: 8,
-                          backgroundColor: Colors.grey[300],
+                          backgroundColor: Colors.white,
                           valueColor: AlwaysStoppedAnimation<Color>(
                             theme.colorScheme.primary,
                           ),

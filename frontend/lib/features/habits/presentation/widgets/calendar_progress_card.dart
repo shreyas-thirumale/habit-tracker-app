@@ -71,7 +71,7 @@ class CalendarProgressCard extends StatelessWidget {
           Text(
             'Tap on a day to see completed habits',
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: Colors.grey[700],
+              color: Colors.white,
               fontStyle: FontStyle.italic,
               fontWeight: FontWeight.w500,
             ),

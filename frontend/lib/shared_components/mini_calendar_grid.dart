@@ -51,13 +51,13 @@ class MiniCalendarGrid extends StatelessWidget {
                       Icon(
                         Icons.grid_view,
                         size: 16, // Bigger icon
-                        color: Colors.grey[600],
+                        color: Colors.white,
                       ),
                       const SizedBox(width: 8),
                       Text(
                         'Activity Grid',
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey[700],
+                          color: Colors.white,
                           fontSize: 15, // Bigger title
                           fontWeight: FontWeight.w600,
                         ),
@@ -72,7 +72,7 @@ class MiniCalendarGrid extends StatelessWidget {
                         width: 20, // 200% larger legend squares
                         height: 20,
                         decoration: BoxDecoration(
-                          color: Colors.grey.withOpacity(0.4),
+                          color: Colors.white.withOpacity(0.4),
                           borderRadius: BorderRadius.circular(3),
                         ),
                       ),
