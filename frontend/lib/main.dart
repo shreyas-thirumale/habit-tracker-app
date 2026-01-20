@@ -73,21 +73,21 @@ final ThemeData habitTheme = ThemeData(
 );
 final ThemeData habitDarkTheme = ThemeData(
   brightness: Brightness.dark,
-  scaffoldBackgroundColor: const Color(0xFF181820),
+  scaffoldBackgroundColor: const Color(0xFF0F1419),
   fontFamily: 'Inter',
   textTheme: const TextTheme(
     displayLarge: TextStyle(
       fontSize: 28,
-      color: Color(0xFFF9F8F4),
+      color: Color(0xFFFFFFFF),
       fontWeight: FontWeight.bold,
     ),
     displayMedium: TextStyle(
       fontSize: 22,
-      color: Color(0xFFF9F8F4),
+      color: Color(0xFFFFFFFF),
       fontWeight: FontWeight.bold,
     ),
-    bodyLarge: TextStyle(fontSize: 16, color: Color(0xFFDADADA)),
-    bodyMedium: TextStyle(fontSize: 14, color: Color(0xFFB0B0B0)),
+    bodyLarge: TextStyle(fontSize: 16, color: Color(0xFFFFFFFF)),
+    bodyMedium: TextStyle(fontSize: 14, color: Color(0xFF9CA3AF)),
     labelLarge: TextStyle(
       fontSize: 16,
       color: Colors.white,
@@ -95,15 +95,15 @@ final ThemeData habitDarkTheme = ThemeData(
     ),
   ),
   colorScheme: ColorScheme.fromSwatch(brightness: Brightness.dark).copyWith(
-    primary: const Color(0xFF6D5DD3),
-    secondary: const Color(0xFFFDAF5B),
-    error: const Color(0xFFDA5552),
-    background: const Color(0xFF181820),
+    primary: const Color(0xFF2196F3),
+    secondary: const Color(0xFF22C55E),
+    error: const Color(0xFFFF4444),
+    background: const Color(0xFF0F1419),
   ),
   elevatedButtonTheme: ElevatedButtonThemeData(
     style: ElevatedButton.styleFrom(
-      backgroundColor: const Color(0xFF6D5DD3),
-      foregroundColor: Colors.white,
+      backgroundColor: const Color(0xFF22C55E),
+      foregroundColor: Colors.black,
       textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 20),
@@ -145,9 +145,9 @@ class MyApp extends StatelessWidget {
     }
     return MaterialApp(
       title: 'Habit Quest',
-      theme: habitTheme,
+      theme: habitDarkTheme,
       darkTheme: habitDarkTheme,
-      themeMode: themeProvider.themeMode,
+      themeMode: ThemeMode.dark,
       debugShowCheckedModeBanner: false,
       navigatorObservers: [routeObserver],
       initialRoute: initialRoute,

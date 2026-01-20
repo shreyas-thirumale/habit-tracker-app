@@ -31,13 +31,13 @@ class SharedTextField extends StatelessWidget {
       keyboardType: keyboardType,
       decoration: InputDecoration(
         hintText: hintText,
-        prefixIcon: prefixIcon != null ? Icon(prefixIcon, color: Colors.grey[600]) : null,
-        suffixIcon: suffixIcon != null ? Icon(suffixIcon, color: Colors.grey[600]) : null,
+        prefixIcon: prefixIcon != null ? Icon(prefixIcon, color: Colors.white) : null,
+        suffixIcon: suffixIcon != null ? Icon(suffixIcon, color: Colors.white) : null,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
         ),
         filled: true,
-        fillColor: Colors.grey[100],
+        fillColor: Colors.white,
       ),
       style: TextStyle(color: textColor, fontSize: 18),
     );

@@ -32,7 +32,7 @@ class StatCard extends StatelessWidget {
             if (icon != null)
               Icon(
                 icon,
-                color: highlight ? Colors.orange : Colors.grey,
+                color: highlight ? Colors.blue : Colors.grey,
                 size: 28,
               ),
             if (icon != null) const SizedBox(height: 6),
@@ -48,7 +48,9 @@ class StatCard extends StatelessWidget {
               value,
               style: theme.textTheme.displayMedium?.copyWith(
                 fontWeight: FontWeight.w900,
-                color: Colors.black,
+                color: theme.brightness == Brightness.dark
+                    ? Colors.white
+                    : Colors.black,
               ),
               textAlign: TextAlign.center,
             ),

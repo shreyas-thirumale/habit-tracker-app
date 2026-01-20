@@ -79,13 +79,15 @@ class WeeklyProgressCard extends StatelessWidget {
                     '$weeklyCompletedHabits of $weeklyTotalHabits habits',
                     style: theme.textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.w900,
-                      color: Colors.black87,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : Colors.black87,
                     ),
                   ),
                   Text(
                     'completed this week',
                     style: theme.textTheme.bodyMedium?.copyWith(
-                      color: Colors.grey[700],
+                      color: Colors.white,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -114,7 +116,7 @@ class WeeklyProgressCard extends StatelessWidget {
           LinearProgressIndicator(
             value: weeklyCompletionRate,
             minHeight: 8,
-            backgroundColor: Colors.grey[300],
+            backgroundColor: Colors.white,
             valueColor: AlwaysStoppedAnimation<Color>(
               theme.colorScheme.primary,
             ),

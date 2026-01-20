@@ -29,7 +29,7 @@ class CalendarGrid extends StatelessWidget {
                     day,
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: Colors.grey[600],
+                      color: Colors.white,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -144,9 +144,9 @@ class CalendarGrid extends StatelessWidget {
     } else if (isToday) {
       return Colors.blue[800]!;
     } else if (isPast) {
-      return Colors.grey[700]!;
+      return Colors.white;
     } else {
-      return Colors.grey[500]!;
+      return Colors.white;
     }
   }
 }

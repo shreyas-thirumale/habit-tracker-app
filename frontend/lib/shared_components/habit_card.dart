@@ -56,7 +56,7 @@ class HabitCard extends StatelessWidget {
           ),
           SlidableAction(
             onPressed: (_) => onAddNote(),
-            backgroundColor: Colors.orange,
+            backgroundColor: Colors.blue,
             foregroundColor: Colors.white,
             icon: Icons.note_add,
             label: 'Add Note',
@@ -90,7 +90,7 @@ class HabitCard extends StatelessWidget {
             border: isCompleted
                 ? Border.all(color: Colors.green.withOpacity(0.3), width: 1)
                 : isOverdue
-                ? Border.all(color: Colors.orange.withOpacity(0.5), width: 2)
+                ? Border.all(color: Colors.blue.withOpacity(0.5), width: 2)
                 : null,
             boxShadow: isCompleted
                 ? [
@@ -103,7 +103,7 @@ class HabitCard extends StatelessWidget {
                 : isOverdue
                 ? [
                     BoxShadow(
-                      color: Colors.orange.withOpacity(0.2),
+                      color: Colors.blue.withOpacity(0.2),
                       blurRadius: 4,
                       offset: const Offset(0, 2),
                     ),
@@ -125,7 +125,7 @@ class HabitCard extends StatelessWidget {
                   ),
                   Icon(
                     _getHabitIcon(habit['category']),
-                    color: isCompleted ? Colors.green.shade700 : Colors.grey,
+                    color: isCompleted ? Colors.green.shade700 : Colors.white,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -205,17 +205,17 @@ class HabitCard extends StatelessWidget {
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.orange.withOpacity(0.12),
+                          color: Colors.blue.withOpacity(0.12),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: Colors.orange.withOpacity(0.3),
+                            color: Colors.blue.withOpacity(0.3),
                           ),
                         ),
                         child: Text(
                           '🔥 $streak',
                           style: const TextStyle(
                             fontWeight: FontWeight.w600,
-                            color: Colors.orange,
+                            color: Colors.blue,
                             fontSize: 11,
                           ),
                         ),
@@ -250,10 +250,10 @@ class HabitCard extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.grey.withOpacity(0.1),
+                          color: Colors.white.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: Colors.grey.withOpacity(0.3),
+                            color: Colors.white.withOpacity(0.3),
                           ),
                         ),
                         child: Text(
@@ -261,7 +261,7 @@ class HabitCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 8,
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey.shade600,
+                            color: Colors.white,
                             letterSpacing: 0.3,
                           ),
                         ),
@@ -288,7 +288,7 @@ class HabitCard extends StatelessWidget {
                       Text(
                         'Complete now to keep your streak',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.orange.shade700,
+                          color: Colors.blue.shade700,
                           fontStyle: FontStyle.italic,
                         ),
                       ),

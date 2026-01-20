@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:ui';
 import '../../services/profile_picture_service.dart';
 
 class ProfilePictureSelector extends StatefulWidget {
@@ -96,7 +97,7 @@ class _ProfilePictureSelectorState extends State<ProfilePictureSelector> {
         children: [
           CircleAvatar(
             radius: widget.radius,
-            backgroundColor: Colors.grey[200],
+            backgroundColor: Colors.white,
             backgroundImage: _currentPicture != null
                 ? AssetImage(ProfilePictureService.getAssetPath(_currentPicture!))
                 : null,
@@ -104,7 +105,7 @@ class _ProfilePictureSelectorState extends State<ProfilePictureSelector> {
                 ? Icon(
                     Icons.person,
                     size: widget.radius,
-                    color: Colors.grey[600],
+                    color: Colors.white,
                   )
                 : null,
           ),
@@ -156,67 +157,109 @@ class ProfilePictureSelectionDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text(
-        'Select Profile Picture',
-        style: TextStyle(fontSize: 18),
-      ),
-      content: SizedBox(
-        width: 280, // Fixed width to make it smaller
-        height: 200, // Fixed height to make it more compact
-        child: GridView.builder(
-          shrinkWrap: true,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1,
+    final theme = Theme.of(context);
+    return BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+      child: Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: const EdgeInsets.all(16),
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 400),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.15),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: Colors.white.withOpacity(0.3),
+              width: 1.5,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.2),
+                blurRadius: 15,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
-          itemCount: ProfilePictureService.availablePictures.length,
-          itemBuilder: (context, index) {
-            final pictureName = ProfilePictureService.availablePictures[index];
-            final isSelected = currentSelection == pictureName;
-            
-            return GestureDetector(
-              onTap: () => Navigator.of(context).pop(pictureName),
-              child: Container(
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: isSelected 
-                        ? Theme.of(context).colorScheme.primary 
-                        : Colors.grey[300]!,
-                    width: isSelected ? 2 : 1,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Select Profile Picture',
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
                   ),
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(7),
-                  child: Image.asset(
-                    ProfilePictureService.getAssetPath(pictureName),
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Container(
-                        color: Colors.grey[200],
-                        child: const Icon(
-                          Icons.error,
-                          color: Colors.grey,
-                          size: 20,
+                const SizedBox(height: 24),
+                SizedBox(
+                  height: 280,
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      crossAxisSpacing: 12,
+                      mainAxisSpacing: 12,
+                      childAspectRatio: 1,
+                    ),
+                    itemCount: ProfilePictureService.availablePictures.length,
+                    itemBuilder: (context, index) {
+                      final pictureName = ProfilePictureService.availablePictures[index];
+                      final isSelected = currentSelection == pictureName;
+                      
+                      return GestureDetector(
+                        onTap: () => Navigator.of(context).pop(pictureName),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSelected 
+                                  ? const Color(0xFF2196F3)
+                                  : Colors.white.withOpacity(0.3),
+                              width: isSelected ? 3 : 1.5,
+                            ),
+                          ),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(11),
+                            child: Image.asset(
+                              ProfilePictureService.getAssetPath(pictureName),
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  color: Colors.white.withOpacity(0.1),
+                                  child: const Icon(
+                                    Icons.error,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
                         ),
                       );
                     },
                   ),
                 ),
-              ),
-            );
-          },
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white70,
+                      ),
+                      child: const Text('Cancel'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-      ],
     );
   }
 }

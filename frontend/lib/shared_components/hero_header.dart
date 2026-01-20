@@ -16,7 +16,7 @@ class HeroHeader extends StatelessWidget {
     this.titleSize = 32,
     this.subtitleSize = 16,
     this.textAlign = TextAlign.center,
-    this.titleColor = Colors.black,
+    this.titleColor = Colors.white,
     this.subtitleColor,
   });
 
@@ -41,7 +41,7 @@ class HeroHeader extends StatelessWidget {
             textAlign: textAlign,
             style: TextStyle(
               fontSize: subtitleSize,
-              color: subtitleColor ?? Colors.grey[800],
+              color: subtitleColor ?? Colors.white,
             ),
           ),
         ],

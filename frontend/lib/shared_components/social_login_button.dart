@@ -18,14 +18,23 @@ class SocialLoginButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return ElevatedButton.icon(
       style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
+        backgroundColor: theme.brightness == Brightness.dark
+            ? const Color(0xFF1A1F2E)
+            : Colors.white,
+        foregroundColor: theme.brightness == Brightness.dark
+            ? Colors.white
+            : Colors.black87,
         padding: const EdgeInsets.symmetric(vertical: 16),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(32),
-          side: BorderSide(color: Colors.grey.shade300),
+          side: BorderSide(
+            color: theme.brightness == Brightness.dark
+                ? Colors.white
+                : Colors.white,
+          ),
         ),
       ),
       onPressed: isLoading ? null : onPressed,

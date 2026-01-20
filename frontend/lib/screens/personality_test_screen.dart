@@ -99,7 +99,11 @@ class _PersonalityTestScreenState extends State<PersonalityTestScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Colors.black),
+        iconTheme: IconThemeData(
+          color: theme.brightness == Brightness.dark
+              ? Colors.white
+              : Colors.black,
+        ),
       ),
       body: Scrollbar(
         controller: _scrollController,

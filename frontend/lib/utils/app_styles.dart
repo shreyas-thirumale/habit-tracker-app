@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 class AppStyles {
   static ButtonStyle primaryButton = ElevatedButton.styleFrom(
-    backgroundColor: const Color(0xFF9B8AFB), // Example primary color
-    foregroundColor: Colors.white,
+    backgroundColor: const Color(0xFF2196F3),
+    foregroundColor: Colors.black,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(28),
     ),
@@ -16,10 +16,11 @@ class AppStyles {
   );
 
   static ButtonStyle secondaryButton = ElevatedButton.styleFrom(
-    backgroundColor: Colors.grey.shade300,
-    foregroundColor: Colors.black87,
+    backgroundColor: const Color(0xFF1A1F2E),
+    foregroundColor: Colors.white,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(28),
+      side: const BorderSide(color: Colors.white, width: 1.5),
     ),
     padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 15),
     textStyle: const TextStyle(
@@ -31,4 +32,6 @@ class AppStyles {
 
   // Add more styles as needed
 }
+
+
 

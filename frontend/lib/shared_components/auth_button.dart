@@ -20,14 +20,15 @@ class AuthButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final button = ElevatedButton(
       style: ElevatedButton.styleFrom(
-        backgroundColor: isPrimary ? const Color(0xFF9D84F7) : Colors.white,
-        foregroundColor: isPrimary ? Colors.white : Colors.black87,
+        backgroundColor: isPrimary ? const Color(0xFF2196F3) : (theme.brightness == Brightness.dark ? const Color(0xFF1A1F2E) : Colors.white),
+        foregroundColor: isPrimary ? Colors.black : (theme.brightness == Brightness.dark ? Colors.white : Colors.black87),
         padding: const EdgeInsets.symmetric(vertical: 16),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(32),
-          side: isPrimary ? BorderSide.none : BorderSide(color: Colors.grey.shade300),
+          side: isPrimary ? BorderSide.none : BorderSide(color: theme.brightness == Brightness.dark ? Colors.grey.shade800 : Colors.grey.shade300),
         ),
       ),
       onPressed: isLoading ? null : onPressed,
@@ -37,7 +38,7 @@ class AuthButton extends StatelessWidget {
               height: 20,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: isPrimary ? Colors.white : Colors.black87,
+                color: isPrimary ? Colors.black : (theme.brightness == Brightness.dark ? Colors.white : Colors.black87),
               ),
             )
           : Row(
@@ -51,7 +52,7 @@ class AuthButton extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: isPrimary ? Colors.white : Colors.black87,
+                    color: isPrimary ? Colors.black : (theme.brightness == Brightness.dark ? Colors.white : Colors.black87),
                   ),
                 ),
               ],

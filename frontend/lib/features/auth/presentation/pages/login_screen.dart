@@ -116,13 +116,22 @@ class _LoginScreenState extends State<LoginScreen> {
               const Spacer(),
               const Text(
                 'Welcome back',
-                style: TextStyle(fontFamily: 'Bungee', fontSize: 28),
+                style: TextStyle(
+                  fontFamily: 'Bungee',
+                  fontSize: 28,
+                  color: Colors.black87,
+                  fontWeight: FontWeight.bold,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               const Text(
                 'Log in to continue\nbuilding your habits.',
-                style: TextStyle(fontSize: 16, fontFamily: 'Inter'),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontFamily: 'Inter',
+                  color: Colors.black87,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 32),
@@ -295,7 +304,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     : const Text('Continue with Google'),
               ),
               const SizedBox(height: 16),
-              const Center(child: Text("Don't have an account?", style: TextStyle(fontSize: 15))),
+              const Center(
+                child: Text(
+                  "Don't have an account?",
+                  style: TextStyle(fontSize: 15, color: Colors.black87),
+                ),
+              ),
               Center(
                 child: TextButton(
                   onPressed: () => Navigator.pushNamed(context, '/signup'),
