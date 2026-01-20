@@ -116,13 +116,22 @@ class _LoginScreenState extends State<LoginScreen> {
               const Spacer(),
               const Text(
                 'Welcome back',
-                style: TextStyle(fontFamily: 'Bungee', fontSize: 28),
+                style: TextStyle(
+                  fontFamily: 'Bungee',
+                  fontSize: 28,
+                  color: Colors.black87,
+                  fontWeight: FontWeight.bold,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               const Text(
                 'Log in to continue\nbuilding your habits.',
-                style: TextStyle(fontSize: 16, fontFamily: 'Inter'),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontFamily: 'Inter',
+                  color: Colors.black87,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 32),
@@ -140,9 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Theme.of(context).brightness == Brightness.dark
-                            ? Colors.white.withOpacity(0.1)
-                            : Colors.black.withOpacity(0.1),
+                        color: Colors.black.withOpacity(0.1),
                         blurRadius: 10,
                         offset: const Offset(0, 4),
                       ),
@@ -154,12 +161,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         controller: _emailController,
                         decoration: InputDecoration(
                           labelText: 'Email',
-                          labelStyle: TextStyle(color: Theme.of(context).brightness == Brightness.dark
-                              ? Colors.white.withOpacity(0.6)
-                              : Colors.black.withOpacity(0.6)),
-                          prefixIcon: Icon(Icons.email, color: Theme.of(context).brightness == Brightness.dark
-                              ? Colors.white.withOpacity(0.5)
-                              : Colors.black.withOpacity(0.5)),
+                          labelStyle: TextStyle(color: Colors.black.withOpacity(0.6)),
+                          prefixIcon: Icon(Icons.email, color: Colors.black.withOpacity(0.5)),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
                             borderSide: BorderSide(color: Colors.white.withOpacity(0.3)),
@@ -301,7 +304,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     : const Text('Continue with Google'),
               ),
               const SizedBox(height: 16),
-              const Center(child: Text("Don't have an account?", style: TextStyle(fontSize: 15))),
+              const Center(
+                child: Text(
+                  "Don't have an account?",
+                  style: TextStyle(fontSize: 15, color: Colors.black87),
+                ),
+              ),
               Center(
                 child: TextButton(
                   onPressed: () => Navigator.pushNamed(context, '/signup'),
