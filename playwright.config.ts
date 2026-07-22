@@ -24,7 +24,7 @@ export default defineConfig({
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     /* Base URL to use in actions like `await page.goto('/')`. */
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3000',
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || 'https://qpc-habit-tracker-dev.web.app',
 
     /* Collect traces upon failing the first retry of a test. */
     trace: 'on-first-retry',
@@ -32,6 +32,9 @@ export default defineConfig({
     /* Store screenshots, videos, traces under ./artifacts/ */
     screenshot: 'only-on-failure',
     video: 'on-first-retry',
+    
+    /* Wait for network idle and longer timeouts for Flutter apps */
+    timeout: 30000,
   },
 
   /* Configure projects for major browsers */
